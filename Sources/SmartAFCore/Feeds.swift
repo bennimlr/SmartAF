@@ -23,6 +23,8 @@ public struct FeedItem: Codable, Hashable, Identifiable, Sendable {
     public var sourceID: String? = nil
     /// Word count of the full text, when the feed carries it (for reading time)
     public var words: Int? = nil
+    /// Podcasting 2.0 chapters file
+    public var chaptersURL: String? = nil
 
     public var isPodcast: Bool { audioURL != nil }
     public var isPaid: Bool { paid ?? false }
@@ -59,6 +61,7 @@ public final class FeedParser: NSObject, XMLParserDelegate {
         if name == "link", let href = a["href"], (a["rel"] ?? "alternate") == "alternate" { current?["link"] = href }
         if name == "enclosure", let url = a["url"], Self.isAudio(url: url, type: a["type"]) { current?["audio"] = url }
         if name == "itunes:image", let href = a["href"], current?["image"] == nil { current?["image"] = href }
+        if name == "podcast:chapters", let url = a["url"] { current?["chapters"] = url }
         if name == "media:thumbnail" || name == "media:content" || name == "enclosure", let url = a["url"],
            (a["type"] ?? "image").hasPrefix("image") || name == "media:thumbnail" {
             if current?["image"] == nil { current?["image"] = url }
@@ -94,12 +97,13 @@ public final class FeedParser: NSObject, XMLParserDelegate {
                                       published: Self.date(c["date"]), imageURL: c["image"] ?? Self.firstImage(c["summary"] ?? ""),
                                       sourceName: sourceName, isVideo: isVideo, chapters: chapters,
                                       audioURL: c["audio"], duration: Self.seconds(c["duration"]),
-                                      words: c["words"].flatMap { Int($0) }.flatMap { $0 >= 150 ? $0 : nil }))
+                                      words: c["words"].flatMap { Int($0) }.flatMap { $0 >= 150 ? $0 : nil }, chaptersURL: c["chapters"]))
             } else if let c = current, let title = c["title"], let audio = c["audio"] {
                 // podcast episodes without a web page: the audio file is the link
                 items.append(FeedItem(title: Self.plainText(title), link: audio, summary: DescriptionCleaner.preview(c["summary"] ?? ""),
                                       published: Self.date(c["date"]), imageURL: c["image"], sourceName: sourceName, isVideo: false,
-                                      audioURL: audio, duration: Self.seconds(c["duration"])))
+                                      chapters: { let ch = DescriptionCleaner.clean(c["summary"] ?? "").chapters; return ch.isEmpty ? nil : ch }(),
+                                      audioURL: audio, duration: Self.seconds(c["duration"]), chaptersURL: c["chapters"]))
             }
             current = nil
             if items.count >= Self.maxItems { parser.abortParsing() }

@@ -504,3 +504,70 @@ final class TimeBudgetTests: XCTestCase {
         XCTAssertEqual(item?.summary, "Kurz")
     }
 }
+
+final class TranscriptTests: XCTestCase {
+    func testJSON3AndMerging() {
+        let json = #"{"events":[{"tStartMs":0,"dDurationMs":2000,"segs":[{"utf8":"Hello"},{"utf8":" there"}]},{"tStartMs":1500,"segs":[{"utf8":"everyone."}]},{"tStartMs":4000,"segs":[{"utf8":"\n"}]},{"tStartMs":5000,"segs":[{"utf8":"Next sentence"}]}]}"#
+        let lines = Transcript.parseJSON3(Data(json.utf8))
+        XCTAssertEqual(lines, [TranscriptLine(start: 0, text: "Hello there everyone."), TranscriptLine(start: 5, text: "Next sentence")])
+        XCTAssertEqual(Transcript.current(lines, at: 3), 0)
+        XCTAssertEqual(Transcript.current(lines, at: 6), 1)
+        XCTAssertEqual(Transcript.search(lines, "NEXT").count, 1)
+        XCTAssertEqual(Transcript.search(lines, "").count, 2)
+    }
+
+    func testXMLFormats() {
+        let xml = #"<transcript><text start="1.5" dur="2">It&amp;#39;s here.</text><text start="4" dur="1">Second.</text></transcript>"#
+        let lines = Transcript.parseXML(xml)
+        XCTAssertEqual(lines.count, 2)
+        XCTAssertEqual(lines[0].start, 1.5)
+        let srv3 = #"<timedtext><body><p t="2000" d="1000">Eins.</p><p t="3500">Zwei.</p></body></timedtext>"#
+        XCTAssertEqual(Transcript.parse(Data(srv3.utf8)).map(\.start), [2, 3.5])
+    }
+
+    func testYouTubeIDsAndClock() {
+        XCTAssertEqual(Transcript.youtubeID("https://www.youtube.com/watch?v=abc123XYZ_-"), "abc123XYZ_-")
+        XCTAssertEqual(Transcript.youtubeID("https://youtu.be/abc123"), "abc123")
+        XCTAssertEqual(Transcript.youtubeID("https://www.youtube.com/shorts/xyz"), "xyz")
+        XCTAssertNil(Transcript.youtubeID("https://example.org/"))
+        XCTAssertEqual(Transcript.clock(3723), "1:02:03")
+        XCTAssertEqual(Transcript.clock(65), "1:05")
+    }
+
+    func testPodcastChapters() {
+        let json = #"{"version":"1.2.0","chapters":[{"startTime":0,"title":"Intro"},{"startTime":95.5,"title":"Thema"},{"startTime":300,"title":"hidden","toc":false}]}"#
+        XCTAssertEqual(PodcastChapters.parse(Data(json.utf8)), [Chapter(seconds: 0, title: "Intro"), Chapter(seconds: 95, title: "Thema")])
+        let rss = #"<rss xmlns:podcast="https://podcastindex.org/namespace/1.0"><channel><item><title>F</title><enclosure url="https://a/1.mp3" type="audio/mpeg"/><podcast:chapters url="https://a/1.json" type="application/json+chapters"/></item></channel></rss>"#
+        XCTAssertEqual(FeedParser.parse(Data(rss.utf8), sourceName: "P", isVideo: false).first?.chaptersURL, "https://a/1.json")
+    }
+}
+
+final class HiddenElementsTests: XCTestCase {
+    func testAddRemoveCapAndCSS() {
+        XCTAssertEqual(HiddenElements.site("www.FT.com"), "ft.com")
+        var m: [String: [String]] = [:]
+        m = HiddenElements.adding("#cookie-banner", site: "ft.com", to: m)
+        m = HiddenElements.adding("#cookie-banner", site: "ft.com", to: m)
+        m = HiddenElements.adding("div.promo > aside", site: "ft.com", to: m)
+        XCTAssertEqual(m["ft.com"], ["#cookie-banner", "div.promo > aside"])
+        // no CSS injection
+        XCTAssertEqual(HiddenElements.adding("a{} body", site: "ft.com", to: m), m)
+        XCTAssertEqual(HiddenElements.adding("x", site: "", to: m), m)
+        for i in 0..<150 { m = HiddenElements.adding("#e\(i)", site: "nyt.com", to: m) }
+        XCTAssertEqual(m["nyt.com"]?.count, HiddenElements.maxPerSite)
+        XCTAssertEqual(m["nyt.com"]?.last, "#e149")
+        m = HiddenElements.removing("#cookie-banner", site: "ft.com", from: m)
+        XCTAssertEqual(m["ft.com"], ["div.promo > aside"])
+        m = HiddenElements.removing(nil, site: "ft.com", from: m)
+        XCTAssertNil(m["ft.com"])
+        XCTAssertEqual(HiddenElements.css(["#a", ".b > c"]), "#a { display: none !important; }\n.b > c { display: none !important; }")
+    }
+
+    func testSyncedWithProgress() throws {
+        var a = LearnProgress(); a.hiddenSelectors = ["ft.com": ["#x"]]; a.updatedAt = 30
+        let b = LearnProgress()
+        XCTAssertEqual(a.merged(with: b).hiddenSelectors["ft.com"], ["#x"])
+        let back = try JSONDecoder().decode(LearnProgress.self, from: JSONEncoder().encode(a))
+        XCTAssertEqual(back.hiddenSelectors, a.hiddenSelectors)
+    }
+}

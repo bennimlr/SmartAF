@@ -1,0 +1,94 @@
+import Foundation
+
+/// The scripts injected into pages
+enum Scripts {
+    static func json(_ map: [String: [String]]) -> String {
+        (try? String(data: JSONSerialization.data(withJSONObject: map), encoding: .utf8)) ?? "{}"
+    }
+
+    /// Hides your selectors on their site at document start; re-adds the style if a single-page app removes it
+    static func hiddenStyle(_ map: [String: [String]]) -> String {
+        """
+        (function(){
+          var map = \(json(map));
+          function site(){ return location.hostname.toLowerCase().replace(/^www\\./,''); }
+          function css(){ return (map[site()]||[]).filter(function(s){return s.indexOf('{')<0&&s.indexOf('}')<0;}).map(function(s){return s+'{display:none !important;}';}).join('\\n'); }
+          function apply(){
+            var el=document.getElementById('smartaf-hidden');
+            if(!el){ el=document.createElement('style'); el.id='smartaf-hidden'; (document.head||document.documentElement).appendChild(el); }
+            var c=css(); if(el.textContent!==c) el.textContent=c;
+          }
+          window.__smartafSetHidden=function(m){ map=m||{}; apply(); };
+          apply();
+          var obs=new MutationObserver(function(){ if(!document.getElementById('smartaf-hidden')) apply(); });
+          obs.observe(document.documentElement,{childList:true});
+          document.addEventListener('DOMContentLoaded',function(){ apply(); if(document.head) obs.observe(document.head,{childList:true}); });
+        })();
+        """
+    }
+
+    /// Pick mode: outline under the mouse, click hides (with a short fade) and reports a stable selector, Esc ends
+    static let pick = """
+    (function(){
+      if(window.__smartafPick) return;
+      var st=document.createElement('style'); st.id='smartaf-pick-style';
+      st.textContent='.smartaf-pick-hover{outline:3px solid #ff9500 !important;outline-offset:-2px !important;cursor:crosshair !important;background-color:rgba(255,149,0,.12) !important}';
+      document.documentElement.appendChild(st);
+      var cur=null;
+      function skip(el){ if(!el||el.nodeType!==1) return true; var t=el.tagName; return el===document.documentElement||el===document.body||t==='MAIN'||t==='ARTICLE'||el.id==='smartaf-hidden'; }
+      function unique(s){ try{ return document.querySelectorAll(s).length===1; }catch(e){ return false; } }
+      function esc(s){ return CSS.escape(s); }
+      function selector(el){
+        if(el.id && !/^\\d/.test(el.id) && unique('#'+esc(el.id))) return '#'+esc(el.id);
+        var cls=[].slice.call(el.classList).filter(function(c){ return c!=='smartaf-pick-hover' && c.length<40 && !/\\d{3,}/.test(c); });
+        if(cls.length){ var s=el.tagName.toLowerCase()+cls.map(function(c){return '.'+esc(c);}).join(''); if(unique(s)) return s; }
+        var parts=[], node=el, anchored=false;
+        while(node && node.nodeType===1 && node!==document.body && node!==document.documentElement){
+          if(node!==el && node.id && !/^\\d/.test(node.id) && unique('#'+esc(node.id))){ parts.unshift('#'+esc(node.id)); anchored=true; break; }
+          var p=node.tagName.toLowerCase(), parent=node.parentElement;
+          if(parent){ var same=[].filter.call(parent.children,function(c){return c.tagName===node.tagName;}); if(same.length>1) p+=':nth-of-type('+(same.indexOf(node)+1)+')'; }
+          parts.unshift(p); node=parent;
+        }
+        if(!anchored) parts.unshift('body');
+        return parts.join(' > ');
+      }
+      function over(e){ var el=e.target; if(skip(el)) return; if(cur) cur.classList.remove('smartaf-pick-hover'); cur=el; el.classList.add('smartaf-pick-hover'); }
+      function block(e){ e.preventDefault(); e.stopPropagation(); }
+      function click(e){
+        e.preventDefault(); e.stopPropagation(); if(e.stopImmediatePropagation) e.stopImmediatePropagation();
+        var el=cur||e.target; if(skip(el)) return;
+        el.classList.remove('smartaf-pick-hover');
+        var s=selector(el);
+        el.style.transition='opacity .25s'; el.style.opacity='0';
+        setTimeout(function(){ el.style.setProperty('display','none','important'); },260);
+        cur=null;
+        window.webkit.messageHandlers.smartaf.postMessage({type:'hide',selector:s,host:location.hostname});
+      }
+      function key(e){ if(e.key==='Escape'){ stop(); window.webkit.messageHandlers.smartaf.postMessage({type:'pickEnded'}); } }
+      function stop(){
+        document.removeEventListener('mouseover',over,true); document.removeEventListener('click',click,true);
+        document.removeEventListener('mousedown',block,true); document.removeEventListener('keydown',key,true);
+        if(cur) cur.classList.remove('smartaf-pick-hover'); st.remove(); window.__smartafPick=null;
+      }
+      document.addEventListener('mouseover',over,true); document.addEventListener('click',click,true);
+      document.addEventListener('mousedown',block,true); document.addEventListener('keydown',key,true);
+      window.__smartafPick={stop:stop};
+    })();
+    """
+
+    /// Runs inside the YouTube player frame: reads the caption file the player downloads, reports the playback time,
+    /// and seeks when the app asks.
+    static let videoHook = """
+    (function(){
+      if(location.hostname.indexOf('youtube')<0) return;
+      function send(m){ try{ window.webkit.messageHandlers.smartafVideo.postMessage(m); }catch(e){} }
+      function check(u,t){ if(u && String(u).indexOf('timedtext')>=0 && t && t.length>20) send({type:'captions',body:t}); }
+      var of=window.fetch;
+      if(of){ window.fetch=function(i,o){ var u=(typeof i==='string')?i:(i&&i.url); return of.apply(this,arguments).then(function(r){ try{ if(u&&String(u).indexOf('timedtext')>=0) r.clone().text().then(function(t){check(u,t);}); }catch(e){} return r; }); }; }
+      var oo=XMLHttpRequest.prototype.open; XMLHttpRequest.prototype.open=function(m,u){ this.__smartafURL=u; return oo.apply(this,arguments); };
+      var os=XMLHttpRequest.prototype.send; XMLHttpRequest.prototype.send=function(){ var x=this; x.addEventListener('load',function(){ try{ if(x.responseType===''||x.responseType==='text') check(x.__smartafURL,x.responseText); }catch(e){} }); return os.apply(this,arguments); };
+      setInterval(function(){ var v=document.querySelector('video'); if(v) send({type:'time',t:v.currentTime,paused:v.paused}); },1000);
+      window.addEventListener('message',function(e){ var d=e.data; if(d && d.smartafSeek!==undefined){ var v=document.querySelector('video'); if(v){ v.currentTime=d.smartafSeek; v.play(); } } });
+    })();
+    """
+}

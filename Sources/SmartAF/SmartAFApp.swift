@@ -36,6 +36,13 @@ struct SmartAFApp: App {
         }
         .defaultSize(width: 1100, height: 800)
 
+        WindowGroup("Video", id: "video", for: VideoTarget.self) { $target in
+            if let target {
+                VideoView(target: target).environment(model)
+            }
+        }
+        .defaultSize(width: 1250, height: 720)
+
         Settings {
             SettingsView()
                 .environment(model)

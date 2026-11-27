@@ -287,6 +287,32 @@ final class AppModel {
         DiskStore.save(progress, "progress")
     }
 
+    // MARK: reader texts and hidden elements
+
+    /// Keeps the article text locally (for highlights) and updates the reading time of the item
+    func saveText(_ text: String, for id: String) {
+        TextCache.save(text, id: id)
+        if var it = progress.items[id] {
+            it.durationMinutes = ReadingTime.minutes(text: text)
+            it.updatedAt = Date().timeIntervalSince1970 * 1000
+            progress.items[id] = it
+            pushProgressSoon()
+        }
+    }
+
+    func hide(_ selector: String, site: String) {
+        progress.hiddenSelectors = HiddenElements.adding(selector, site: site, to: progress.hiddenSelectors)
+        progress.updatedAt = Date().timeIntervalSince1970 * 1000
+        pushProgressSoon()
+    }
+
+    /// nil = all of the site
+    func unhide(_ selector: String?, site: String) {
+        progress.hiddenSelectors = HiddenElements.removing(selector, site: site, from: progress.hiddenSelectors)
+        progress.updatedAt = Date().timeIntervalSince1970 * 1000
+        pushProgressSoon()
+    }
+
     var learnedToday: Int { progress.perDay[today] ?? 0 }
     var capReached: Bool { DailyCap.reached(learnedToday: learnedToday, cap: settings.dailyCap) }
 

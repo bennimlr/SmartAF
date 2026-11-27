@@ -17,6 +17,8 @@ public struct LearnProgress: Codable, Equatable, Sendable {
     public var enabledSources: Set<String> = []
     /// Things you acted on (Später / started / done / archived / dropped): id → item with status and progress
     public var items: [String: LearnItem] = [:]
+    /// Elements hidden with "Ablenkungen ausblenden": site → CSS selectors
+    public var hiddenSelectors: [String: [String]] = [:]
     /// Milliseconds since 1970 (portable)
     public var updatedAt: Double = 0
 
@@ -25,7 +27,7 @@ public struct LearnProgress: Codable, Equatable, Sendable {
 
     public init() {}
 
-    enum CodingKeys: String, CodingKey { case seen, done, perDay, addedSources, hiddenSources, enabledSources, items, updatedAt }
+    enum CodingKeys: String, CodingKey { case seen, done, perDay, addedSources, hiddenSources, enabledSources, items, hiddenSelectors, updatedAt }
 
     /// Every field is optional in the stored JSON, so copies written by older versions still load
     public init(from decoder: Decoder) throws {
@@ -37,6 +39,7 @@ public struct LearnProgress: Codable, Equatable, Sendable {
         hiddenSources = try c.decodeIfPresent(Set<String>.self, forKey: .hiddenSources) ?? []
         enabledSources = try c.decodeIfPresent(Set<String>.self, forKey: .enabledSources) ?? []
         items = (try? c.decodeIfPresent([String: LearnItem].self, forKey: .items)) ?? [:]
+        hiddenSelectors = (try? c.decodeIfPresent([String: [String]].self, forKey: .hiddenSelectors)) ?? [:]
         updatedAt = try c.decodeIfPresent(Double.self, forKey: .updatedAt) ?? 0
     }
 
@@ -50,6 +53,7 @@ public struct LearnProgress: Codable, Equatable, Sendable {
         m.addedSources = newer.addedSources
         m.hiddenSources = newer.hiddenSources
         m.enabledSources = newer.enabledSources
+        m.hiddenSelectors = newer.hiddenSelectors
         // per item: the newer change wins
         m.items.merge(other.items) { a, b in b.updatedAt > a.updatedAt ? b : a }
         m.pruneItems()

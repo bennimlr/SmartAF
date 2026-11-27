@@ -39,14 +39,18 @@ Ground rules for every phase:
 
 ## Phase C – reader mode, transcripts, distractions
 
-- [ ] Reader view in the in-app browser (Mozilla Readability.js bundled with its license, run on the loaded page),
+- [x] Reader view in the in-app browser (Mozilla Readability.js bundled with its license, run on the loaded page),
       adjustable font size
-- [ ] YouTube: chapters from description timestamps, transcript from the public caption track if there is one,
+- [x] YouTube: chapters from description timestamps, transcript from the public caption track if there is one,
       shown next to the youtube-nocookie embed; click a line to seek; searchable
-- [ ] Podcasts: chapters if the feed has them
-- [ ] "Ablenkungen ausblenden": pick mode (hover outline, click hides, Esc ends), stable CSS selector, saved per
+- [x] Podcasts: chapters if the feed has them
+- [x] "Ablenkungen ausblenden": pick mode (hover outline, click hides, Esc ends), stable CSS selector, saved per
       site (synced, max 100 per site), injected at document start and for SPA navigation;
       "Ausgeblendete zurückholen". Never automatic paywall / consent removal.
+- Notes: the public caption URL from the watch page now returns nothing without a token from YouTube's own player, so
+  the transcript is the caption file the embedded player itself downloads (read by a script in the player frame).
+  Videos without captions have no transcript. `scripts/web-check.sh` checks reader, hiding, pick mode and the
+  transcript in a headless WebKit.
 
 ## Phase D – highlights
 

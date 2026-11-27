@@ -69,3 +69,27 @@ enum ConnectCode {
         return nil
     }
 }
+
+/// Full texts (reader mode) and transcripts – local only, never synced
+enum TextCache {
+    static let folder: URL = {
+        let url = DiskStore.folder.appendingPathComponent("texts", isDirectory: true)
+        try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        return url
+    }()
+
+    static func file(_ id: String, _ kind: String) -> URL {
+        let safe = Data(id.utf8).base64EncodedString().replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "+", with: "-")
+        return folder.appendingPathComponent("\(kind)-\(safe.suffix(120)).txt")
+    }
+
+    static func save(_ text: String, id: String, kind: String = "text") { try? text.write(to: file(id, kind), atomically: true, encoding: .utf8) }
+    static func load(_ id: String, kind: String = "text") -> String? { try? String(contentsOf: file(id, kind), encoding: .utf8) }
+
+    static func saveTranscript(_ lines: [TranscriptLine], id: String) {
+        if let d = try? JSONEncoder().encode(lines) { try? d.write(to: file(id, "transcript")) }
+    }
+    static func loadTranscript(_ id: String) -> [TranscriptLine]? {
+        (try? Data(contentsOf: file(id, "transcript"))).flatMap { try? JSONDecoder().decode([TranscriptLine].self, from: $0) }
+    }
+}

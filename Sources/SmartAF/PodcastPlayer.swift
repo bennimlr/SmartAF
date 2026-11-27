@@ -12,6 +12,8 @@ final class PodcastPlayer {
     private(set) var isPlaying = false
     private(set) var position: Double = 0
     private(set) var length: Double = 0
+    /// From the episode description or the feed's chapters file
+    private(set) var chapters: [Chapter] = []
     private var player: AVPlayer?
     private var observer: Any?
 
@@ -30,6 +32,15 @@ final class PodcastPlayer {
         player = p
         episode = item
         length = Double(item.duration ?? 0)
+        chapters = item.chapters ?? []
+        if let s = item.chaptersURL, let url = URL(string: s) {
+            Task {
+                if let (data, _) = try? await URLSession.shared.data(from: url) {
+                    let list = PodcastChapters.parse(data)
+                    if !list.isEmpty, self.episode?.id == item.id { self.chapters = list }
+                }
+            }
+        }
         p.play()
         isPlaying = true
     }
@@ -45,6 +56,13 @@ final class PodcastPlayer {
         let target = max(0, player.currentTime().seconds + seconds)
         player.seek(to: CMTime(seconds: target, preferredTimescale: 1))
         position = target
+    }
+
+    func seek(to seconds: Double) {
+        guard let player else { return }
+        player.seek(to: CMTime(seconds: seconds, preferredTimescale: 1))
+        position = seconds
+        if !isPlaying { player.play(); isPlaying = true }
     }
 
     func stop() {
@@ -82,6 +100,14 @@ struct MiniPlayer: View {
                         .font(.caption).foregroundStyle(.secondary).monospacedDigit()
                 }
                 Spacer()
+                if !player.chapters.isEmpty {
+                    Menu {
+                        ForEach(player.chapters, id: \.self) { ch in
+                            Button("\(PodcastPlayer.clock(Double(ch.seconds)))  \(ch.title)") { player.seek(to: Double(ch.seconds)) }
+                        }
+                    } label: { Image(systemName: "list.bullet") }
+                    .menuStyle(.borderlessButton).fixedSize().help("Kapitel")
+                }
                 Button { player.skip(-15) } label: { Image(systemName: "gobackward.15") }.help("15 Sekunden zurück")
                 Button { player.toggle() } label: { Image(systemName: player.isPlaying ? "pause.fill" : "play.fill") }
                     .keyboardShortcut(.space, modifiers: [.option])

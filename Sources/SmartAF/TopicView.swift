@@ -183,7 +183,18 @@ struct FeedRow: View {
                     } else {
                         Button(item.isVideo ? "Ansehen" : "Lesen", systemImage: item.isVideo ? "play.rectangle" : "safari") {
                             model.started(learn)
-                            opener.open(item.link, title: item.title, paid: item.isPaid, doneID: item.id)
+                            if item.isVideo && model.shouldOpenInApp(paid: false) {
+                                openWindow(id: "video", value: VideoTarget(link: item.link, title: item.title, chapters: item.chapters ?? []))
+                            } else {
+                                opener.open(item.link, title: item.title, paid: item.isPaid, doneID: item.id)
+                            }
+                        }
+                        if item.isVideo {
+                            Button("Mit Transkript", systemImage: "captions.bubble") {
+                                model.started(learn)
+                                openWindow(id: "video", value: VideoTarget(link: item.link, title: item.title, chapters: item.chapters ?? []))
+                            }
+                            .help("Im SmartAF-Player mit Kapiteln und Transkript (falls der Kanal Untertitel hat)")
                         }
                     }
                     ItemActions(item: learn)
