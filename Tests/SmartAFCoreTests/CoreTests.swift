@@ -181,3 +181,71 @@ final class WikipediaTests: XCTestCase {
         XCTAssertGreaterThan(s.extract.count, 0)
     }
 }
+
+final class DescriptionCleanerTests: XCTestCase {
+    func testSponsorLinesAreDropped() {
+        let raw = """
+        Get 22% off Plaud with code Economics22: https://bit.ly/3abcd
+
+        Why did the Roman Republic collapse into an empire? We look at the economic pressures, the land reforms of the Gracchi and the armies loyal to generals rather than the state.
+
+        95,000+ read our free newsletter
+        """
+        let r = DescriptionCleaner.clean(raw)
+        XCTAssertTrue(r.preview.hasPrefix("Why did the Roman Republic collapse"))
+        XCTAssertFalse(r.preview.contains("Plaud"))
+    }
+
+    func testGermanPromoAndShopifyOnly() {
+        XCTAssertEqual(DescriptionCleaner.preview("Mit dem Code BLACK50 satte 50% Rabatt auf alles!\n\nJetzt sichern"), "")
+        XCTAssertEqual(DescriptionCleaner.preview("Read Shopify's latest data on retail trends here: https://shopify.com/report"), "")
+        XCTAssertEqual(DescriptionCleaner.preview("95,000+ read our free newsletter"), "")
+    }
+
+    func testCleanDescriptionSurvivesAndChaptersAreKept() {
+        let raw = """
+        Black holes are not completely black: quantum effects near the horizon make them glow very faintly. In this video we explain Hawking radiation step by step.
+
+        00:00 Intro
+        03:15 What is a horizon?
+        1:02:03 Evaporation
+
+        Sources:
+        Hawking, S. (1974) Black hole explosions? Nature
+        #physics #space #science
+        """
+        let r = DescriptionCleaner.clean(raw)
+        XCTAssertTrue(r.preview.hasPrefix("Black holes are not completely black"))
+        XCTAssertEqual(r.chapters, [Chapter(seconds: 0, title: "Intro"), Chapter(seconds: 195, title: "What is a horizon?"),
+                                    Chapter(seconds: 3723, title: "Evaporation")])
+        XCTAssertFalse(r.preview.contains("Hawking, S."))
+    }
+
+    func testPreviewIsCutAroundThreeHundredChars() {
+        let sentence = "The history of the printing press shows how a single technology reshaped religion, science and politics across Europe. "
+        let p = DescriptionCleaner.preview(String(repeating: sentence, count: 5))
+        XCTAssertLessThanOrEqual(p.count, 302)
+        XCTAssertGreaterThan(p.count, 150)
+    }
+
+    func testSocialAndHashtagLinesDropped() {
+        XCTAssertTrue(DescriptionCleaner.isNoise("Follow us on Instagram and TikTok"))
+        XCTAssertTrue(DescriptionCleaner.isNoise("#history #rome #empire"))
+        XCTAssertFalse(DescriptionCleaner.isNoise("About 70% of the Earth's surface is covered by water, which shapes the climate."))
+    }
+}
+
+final class LiveYouTubeTests: XCTestCase {
+    /// Real channel feeds; run with SMARTAF_LIVE=1 swift test
+    func testLivePreviewsHaveNoPromo() async throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["SMARTAF_LIVE"] == "1", "live test")
+        for id in ["UCZ4AMrDcNrfy3X6nsU8-rPg", "UCKGMHVipEvuZudhHD05FOYA", "UCsXVk37bltHxD1rDPwtNM8Q", "UCHnyfMqiRRG1u-2MsSQLbXA"] {
+            let (data, _) = try await URLSession.shared.data(from: YouTube.feedURL(channelID: id))
+            for item in FeedParser.parse(data, sourceName: id, isVideo: true) {
+                print("PREVIEW [\(item.title.prefix(40))]: \(item.summary.prefix(120))")
+                XCTAssertFalse(item.summary.contains("http"), item.summary)
+                XCTAssertNil(item.summary.range(of: "(?i)\\bcode\\b\\s*[a-z]*\\d", options: .regularExpression), item.summary)
+            }
+        }
+    }
+}

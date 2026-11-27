@@ -12,6 +12,8 @@ public struct FeedItem: Codable, Hashable, Identifiable, Sendable {
     public var imageURL: String?
     public var sourceName: String
     public var isVideo: Bool
+    /// Chapter marks found in a video description (kept apart from the preview)
+    public var chapters: [Chapter]? = nil
 }
 
 /// Parses RSS 2.0 and Atom (YouTube channel feeds are Atom).
@@ -60,10 +62,17 @@ public final class FeedParser: NSObject, XMLParserDelegate {
         case "pubDate", "published", "updated", "dc:date": if current?["date"] == nil { current?["date"] = t }
         case "item", "entry":
             if let c = current, let title = c["title"], let link = c["link"] {
-                let summary = Self.plainText(c["summary"] ?? "")
-                items.append(FeedItem(title: Self.plainText(title), link: link, summary: String(summary.prefix(400)),
+                var summary = String(Self.plainText(c["summary"] ?? "").prefix(400))
+                var chapters: [Chapter]?
+                if isVideo {
+                    // YouTube descriptions: only the creator's own words, no sponsor reads or links
+                    let cleaned = DescriptionCleaner.clean(c["summary"] ?? "")
+                    summary = cleaned.preview
+                    chapters = cleaned.chapters.isEmpty ? nil : cleaned.chapters
+                }
+                items.append(FeedItem(title: Self.plainText(title), link: link, summary: summary,
                                       published: Self.date(c["date"]), imageURL: c["image"] ?? Self.firstImage(c["summary"] ?? ""),
-                                      sourceName: sourceName, isVideo: isVideo))
+                                      sourceName: sourceName, isVideo: isVideo, chapters: chapters))
             }
             current = nil
         default: break
