@@ -118,14 +118,7 @@ struct MyListView: View {
         .background(.background.secondary, in: RoundedRectangle(cornerRadius: 12))
     }
 
-    func open(_ item: LearnItem) {
-        model.started(item)
-        if item.format == .podcast, let f = model.feedItems.values.joined().first(where: { $0.id == item.id }), f.isPodcast {
-            model.player.play(f)
-            return
-        }
-        LinkOpener(model: model, openWindow: openWindow, openURL: openURL).open(item.url, title: item.title, paid: item.paid, doneID: item.id)
-    }
+    func open(_ item: LearnItem) { Jump(model: model, openWindow: openWindow, openURL: openURL).item(item) }
 
     static func icon(_ f: ItemFormat) -> String {
         switch f {

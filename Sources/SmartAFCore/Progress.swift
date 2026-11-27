@@ -19,6 +19,8 @@ public struct LearnProgress: Codable, Equatable, Sendable {
     public var items: [String: LearnItem] = [:]
     /// Highlights with your own notes: id → highlight (deleted ones stay as tombstones)
     public var highlights: [String: Highlight] = [:]
+    /// "Wiederentdecken": "h:<highlight>" / "i:<item>" → stage and next day
+    public var resurface: [String: Resurface] = [:]
     /// Sources moved to another topic: source id → topic id
     public var topicOverrides: [String: String] = [:]
     /// Elements hidden with "Ablenkungen ausblenden": site → CSS selectors
@@ -31,7 +33,7 @@ public struct LearnProgress: Codable, Equatable, Sendable {
 
     public init() {}
 
-    enum CodingKeys: String, CodingKey { case seen, done, perDay, addedSources, hiddenSources, enabledSources, items, hiddenSelectors, topicOverrides, highlights, updatedAt }
+    enum CodingKeys: String, CodingKey { case seen, done, perDay, addedSources, hiddenSources, enabledSources, items, hiddenSelectors, topicOverrides, highlights, resurface, updatedAt }
 
     /// Every field is optional in the stored JSON, so copies written by older versions still load
     public init(from decoder: Decoder) throws {
@@ -46,6 +48,7 @@ public struct LearnProgress: Codable, Equatable, Sendable {
         hiddenSelectors = (try? c.decodeIfPresent([String: [String]].self, forKey: .hiddenSelectors)) ?? [:]
         topicOverrides = (try? c.decodeIfPresent([String: String].self, forKey: .topicOverrides)) ?? [:]
         highlights = (try? c.decodeIfPresent([String: Highlight].self, forKey: .highlights)) ?? [:]
+        resurface = (try? c.decodeIfPresent([String: Resurface].self, forKey: .resurface)) ?? [:]
         updatedAt = try c.decodeIfPresent(Double.self, forKey: .updatedAt) ?? 0
     }
 
@@ -63,6 +66,7 @@ public struct LearnProgress: Codable, Equatable, Sendable {
         m.topicOverrides = newer.topicOverrides
         // per item: the newer change wins
         m.items.merge(other.items) { a, b in b.updatedAt > a.updatedAt ? b : a }
+        m.resurface = Resurfacing.merged(m.resurface, other.resurface)
         m.highlights = Highlights.pruned(m.highlights.merging(other.highlights) { a, b in b.updatedAt > a.updatedAt ? b : a })
         m.pruneItems()
         m.updatedAt = max(updatedAt, other.updatedAt)

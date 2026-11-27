@@ -85,5 +85,7 @@ Ground rules for every phase:
 
 ## Phase F – resurfacing
 
-- [ ] Highlights and unfinished items come back on Heute after 3, 10 and 30 days as "Wiederentdecken",
+- [x] Highlights and unfinished items come back on Heute after 3, 10 and 30 days as "Wiederentdecken",
       with Behalten / Archivieren
+- Notes: state in `LearnProgress.resurface` ("h:<id>" / "i:<id>" → stage, due; merged by the further stage);
+  at most 3 a day on Heute, shown even after "Heute reicht's".

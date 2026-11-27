@@ -768,3 +768,52 @@ final class CardDraftTests: XCTestCase {
         XCTAssertEqual(MarkdownExport.fileName("   "), "Highlights.md")
     }
 }
+
+final class ResurfacingTests: XCTestCase {
+    func progress() -> LearnProgress {
+        var p = LearnProgress()
+        p.highlights["h"] = Highlight(id: "h", itemId: "i", itemTitle: "T", source: "S", url: "u", format: .article, quote: "q", note: "n", created: "2026-11-01")
+        var gone = p.highlights["h"]!; gone.id = "x"; gone.deleted = true
+        p.highlights["x"] = gone
+        p.items["a"] = LearnItem(id: "a", title: "A", source: "S", sourceKind: "feed", format: .article, url: "u", status: .queued, addedAt: "2026-11-02")
+        p.items["b"] = LearnItem(id: "b", title: "B", source: "S", sourceKind: "feed", format: .article, url: "u", status: .done, addedAt: "2026-11-01")
+        p.items["c"] = LearnItem(id: "c", title: "C", source: "S", sourceKind: "feed", format: .video, url: "u", status: .inProgress, addedAt: "2026-11-20")
+        return p
+    }
+
+    func testDueAfterThreeDays() {
+        let p = progress()
+        XCTAssertEqual(Resurfacing.due(p, today: "2026-11-03").map(\.key), [])
+        XCTAssertEqual(Resurfacing.due(p, today: "2026-11-04").map(\.key), ["h:h"])
+        XCTAssertEqual(Resurfacing.due(p, today: "2026-11-05").map(\.key), ["h:h", "i:a"], "done and deleted never come back")
+        XCTAssertEqual(Resurfacing.due(p, today: "2026-11-30", limit: 3).map(\.key), ["h:h", "i:a", "i:c"])
+        XCTAssertEqual(Resurfacing.due(p, today: "2026-11-30", limit: 1).count, 1)
+    }
+
+    func testKeepWalksThroughIntervalsThenStops() {
+        var r = Resurfacing.initial(from: "2026-11-01")
+        XCTAssertEqual(r, Resurface(stage: 0, due: "2026-11-04"))
+        r = Resurfacing.kept(r, today: "2026-11-04")
+        XCTAssertEqual(r, Resurface(stage: 1, due: "2026-11-14"))
+        r = Resurfacing.kept(r, today: "2026-11-15")
+        XCTAssertEqual(r, Resurface(stage: 2, due: "2026-12-15"))
+        r = Resurfacing.kept(r, today: "2026-12-15")
+        XCTAssertEqual(r.stage, Resurfacing.finished)
+        var p = progress()
+        p.resurface["h:h"] = r
+        XCTAssertFalse(Resurfacing.due(p, today: "2027-06-01").contains { $0.key == "h:h" })
+    }
+
+    func testMergeKeepsTheFurtherState() throws {
+        let a = ["h:1": Resurface(stage: 1, due: "2026-11-14"), "h:2": Resurface(stage: 0, due: "2026-11-04")]
+        let b = ["h:1": Resurface(stage: 0, due: "2026-11-20"), "h:2": Resurface(stage: 0, due: "2026-11-09"), "i:3": Resurface(stage: 3, due: "d")]
+        let m = Resurfacing.merged(a, b)
+        XCTAssertEqual(m["h:1"]?.stage, 1)
+        XCTAssertEqual(m["h:2"]?.due, "2026-11-09")
+        XCTAssertEqual(m["i:3"]?.stage, 3)
+        var p = LearnProgress(); p.resurface = a
+        var q = LearnProgress(); q.resurface = b
+        XCTAssertEqual(p.merged(with: q).resurface, m)
+        XCTAssertEqual(try JSONDecoder().decode(LearnProgress.self, from: JSONEncoder().encode(p)).resurface, a)
+    }
+}

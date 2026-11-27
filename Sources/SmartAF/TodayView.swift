@@ -13,6 +13,14 @@ struct TodayView: View {
             VStack(alignment: .leading, spacing: 20) {
                 header(q: q)
 
+                let back = model.resurfacing
+                if !back.isEmpty {
+                    SectionTitle("Wiederentdecken", subtitle: "Deine Highlights und Angefangenes – nach 3, 10 und 30 Tagen")
+                    VStack(alignment: .leading, spacing: 10) {
+                        ForEach(back) { ResurfaceCard(entry: $0) }
+                    }
+                }
+
                 if model.capReached && continueDay != model.today {
                     EnoughForToday(learned: model.learnedToday, onContinue: { continueDay = model.today })
                 } else {
@@ -105,6 +113,53 @@ struct TodayView: View {
             .buttonStyle(.borderedProminent)
             .disabled(q.ids.isEmpty)
         }
+    }
+}
+
+/// One "Wiederentdecken" entry: Behalten / Archivieren / open
+struct ResurfaceCard: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.openWindow) private var openWindow
+    @Environment(\.openURL) private var openURL
+    let entry: Resurfacing.Entry
+
+    var body: some View {
+        let jump = Jump(model: model, openWindow: openWindow, openURL: openURL)
+        VStack(alignment: .leading, spacing: 8) {
+            switch entry.kind {
+            case .highlight(let h):
+                Label(h.itemTitle, systemImage: "highlighter").font(.caption.bold()).foregroundStyle(.secondary).lineLimit(1)
+                if !h.quote.isEmpty {
+                    Text("„\(h.quote)“").padding(.leading, 10).overlay(alignment: .leading) { Rectangle().fill(.yellow).frame(width: 3) }
+                }
+                Text(h.note).foregroundStyle(.secondary)
+                buttons(open: ("Zur Stelle", { jump.highlight(h) }))
+            case .item(let it):
+                Label(it.status == .inProgress ? "Angefangen" : "Auf deiner Liste", systemImage: MyListView.icon(it.format))
+                    .font(.caption.bold()).foregroundStyle(.secondary)
+                Text(it.title).font(.headline)
+                HStack(spacing: 6) {
+                    Text(it.source)
+                    if let m = it.durationMinutes { Text("· \(m) min") }
+                }
+                .font(.caption).foregroundStyle(.secondary)
+                buttons(open: ("Weitermachen", { jump.item(it) }))
+            }
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.background.secondary, in: RoundedRectangle(cornerRadius: 12))
+    }
+
+    @ViewBuilder func buttons(open: (String, () -> Void)) -> some View {
+        HStack {
+            Button(open.0, systemImage: "arrow.up.right.square", action: open.1)
+            Button("Behalten", systemImage: "arrow.clockwise") { model.keep(entry) }
+                .help(entry.state.stage + 1 < Resurfacing.intervals.count
+                      ? "Kommt in \(Resurfacing.intervals[entry.state.stage + 1]) Tagen wieder" : "Danach nicht mehr")
+            Button("Archivieren", systemImage: "archivebox") { model.archive(entry) }
+        }
+        .controlSize(.small)
     }
 }
 

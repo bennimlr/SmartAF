@@ -403,6 +403,25 @@ final class AppModel {
         pushProgressSoon()
     }
 
+    // MARK: Wiederentdecken
+
+    var resurfacing: [Resurfacing.Entry] { Resurfacing.due(progress, today: today) }
+
+    /// "Behalten": comes back after the next interval (3 → 10 → 30 days, then done)
+    func keep(_ e: Resurfacing.Entry) {
+        progress.resurface[e.key] = Resurfacing.kept(e.state, today: today)
+        progress.updatedAt = Date().timeIntervalSince1970 * 1000
+        pushProgressSoon()
+    }
+
+    /// "Archivieren": never again (items also move to the archive)
+    func archive(_ e: Resurfacing.Entry) {
+        progress.resurface[e.key] = Resurface(stage: Resurfacing.finished, due: today)
+        if case .item(let it) = e.kind { progress.setStatus(it, .archived, day: today) }
+        progress.updatedAt = Date().timeIntervalSince1970 * 1000
+        pushProgressSoon()
+    }
+
     var learnedToday: Int { progress.perDay[today] ?? 0 }
     var capReached: Bool { DailyCap.reached(learnedToday: learnedToday, cap: settings.dailyCap) }
 

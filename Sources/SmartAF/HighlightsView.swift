@@ -136,7 +136,34 @@ struct HighlightsPage: View {
         }
     }
 
-    func jump(_ h: Highlight) {
+    func jump(_ h: Highlight) { Jump(model: model, openWindow: openWindow, openURL: openURL).highlight(h) }
+}
+
+/// Opens a highlight at its passage / timestamp, or an item where you left it
+@MainActor
+struct Jump {
+    let model: AppModel
+    let openWindow: OpenWindowAction
+    let openURL: OpenURLAction
+
+    func item(_ item: LearnItem) {
+        model.started(item)
+        switch item.format {
+        case .podcast:
+            if let f = model.feedItems.values.joined().first(where: { $0.id == item.id }), f.isPodcast {
+                model.player.play(f)
+                if item.progress > 5 { model.player.seek(to: item.progress) }
+                return
+            }
+        case .video:
+            openWindow(id: "video", value: VideoTarget(link: item.url, title: item.title, chapters: [], start: item.progress > 5 ? item.progress : nil))
+            return
+        default: break
+        }
+        LinkOpener(model: model, openWindow: openWindow, openURL: openURL).open(item.url, title: item.title, paid: item.paid, doneID: item.id)
+    }
+
+    func highlight(_ h: Highlight) {
         switch h.format {
         case .video:
             openWindow(id: "video", value: VideoTarget(link: h.url, title: h.itemTitle, chapters: [], start: h.timestamp))

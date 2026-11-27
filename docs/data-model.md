@@ -32,6 +32,7 @@ Simplified SM-2, grades 0–3 (see `SRS.nextReview`):
   "enabledSources": ["feed:https://www.ft.com/world?format=rss"],
   "topicOverrides": { "feed:https://feeds.bbci.co.uk/news/business/rss.xml": "news" },
   "hiddenSelectors": { "ft.com": ["#site-navigation", "div.o-ads"] },
+  "resurface": { "h:uuid": { "stage": 1, "due": "2026-12-08" }, "i:https://…": { "stage": 3, "due": "2026-11-30" } },
   "highlights": { "uuid": { "id": "uuid", "itemId": "https://…", "itemTitle": "…", "source": "BBC News", "url": "https://…",
                   "format": "article", "quote": "verbatim text", "note": "in my own words", "timestamp": null,
                   "topicId": "science", "created": "2026-11-27", "updatedAt": 1795000000000, "deleted": false } },
@@ -45,7 +46,8 @@ Simplified SM-2, grades 0–3 (see `SRS.nextReview`):
 Every field is optional when reading (older copies still load; unknown enum values fall back to a default).
 
 Merging two copies: union of `seen`/`done` (earliest day wins), max of `perDay`, sources (`addedSources`,
-`hiddenSources`, `enabledSources`, `topicOverrides`) and `hiddenSelectors` from the newer copy, `items` and `highlights` per id by the newer `updatedAt` (deleted highlights are tombstones).
+`hiddenSources`, `enabledSources`, `topicOverrides`) and `hiddenSelectors` from the newer copy, `items` and `highlights` per id by the newer `updatedAt` (deleted highlights are tombstones),
+`resurface` per key by the further stage (0–2 waiting for the 3/10/30-day return, 3 = finished).
 `items` keeps at most 1500 entries; open ones (queued / inProgress) are never dropped, the oldest finished go first.
 
 ### ContentSource
