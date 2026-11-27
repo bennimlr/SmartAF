@@ -51,7 +51,7 @@ final class SRSTests: XCTestCase {
         XCTAssertEqual(q.heldBack, 5)
         XCTAssertEqual(q.ids.count, 11)
         let filtered = SRS.buildQueue(cards, today: "2026-11-27", categories: ["science"])
-        XCTAssertTrue(filtered.ids.allSatisfy { cards.first(where: { c in c.id == $0 })?.category == "science" })
+        XCTAssertTrue(filtered.ids.allSatisfy { id in cards.first(where: { c in c.id == id })?.category == "science" })
     }
 }
 
