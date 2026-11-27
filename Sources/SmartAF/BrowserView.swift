@@ -354,10 +354,10 @@ struct LinkOpener {
 struct AboBadge: View {
     var body: some View {
         Text("Abo")
-            .font(.caption2.bold())
+            .font(Theme.sans(10, weight: .semibold))
             .padding(.horizontal, 5).padding(.vertical, 1)
-            .background(.orange.opacity(0.2), in: Capsule())
-            .foregroundStyle(.orange)
+            .overlay(Capsule().strokeBorder(Theme.line))
+            .foregroundStyle(Theme.mute)
             .help("Abo-Quelle: lesen mit deinem eigenen Login")
     }
 }

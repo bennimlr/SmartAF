@@ -12,7 +12,13 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/SmartAF"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 if [ -f Resources/AppIcon.icns ]; then cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"; fi
-# ad-hoc signature so macOS starts it without complaints and the keychain remembers it
-codesign --force --deep --sign - "$APP"
+# Sign with your Apple Development certificate if there is one: the signature then stays the same across builds,
+# so the keychain remembers "Immer erlauben". Otherwise ad-hoc (the keychain may ask again after each build).
+IDENTITY="${SIGN_IDENTITY:-$(security find-identity -v -p codesigning 2>/dev/null | grep -m1 -o '"Apple Development: [^"]*"' | tr -d '"' || true)}"
+if [ -n "$IDENTITY" ] && codesign --force --deep --sign "$IDENTITY" "$APP" 2>/dev/null; then
+  echo "Signed with $IDENTITY"
+else
+  codesign --force --deep --sign - "$APP"
+fi
 echo "Installed $APP"
 if [ "${NO_OPEN:-}" != "1" ]; then open "$APP"; fi

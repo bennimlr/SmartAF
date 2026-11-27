@@ -817,3 +817,24 @@ final class ResurfacingTests: XCTestCase {
         XCTAssertEqual(try JSONDecoder().decode(LearnProgress.self, from: JSONEncoder().encode(p)).resurface, a)
     }
 }
+
+final class SignalTests: XCTestCase {
+    func testBlendAndLabel() {
+        XCTAssertEqual(Signal.stars(aiValue: 0), 1)
+        XCTAssertEqual(Signal.stars(aiValue: 3), 5)
+        XCTAssertEqual(Signal.score(sourceStars: 4.4, aiValue: 3)!, 4.7, accuracy: 0.001)
+        XCTAssertEqual(Signal.score(sourceStars: nil, aiValue: 3), 5)
+        XCTAssertEqual(Signal.score(sourceStars: 3, aiValue: nil), 3)
+        XCTAssertNil(Signal.score(sourceStars: nil, aiValue: nil))
+        XCTAssertEqual(Signal.label(4.75), "4,8")
+    }
+
+    func testExpiry() {
+        let now = Date()
+        XCTAssertEqual(Expiry.daysLeft(published: now, now: now), 3)
+        XCTAssertEqual(Expiry.daysLeft(published: now.addingTimeInterval(-1.5 * 86400), now: now), 1)
+        XCTAssertNil(Expiry.daysLeft(published: now.addingTimeInterval(-3.2 * 86400), now: now))
+        XCTAssertEqual(Expiry.label(daysLeft: 2), "läuft in 2 Tagen ab")
+        XCTAssertEqual(Expiry.label(daysLeft: 0), "läuft heute ab")
+    }
+}

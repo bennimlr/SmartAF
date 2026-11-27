@@ -1,0 +1,262 @@
+import SwiftUI
+import SmartAFCore
+
+/// Inbox / News: a calm queue sorted by signal, rows as in the mockup
+struct QueuePage: View {
+    enum Kind { case inbox, news }
+    @Environment(AppModel.self) private var model
+    let kind: Kind
+
+    var body: some View {
+        let all = kind == .inbox ? model.inboxItems() : model.newsItems()
+        let shown = model.bySignal(all.filter { model.passesQuickFilters($0) && model.fits($0, model.settings.timeBudget) })
+        let groups = model.groups(shown)
+        let minutes = groups.compactMap { model.minutes($0.main)?.minutes }.reduce(0, +)
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(alignment: .firstTextBaseline) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(kind == .inbox ? "Inbox" : "News").font(Theme.serif(26, weight: .semibold))
+                        Text("\(groups.count) von \(all.count) passen zum Filter · zusammen \(Self.duration(minutes))")
+                            .font(Theme.sans(12.5)).foregroundStyle(Theme.mute).lineLimit(1)
+                    }
+                    Spacer()
+                    Text("Sortiert nach Signal").font(Theme.sans(11.5)).foregroundStyle(Theme.faint)
+                }
+                .padding(.bottom, 14)
+
+                if groups.isEmpty {
+                    Text(all.isEmpty ? (kind == .inbox ? "Alles gesichtet. Neues kommt von deinen Quellen." : "Keine aktuellen News.") : "Nichts passt zum Filter.")
+                        .font(Theme.serif(15)).foregroundStyle(Theme.mute).frame(maxWidth: .infinity, minHeight: 160)
+                }
+                LazyVStack(alignment: .leading, spacing: 2) {
+                    ForEach(groups.prefix(80)) { g in
+                        QueueRow(item: g.main, alsoAt: g.alsoAt, showExpiry: kind == .news)
+                    }
+                }
+                if model.aiActive && !groups.isEmpty { CuratorNote().padding(.top, 10) }
+            }
+            .padding(.horizontal, 32).padding(.vertical, 18)
+            .frame(maxWidth: 820, alignment: .leading)
+            .frame(maxWidth: .infinity)
+        }
+    }
+}
+
+extension QueuePage {
+    static func duration(_ minutes: Int) -> String {
+        minutes >= 120 ? "\(minutes / 60) Std" : "\(minutes) Min"
+    }
+}
+
+/// Source chip (30 px): "YT", "W", "BBC" …
+struct SourceChip: View {
+    let text: String
+    var body: some View {
+        Text(text).font(Theme.sans(text.count > 2 ? 8.5 : 10.5, weight: .bold)).foregroundStyle(Theme.mute)
+            .frame(width: 30, height: 30)
+            .background(Theme.side, in: RoundedRectangle(cornerRadius: 7))
+            .hairline(7)
+    }
+
+    static func abbreviation(source: String, isVideo: Bool, isPodcast: Bool) -> String {
+        if isVideo { return "YT" }
+        let known: [(String, String)] = [("Wikipedia", "W"), ("BBC", "BBC"), ("The Guardian", "GU"), ("tagesschau", "TS"), ("ZDF", "ZDF"),
+                                         ("ORF", "ORF"), ("Deutsche Welle", "DW"), ("DW", "DW"), ("Financial Times", "FT"), ("The Economist", "TE"),
+                                         ("New York Times", "NYT"), ("Washington Post", "WP"), ("Süddeutsche", "SZ"), ("SPIEGEL", "SP"),
+                                         ("DER SPIEGEL", "SP"), ("ZEIT", "Z"), ("DIE ZEIT", "Z"), ("Der Standard", "DS"), ("Quanta", "Q"),
+                                         ("Aeon", "Ae"), ("Spektrum", "Sp"), ("Quarks", "Qu"), ("NASA", "NASA"), ("Smithsonian", "Sm"),
+                                         ("Our World in Data", "OWD"), ("The Conversation", "TC"), ("Ars Technica", "Ars")]
+        if let k = known.first(where: { source.hasPrefix($0.0) }) { return k.1 }
+        if isPodcast { return "🎙" }
+        let letters = source.split(separator: " ").compactMap(\.first).prefix(2)
+        return letters.isEmpty ? "•" : String(letters).uppercased()
+    }
+}
+
+struct QueueRow: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.openWindow) private var openWindow
+    @Environment(\.openURL) private var openURL
+    let item: FeedItem
+    var alsoAt: [String] = []
+    var showExpiry = false
+    @State private var hover = false
+
+    var body: some View {
+        let selected = model.selectedFeed?.id == item.id
+        HStack(alignment: .top, spacing: 12) {
+            SourceChip(text: SourceChip.abbreviation(source: item.sourceName, isVideo: item.isVideo, isPodcast: item.isPodcast))
+            VStack(alignment: .leading, spacing: 3) {
+                Text(item.title).font(Theme.sans(14.5, weight: .semibold)).lineLimit(2)
+                if !item.summary.isEmpty {
+                    Text(Self.firstSentence(item.summary)).font(Theme.serif(13.5)).foregroundStyle(Theme.mute).lineLimit(2)
+                }
+                if !alsoAt.isEmpty {
+                    Text("auch bei: \(alsoAt.joined(separator: ", "))").font(Theme.sans(11)).foregroundStyle(Theme.faint)
+                }
+                if selected || hover { actions.padding(.top, 4) }
+            }
+            Spacer(minLength: 8)
+            VStack(alignment: .trailing, spacing: 3) {
+                if let s = model.signal(item) {
+                    HStack(spacing: 2) {
+                        Text("★").foregroundStyle(Theme.amber)
+                        Text(Signal.label(s)).font(Theme.sans(12, weight: .semibold))
+                    }
+                }
+                Text(meta).font(Theme.sans(11)).foregroundStyle(Theme.mute).lineLimit(1)
+                if showExpiry, let left = Expiry.daysLeft(published: item.published), left <= 2 {
+                    Text(Expiry.label(daysLeft: left)).font(Theme.sans(10.5, weight: .semibold)).foregroundStyle(Theme.amber)
+                } else {
+                    Text(tag).font(Theme.sans(10.5)).foregroundStyle(Theme.faint)
+                        .padding(.horizontal, 5).padding(.vertical, 1).overlay(Capsule().strokeBorder(Theme.line))
+                }
+                if item.isPaid { AboBadge() }
+            }
+            .frame(minWidth: 110, alignment: .trailing)
+        }
+        .padding(.horizontal, 12).padding(.vertical, 11)
+        .raisedCard(10, selected: selected)
+        .contentShape(Rectangle())
+        .onTapGesture { withAnimation(Motion.fade) { model.select(item) } }
+        .onTapGesture(count: 2) { open() }
+        .onHover { hover = $0 }
+        .opacity(model.status(item.id) == .done ? 0.55 : 1)
+    }
+
+    var meta: String {
+        let short = item.sourceName.components(separatedBy: " – ").first ?? item.sourceName
+        guard let m = model.minutes(item) else { return short }
+        return "\(short) · \(m.estimated ? "≈" : "")\(m.minutes) Min"
+    }
+
+    var tag: String { item.isPodcast ? "Podcast" : (item.isVideo ? "Video" : "Artikel") }
+
+    @ViewBuilder var actions: some View {
+        let learn = model.learnItem(item)
+        HStack(spacing: 10) {
+            Button(item.isPodcast ? "Abspielen" : (item.isVideo ? "Ansehen" : "Lesen")) { open() }
+                .buttonStyle(.borderedProminent).tint(Theme.accent)
+            ItemActions(item: learn)
+        }
+        .controlSize(.small)
+    }
+
+    func open() {
+        model.select(item)
+        let learn = model.learnItem(item)
+        model.started(learn)
+        if item.isPodcast { model.player.play(item); return }
+        if item.isVideo && model.shouldOpenInApp(paid: false) {
+            openWindow(id: "video", value: VideoTarget(link: item.link, title: item.title, chapters: item.chapters ?? []))
+            return
+        }
+        LinkOpener(model: model, openWindow: openWindow, openURL: openURL).open(item.link, title: item.title, paid: item.isPaid, doneID: item.id)
+    }
+
+    /// One sentence of the original teaser
+    static func firstSentence(_ s: String) -> String {
+        if let r = s.range(of: "[.!?](\\s|$)", options: .regularExpression), s.distance(from: s.startIndex, to: r.lowerBound) > 40 {
+            return String(s[..<r.upperBound]).trimmingCharacters(in: .whitespaces)
+        }
+        return s
+    }
+}
+
+/// Inspector content for a selected item (UI-1: highlights and related saved items of the same topic)
+struct InspectorContent: View {
+    @Environment(AppModel.self) private var model
+    let item: LearnItem
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(item.title).font(Theme.serif(16, weight: .semibold))
+                Text([item.source, item.durationMinutes.map { "\($0) Min" }].compactMap { $0 }.joined(separator: " · "))
+                    .font(Theme.sans(11.5)).foregroundStyle(Theme.mute)
+            }
+            let hs = model.highlights(for: item.id)
+            InspectorSection("Deine Highlights hier") {
+                if hs.isEmpty {
+                    Text("Noch keine.").font(Theme.sans(12)).foregroundStyle(Theme.faint)
+                } else {
+                    ForEach(hs) { h in
+                        VStack(alignment: .leading, spacing: 3) {
+                            if !h.quote.isEmpty { Text(h.quote).font(Theme.serif(13)).padding(.horizontal, 4).background(Theme.amberSoft) }
+                            Text(h.note).font(Theme.sans(12)).foregroundStyle(Theme.mute)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// ⌘K: paste a URL to save it, or jump anywhere (semantic search comes with UI-6)
+struct CommandPalette: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    @State private var query = ""
+    @State private var index = 0
+    @FocusState private var focused: Bool
+
+    struct Command: Identifiable { let id = UUID(); let title: String; let hint: String; let run: () -> Void }
+
+    var commands: [Command] {
+        var list: [Command] = []
+        let q = query.trimmingCharacters(in: .whitespaces)
+        if let url = URL(string: q), url.scheme?.hasPrefix("http") == true, url.host != nil {
+            list.append(Command(title: "Link speichern: \(url.host ?? q)", hint: "landet in Meine Liste") { model.saveURL(url) })
+        }
+        let nav: [(String, Page)] = [("Heute", .today), ("Inbox", .inbox), ("News", .news), ("Wiederholen", .review),
+                                     ("Meine Liste", .myList), ("Highlights", .highlights), ("Karten", .allCards)]
+            + Topics.all.map { ("\($0.emoji) \($0.name)", Page.topic($0.id)) }
+        for (title, page) in nav { list.append(Command(title: title, hint: "öffnen") { model.page = page }) }
+        list.append(Command(title: "Synchronisieren", hint: "⌘R") { Task { await model.sync() } })
+        guard !q.isEmpty, list.first?.title.hasPrefix("Link") != true else { return list }
+        return list.filter { $0.title.localizedCaseInsensitiveContains(q) }
+    }
+
+    var body: some View {
+        let list = commands
+        VStack(spacing: 0) {
+            TextField("Suchen, Befehl oder URL einfügen", text: $query)
+                .textFieldStyle(.plain).font(Theme.sans(18)).padding(16).focused($focused)
+                .onSubmit { run(list) }
+            Rectangle().fill(Theme.line).frame(height: 1)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("BEFEHLE").font(Theme.sans(10.5, weight: .semibold)).foregroundStyle(Theme.faint).padding(.horizontal, 16).padding(.top, 10)
+                    ForEach(Array(list.enumerated()), id: \.element.id) { i, c in
+                        HStack {
+                            Text(c.title).font(Theme.sans(13.5))
+                            Spacer()
+                            Text(c.hint).font(Theme.sans(11.5)).foregroundStyle(Theme.mute)
+                        }
+                        .padding(.horizontal, 16).padding(.vertical, 7)
+                        .background(i == index ? Theme.accentSoft : .clear)
+                        .contentShape(Rectangle())
+                        .onTapGesture { index = i; run(list) }
+                    }
+                }
+            }
+            .frame(height: 320)
+            Rectangle().fill(Theme.line).frame(height: 1)
+            Text("↵ öffnen · ↑↓ auswählen · esc schließen").font(Theme.mono(10.5)).foregroundStyle(Theme.faint).padding(9)
+        }
+        .frame(width: 620)
+        .background(Theme.raise)
+        .onAppear { focused = true }
+        .onChange(of: query) { index = 0 }
+        .onKeyPress(.downArrow) { index = min(index + 1, max(0, list.count - 1)); return .handled }
+        .onKeyPress(.upArrow) { index = max(0, index - 1); return .handled }
+        .onExitCommand { dismiss() }
+    }
+
+    func run(_ list: [Command]) {
+        guard list.indices.contains(index) else { return }
+        list[index].run()
+        dismiss()
+    }
+}

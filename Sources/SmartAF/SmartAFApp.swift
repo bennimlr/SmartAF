@@ -9,20 +9,31 @@ struct SmartAFApp: App {
     init() {
         // needed when started as a bare executable (swift run); harmless inside the .app bundle
         NSApplication.shared.setActivationPolicy(.regular)
+        // screenshots: -appearance light|dark
+        switch UserDefaults.standard.string(forKey: "appearance") {
+        case "light": NSApplication.shared.appearance = NSAppearance(named: .aqua)
+        case "dark": NSApplication.shared.appearance = NSAppearance(named: .darkAqua)
+        default: break
+        }
+        Snapshot.scheduleIfRequested()
     }
 
     var body: some Scene {
         WindowGroup("SmartAF") {
             ContentView()
                 .environment(model)
-                .frame(minWidth: 900, minHeight: 600)
+                .frame(minWidth: 1000, minHeight: 640)
+                .environment(\.locale, Locale(identifier: "de_DE"))
                 .task { await model.sync() }
                 .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
                     Task { await model.sync() }
                 }
         }
+        .windowStyle(.hiddenTitleBar)
+        .defaultSize(width: 1380, height: 860)
         .commands {
             CommandMenu("Lernen") {
+                Button("Suchen / Befehl …") { model.showPalette = true }.keyboardShortcut("k")
                 Button("Heute") { model.page = .today }.keyboardShortcut("1")
                 Button("Wiederholen") { model.page = .review }.keyboardShortcut("2")
                 Button("Synchronisieren") { Task { await model.sync() } }.keyboardShortcut("r")
@@ -52,54 +63,18 @@ struct SmartAFApp: App {
 
 struct ContentView: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.openSettings) private var openSettings
 
     var body: some View {
         @Bindable var model = model
-        NavigationSplitView {
-            List(selection: Binding(get: { model.page }, set: { if let p = $0 { model.page = p } })) {
-                Label("Heute", systemImage: "sun.max").tag(Page.today)
-                Label("Wiederholen", systemImage: "rectangle.stack")
-                    .badge(model.queue().ids.count)
-                    .tag(Page.review)
-                Section("Themen") {
-                    ForEach(Topics.all) { topic in
-                        Text("\(topic.emoji)  \(topic.name)")
-                            .badge(model.queue(categories: topic.cardCategories).ids.count)
-                            .tag(Page.topic(topic.id))
-                    }
-                }
-                Section("Lernen") {
-                    Label("Meine Liste", systemImage: "list.bullet.rectangle")
-                        .badge(model.listItems([.queued, .inProgress]).count)
-                        .tag(Page.myList)
-                    Label("Highlights", systemImage: "highlighter")
-                        .badge(Highlights.visible(model.progress.highlights).count)
-                        .tag(Page.highlights)
-                    Button { SourcesLink.open(topic: nil, openSettings) } label: {
-                        Label("Quellen verwalten", systemImage: "slider.horizontal.3")
-                    }
-                    .buttonStyle(.plain)
-                }
-                Section("Karten") {
-                    Label("Alle Karten", systemImage: "square.grid.2x2").tag(Page.allCards)
+        Workspace()
+            .sheet(isPresented: $model.showPalette) { CommandPalette() }
+            .onAppear {
+                // for screenshots: open -a SmartAF --args -page inbox
+                if let p = UserDefaults.standard.string(forKey: "page").flatMap(Page.init(launchArgument:)) { model.page = p }
+                if UserDefaults.standard.bool(forKey: "noInspector") == false, UserDefaults.standard.string(forKey: "snapshot") != nil {
+                    UserDefaults.standard.set(false, forKey: "inspectorCollapsed")
                 }
             }
-            .navigationSplitViewColumnWidth(min: 230, ideal: 260)
-            .safeAreaInset(edge: .bottom) { SyncBadge().padding(10) }
-        } detail: {
-            Group {
-                switch model.page {
-                case .today: TodayView()
-                case .review: ReviewView(categories: nil, title: "Alle fälligen Karten")
-                case .topic(let id): if let t = Topics.byID(id) { TopicView(topic: t).id(t.id) }
-                case .allCards: AllCardsView()
-                case .myList: MyListView()
-                case .highlights: HighlightsPage()
-                }
-            }
-            .safeAreaInset(edge: .bottom, spacing: 0) { MiniPlayer() }
-        }
     }
 }
 
@@ -129,5 +104,24 @@ struct SyncBadge: View {
         .font(.caption)
         .foregroundStyle(.secondary)
         .help(model.pending.isEmpty ? "" : "\(model.pending.count) Antworten warten auf Übertragung")
+    }
+}
+
+/// For docs/screenshots: `-snapshot /path.png [-snapshotDelay 8]` saves the main window as PNG and quits
+enum Snapshot {
+    @MainActor static func scheduleIfRequested() {
+        guard let path = UserDefaults.standard.string(forKey: "snapshot") else { return }
+        let delay = UserDefaults.standard.double(forKey: "snapshotDelay")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+            NSApp.windows.first { $0.frame.width >= 900 }?.setFrame(NSRect(x: 60, y: 60, width: 1440, height: 900), display: true)
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + (delay > 0 ? delay : 8)) {
+            guard let window = NSApp.windows.first(where: { $0.contentView != nil && $0.frame.width > 900 }),
+                  let view = window.contentView?.superview ?? window.contentView,
+                  let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { NSApp.terminate(nil); return }
+            view.cacheDisplay(in: view.bounds, to: rep)
+            try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
+            NSApp.terminate(nil)
+        }
     }
 }

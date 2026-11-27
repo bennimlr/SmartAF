@@ -3,7 +3,22 @@ import Observation
 import SmartAFCore
 
 enum Page: Hashable {
-    case today, review, topic(String), allCards, myList, highlights
+    case today, review, topic(String), allCards, myList, highlights, inbox, news
+
+    init?(launchArgument s: String) {
+        switch s {
+        case "today": self = .today
+        case "review": self = .review
+        case "inbox": self = .inbox
+        case "news": self = .news
+        case "list": self = .myList
+        case "highlights": self = .highlights
+        case "cards": self = .allCards
+        default:
+            guard s.hasPrefix("topic:") else { return nil }
+            self = .topic(String(s.dropFirst(6)))
+        }
+    }
 }
 
 /// What a new highlight refers to (opens the note sheet)
@@ -96,6 +111,11 @@ final class AppModel {
     var videoSeconds: [String: Int] = [:]
     private var fetchingDurations: Set<String> = []
     let player = PodcastPlayer()
+    /// The item the inspector shows
+    var selected: LearnItem?
+    var selectedFeed: FeedItem?
+    var showPalette = false
+    var quickFilters: Set<QuickFilter> = Set((UserDefaults.standard.stringArray(forKey: "quickFilters") ?? []).compactMap(QuickFilter.init(rawValue:)))
 
     private var client: FirestoreClient?
     private var vitalCache: [String: [String]] = [:]   // "5/History" → titles
@@ -118,7 +138,16 @@ final class AppModel {
         videoSeconds = DiskStore.load([String: Int].self, "durations") ?? [:]
         fetchStatus = DiskStore.load([String: FetchStatus].self, "fetchstatus") ?? [:]
         feedItems = DiskStore.load([String: [FeedItem]].self, "feeds") ?? [:]
-        if let token = Keychain.load() { makeClient(token: token, uid: settings.uid) }
+        // the keychain may ask for permission (e.g. after an update) – never block the window for that
+        let uid = settings.uid
+        Task.detached { [weak self] in
+            let token = Keychain.load()
+            await MainActor.run {
+                guard let self, let token else { return }
+                self.makeClient(token: token, uid: uid)
+                Task { await self.sync() }
+            }
+        }
     }
 
     // MARK: connection
@@ -401,6 +430,101 @@ final class AppModel {
         progress.highlights[h.id] = x
         progress.updatedAt = x.updatedAt
         pushProgressSoon()
+    }
+
+    // MARK: queue (Inbox / News), signal, filters
+
+    func select(_ f: FeedItem) {
+        selectedFeed = f
+        selected = learnItem(f)
+    }
+
+    func toggle(_ f: QuickFilter) {
+        if quickFilters.contains(f) { quickFilters.remove(f) } else {
+            quickFilters.insert(f)
+            if f == .short { quickFilters.remove(.deep) }
+            if f == .deep { quickFilters.remove(.short) }
+        }
+        UserDefaults.standard.set(quickFilters.map(\.rawValue), forKey: "quickFilters")
+    }
+
+    /// Average of your star ratings for a source (UI-4 adds the ratings)
+    func sourceStars(_ sourceID: String?) -> Double? { nil }
+
+    func signal(_ f: FeedItem) -> Double? {
+        Signal.score(sourceStars: sourceStars(f.sourceID), aiValue: aiActive ? labels[f.id].map { $0.value - ($0.offLevel ? 1 : 0) } : nil)
+    }
+
+    func passesQuickFilters(_ f: FeedItem) -> Bool {
+        let m = minutes(f)?.minutes
+        if quickFilters.contains(.short), !(m.map { $0 < 5 } ?? false) { return false }
+        if quickFilters.contains(.deep), !(m.map { $0 >= 15 } ?? false) { return false }
+        if quickFilters.contains(.highSignal), !(signal(f).map { $0 >= 4 } ?? false) { return false }
+        return true
+    }
+
+    private var newsSourceIDs: Set<String> { Set(sourceEntries.filter { $0.topicId == "news" && $0.enabled }.map(\.id)) }
+
+    func isNews(_ f: FeedItem) -> Bool {
+        newsSourceIDs.contains(f.sourceID ?? "") || (aiActive && labels[f.id]?.topic == "news")
+    }
+
+    /// News: from news sources (or sorted there), not older than 3 days, not triaged yet
+    func newsItems() -> [FeedItem] {
+        let ids = newsSourceIDs
+        var seen = Set<String>()
+        return feedItems.values.joined()
+            .filter { (ids.contains($0.sourceID ?? "") || (aiActive && labels[$0.id]?.topic == "news")) && seen.insert($0.id).inserted }
+            .filter { Expiry.daysLeft(published: $0.published) != nil && progress.status($0.id) == .new && !YouTube.isShort($0) }
+            .sorted { ($0.published ?? .distantPast) > ($1.published ?? .distantPast) }
+    }
+
+    var expiringNewsCount: Int { newsItems().filter { (Expiry.daysLeft(published: $0.published) ?? 9) <= 1 }.count }
+
+    /// Inbox: new, not yet triaged items from your other sources (last 3 weeks)
+    func inboxItems() -> [FeedItem] {
+        let ids = newsSourceIDs
+        let enabled = Set(sourceEntries.filter(\.enabled).map(\.id))
+        let cutoff = Date().addingTimeInterval(-21 * 86400)
+        var seen = Set<String>()
+        return feedItems.values.joined()
+            .filter { enabled.contains($0.sourceID ?? "") && !ids.contains($0.sourceID ?? "") && seen.insert($0.id).inserted }
+            .filter { !(aiActive && labels[$0.id]?.topic == "news") && progress.status($0.id) == .new && !YouTube.isShort($0) }
+            .filter { ($0.published ?? Date()) > cutoff }
+            .sorted { ($0.published ?? .distantPast) > ($1.published ?? .distantPast) }
+    }
+
+    /// Sorted by signal (unknown = 2.5), newest first within the same signal
+    func bySignal(_ items: [FeedItem]) -> [FeedItem] {
+        items.sorted { a, b in
+            let sa = signal(a) ?? 2.5, sb = signal(b) ?? 2.5
+            if abs(sa - sb) > 0.01 { return sa > sb }
+            return (a.published ?? .distantPast) > (b.published ?? .distantPast)
+        }
+    }
+
+    /// "Ich habe 10 Minuten" (the full session comes with UI-5)
+    func startTenMinutes() {
+        settings.timeBudget = .fifteen
+        page = .today
+    }
+
+    /// Saves a link from the palette: on your list right away, title fetched in the background
+    func saveURL(_ url: URL) {
+        let id = url.absoluteString
+        let item = LearnItem(id: id, title: url.host ?? id, source: HiddenElements.site(url.host), sourceKind: "feed", format: .article,
+                             url: id, topicId: nil, addedAt: today)
+        setStatus(item, .queued)
+        Task {
+            var req = URLRequest(url: url)
+            req.setValue("Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15", forHTTPHeaderField: "User-Agent")
+            guard let (data, _) = try? await URLSession.shared.data(for: req),
+                  let title = SourceCatalog.feedTitle(data), var it = progress.items[id] else { return }
+            it.title = title
+            it.updatedAt = Date().timeIntervalSince1970 * 1000
+            progress.items[id] = it
+            pushProgressSoon()
+        }
     }
 
     // MARK: Wiederentdecken

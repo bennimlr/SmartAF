@@ -1,0 +1,80 @@
+import SwiftUI
+import AppKit
+
+/// Design tokens from docs/ui-spec.md (editorial minimalism). Light/dark follow the system appearance.
+enum Theme {
+    static func dynamic(_ light: UInt32, _ dark: UInt32, alpha: CGFloat = 1, darkAlpha: CGFloat? = nil) -> Color {
+        Color(nsColor: NSColor(name: nil) { appearance in
+            let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            return NSColor(hex: isDark ? dark : light, alpha: isDark ? (darkAlpha ?? alpha) : alpha)
+        })
+    }
+
+    /// Reading area
+    static let bg = dynamic(0xFAF9F6, 0x121212)
+    /// Left nav, title bar
+    static let side = dynamic(0xF3F1EC, 0x171717)
+    /// Hairlines
+    static let line = dynamic(0xE4E1DA, 0x262626)
+    static let fg = dynamic(0x1D1C1A, 0xE8E5DF)
+    static let mute = dynamic(0x76716A, 0x8D8981)
+    static let faint = dynamic(0xB3AEA5, 0x55524D)
+    static let accent = dynamic(0x2E56C9, 0x7E9CFF)
+    static let accentSoft = dynamic(0x2E56C9, 0x7E9CFF, alpha: 0.09, darkAlpha: 0.12)
+    /// Only for highlights and the contrast mode
+    static let amber = dynamic(0xC98A0E, 0xF0B43C)
+    static let amberSoft = dynamic(0xE8AA28, 0xF0B43C, alpha: 0.28, darkAlpha: 0.26)
+    static let good = dynamic(0x2D8A57, 0x5CC08A)
+    static let goodSoft = dynamic(0x2D8A57, 0x5CC08A, alpha: 0.10, darkAlpha: 0.12)
+    /// Cards
+    static let raise = dynamic(0xFFFFFF, 0x1B1B1B)
+
+    // MARK: type
+
+    /// Reading text (New York, the system serif)
+    static func serif(_ size: CGFloat, weight: Font.Weight = .regular) -> Font { .system(size: size, weight: weight, design: .serif) }
+    static func sans(_ size: CGFloat, weight: Font.Weight = .regular) -> Font { .system(size: size, weight: weight) }
+    /// Timestamps and shortcuts
+    static func mono(_ size: CGFloat, weight: Font.Weight = .regular) -> Font { .system(size: size, weight: weight, design: .monospaced) }
+
+    static let readingWidth: CGFloat = 640   // ≈ 65ch at 17 px
+    static let navWidth: CGFloat = 220
+    static let inspectorWidth: CGFloat = 320
+}
+
+extension NSColor {
+    convenience init(hex: UInt32, alpha: CGFloat = 1) {
+        self.init(srgbRed: CGFloat((hex >> 16) & 0xFF) / 255, green: CGFloat((hex >> 8) & 0xFF) / 255,
+                  blue: CGFloat(hex & 0xFF) / 255, alpha: alpha)
+    }
+}
+
+extension View {
+    /// 1 px hairline border
+    func hairline(_ radius: CGFloat = 8) -> some View {
+        overlay(RoundedRectangle(cornerRadius: radius).strokeBorder(Theme.line, lineWidth: 1))
+    }
+
+    /// Raised card: white/dark surface with a hairline instead of a shadow
+    func raisedCard(_ radius: CGFloat = 10, selected: Bool = true) -> some View {
+        background(selected ? Theme.raise : .clear, in: RoundedRectangle(cornerRadius: radius))
+            .overlay(RoundedRectangle(cornerRadius: radius).strokeBorder(selected ? Theme.line : .clear, lineWidth: 1))
+    }
+}
+
+/// Small shortcut chip ("⌘K")
+struct KeyChip: View {
+    let text: String
+    var body: some View {
+        Text(text).font(Theme.mono(10.5)).foregroundStyle(Theme.mute)
+            .padding(.horizontal, 5).padding(.vertical, 1.5)
+            .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Theme.line))
+    }
+}
+
+/// Subtle animation that respects "Bewegung reduzieren"
+struct Motion {
+    static var reduce: Bool { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion }
+    static var spring: Animation? { reduce ? nil : .spring(response: 0.32, dampingFraction: 0.86) }
+    static var fade: Animation? { reduce ? nil : .easeOut(duration: 0.18) }
+}
