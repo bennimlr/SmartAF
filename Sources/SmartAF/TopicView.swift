@@ -319,63 +319,35 @@ struct ConnectHint: View {
     }
 }
 
+/// Short overview on a topic page; editing happens in one place (Einstellungen → Quellen)
 struct SourcesEditor: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.openSettings) private var openSettings
     let topic: Topic
-    @State private var newValue = ""
-    @State private var newName = ""
 
     var body: some View {
         let all = model.allSources(for: topic)
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Nur von Menschen gemachte, seriöse Quellen. Du kannst eigene hinzufügen: einen YouTube-Kanal (@name), einen RSS-Feed (Link) oder einen Podcast.")
-                .font(.callout).foregroundStyle(.secondary)
-            ForEach(all.filter { !$0.optional }) { s in row(s) }
-            let optional = all.filter(\.optional)
-            if !optional.isEmpty {
-                Text("Abo-Quellen").font(.headline).padding(.top, 8)
-                Text("Nur Schlagzeilen und Teaser aus dem RSS-Feed. Lesen kannst du im SmartAF-Browser mit deinem eigenen Login – du meldest dich dort einmal ganz normal an.")
-                    .font(.caption).foregroundStyle(.secondary)
-                ForEach(optional) { s in row(s) }
-            }
-            Divider()
+        VStack(alignment: .leading, spacing: 10) {
             HStack {
-                TextField("@kanal oder https://…/feed", text: $newValue)
-                TextField("Name", text: $newName).frame(width: 160)
-                Button("Hinzufügen") {
-                    let v = newValue.trimmingCharacters(in: .whitespaces)
-                    let isFeed = v.hasPrefix("http")
-                    let value = isFeed ? v : v.replacingOccurrences(of: "@", with: "").replacingOccurrences(of: "https://www.youtube.com/", with: "")
-                    let name = newName.isEmpty ? (isFeed ? (URL(string: v)?.host ?? v) : value) : newName
-                    model.addSource(ContentSource(kind: isFeed ? .feed : .youtube, value: value, name: name), to: topic)
-                    newValue = ""; newName = ""
+                Text("\(all.filter { model.isEnabled($0) }.count) von \(all.count) Quellen an").font(.headline)
+                Spacer()
+                Button("In den Einstellungen bearbeiten") { SourcesLink.open(topic: topic.id, openSettings) }
+                    .buttonStyle(.borderedProminent)
+            }
+            Text("Nur von Menschen gemachte, seriöse Quellen. Hinzufügen, Thema ändern, an/aus, Abos und OPML: alles unter Einstellungen → Quellen.")
+                .font(.callout).foregroundStyle(.secondary)
+            ForEach(all) { s in
+                HStack {
+                    Image(systemName: Self.icon(s.kind)).foregroundStyle(Self.color(s.kind)).frame(width: 20)
+                    Text(s.name).foregroundStyle(model.isEnabled(s) ? .primary : .secondary)
+                    if s.paid { AboBadge() }
+                    Spacer()
+                    if !model.isEnabled(s) { Text("aus").font(.caption).foregroundStyle(.tertiary) }
+                    else if let st = model.fetchStatus[s.id], st.error != nil { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange).help(st.error ?? "") }
+                    else if let n = model.feedItems[s.id]?.count { Text("\(n) Einträge").font(.caption).foregroundStyle(.secondary) }
                 }
-                .disabled(newValue.trimmingCharacters(in: .whitespaces).isEmpty)
-            }
-            PodcastSearch(topic: topic)
-        }
-    }
-
-    @ViewBuilder func row(_ s: ContentSource) -> some View {
-        HStack {
-            Image(systemName: Self.icon(s.kind)).foregroundStyle(Self.color(s.kind))
-            VStack(alignment: .leading) {
-                HStack(spacing: 6) { Text(s.name); if s.paid { AboBadge() } }
-                Text(s.kind == .youtube ? "@\(s.value)" : s.value).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-            }
-            Spacer()
-            if model.isEnabled(s) {
-                Text(model.feedItems[s.id].map { "\($0.count) Einträge" } ?? "nicht geladen").font(.caption).foregroundStyle(.secondary)
-            }
-            if s.optional {
-                Toggle("", isOn: Binding(get: { model.isEnabled(s) }, set: { model.setEnabled(s, $0, in: topic) }))
-                    .toggleStyle(.switch).labelsHidden().controlSize(.small)
-            } else {
-                Button(role: .destructive) { model.hideSource(s, in: topic) } label: { Image(systemName: "minus.circle") }
-                    .buttonStyle(.borderless)
             }
         }
-        .padding(.vertical, 4)
     }
 
     static func icon(_ k: ContentSource.Kind) -> String {
@@ -386,52 +358,11 @@ struct SourcesEditor: View {
     }
 }
 
-/// "Podcast suchen" via Apple's free iTunes Search API (no key); adding stores the show's RSS feed
-struct PodcastSearch: View {
-    @Environment(AppModel.self) private var model
-    let topic: Topic
-    @State private var term = ""
-    @State private var results: [PodcastDirectory.Result] = []
-    @State private var searching = false
-    @State private var added: Set<String> = []
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("Podcast suchen").font(.headline).padding(.top, 8)
-            Text("Auch deine Spotify-Podcasts: fast alle haben einen offenen RSS-Feed, den SmartAF hier findet.")
-                .font(.caption).foregroundStyle(.secondary)
-            HStack {
-                TextField("Name des Podcasts", text: $term).onSubmit(search)
-                Button("Suchen", action: search).disabled(term.trimmingCharacters(in: .whitespaces).isEmpty)
-                if searching { ProgressView().controlSize(.small) }
-            }
-            ForEach(results) { r in
-                HStack(spacing: 10) {
-                    AsyncImage(url: r.artwork) { $0.resizable().scaledToFill() } placeholder: { Color.secondary.opacity(0.1) }
-                        .frame(width: 44, height: 44).clipShape(RoundedRectangle(cornerRadius: 6))
-                    VStack(alignment: .leading) {
-                        Text(r.name).lineLimit(1)
-                        Text(r.artist).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                    }
-                    Spacer()
-                    let isAdded = added.contains(r.feedURL) || model.allSources(for: topic).contains { $0.value == r.feedURL }
-                    Button(isAdded ? "Hinzugefügt" : "Hinzufügen") {
-                        model.addSource(.pod(r.feedURL, r.name, model.settings.preferGerman ? "de" : "en"), to: topic)
-                        added.insert(r.feedURL)
-                    }
-                    .disabled(isAdded)
-                }
-            }
-        }
-    }
-
-    func search() {
-        let t = term.trimmingCharacters(in: .whitespaces)
-        guard !t.isEmpty else { return }
-        searching = true
-        Task {
-            results = (try? await PodcastDirectory.search(t)) ?? []
-            searching = false
-        }
+/// Opens Einstellungen → Quellen, optionally filtered by a topic
+enum SourcesLink {
+    @MainActor static func open(topic: String?, _ openSettings: OpenSettingsAction) {
+        UserDefaults.standard.set("sources", forKey: "settingsTab")
+        UserDefaults.standard.set(topic ?? "", forKey: "sourcesTopicFilter")
+        openSettings()
     }
 }

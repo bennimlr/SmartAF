@@ -2,14 +2,27 @@ import SwiftUI
 import AppKit
 import SmartAFCore
 
+/// Settings window: Allgemein / Quellen / Abos & Logins / Schicht Habits
 struct SettingsView: View {
+    @AppStorage("settingsTab") private var tab = "general"
+
+    var body: some View {
+        TabView(selection: $tab) {
+            GeneralSettings().tabItem { Label("Allgemein", systemImage: "gearshape") }.tag("general")
+            SourcesSettings().tabItem { Label("Quellen", systemImage: "dot.radiowaves.up.forward") }.tag("sources")
+            SubscriptionSettings().tabItem { Label("Abos & Logins", systemImage: "person.badge.key") }.tag("subscriptions")
+            HabitsSettings().tabItem { Label("Schicht Habits", systemImage: "link") }.tag("habits")
+        }
+    }
+}
+
+struct HabitsSettings: View {
     @Environment(AppModel.self) private var model
     @State private var code = ""
     @State private var error: String?
     @State private var busy = false
 
     var body: some View {
-        @Bindable var model = model
         Form {
             Section("Schicht Habits") {
                 if model.isConnected {
@@ -43,6 +56,18 @@ struct SettingsView: View {
                 }
             }
 
+        }
+        .formStyle(.grouped)
+        .padding()
+    }
+}
+
+struct GeneralSettings: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        @Bindable var model = model
+        Form {
             Section("Lernen") {
                 Toggle("Wikipedia-Artikel auf Deutsch, wenn vorhanden", isOn: $model.settings.preferGerman)
                 Picker("Tiefe der Entdeckungen", selection: $model.settings.depth) {
@@ -76,6 +101,7 @@ struct SettingsView: View {
         }
         .formStyle(.grouped)
         .padding()
+        .frame(width: 560)
         .onChange(of: model.settings) { model.saveSettings() }
         .onChange(of: model.settings.useAI) { if model.settings.useAI { model.curateInBackground() } }
     }

@@ -30,6 +30,8 @@ Simplified SM-2, grades 0–3 (see `SRS.nextReview`):
   "addedSources": { "history": [{ "kind": "podcast", "value": "https://…/feed.xml", "name": "…", "language": "de" }] },
   "hiddenSources": ["feed:https://…"],
   "enabledSources": ["feed:https://www.ft.com/world?format=rss"],
+  "topicOverrides": { "feed:https://feeds.bbci.co.uk/news/business/rss.xml": "news" },
+  "hiddenSelectors": { "ft.com": ["#site-navigation", "div.o-ads"] },
   "items": { "https://…": { "id": "https://…", "title": "…", "source": "BBC News", "sourceKind": "feed",
              "format": "article", "url": "https://…", "durationMinutes": 6, "topicId": "science",
              "status": "queued", "addedAt": "2026-11-27", "progress": 0.4, "paid": false, "updatedAt": 1795000000000 } },
@@ -40,7 +42,7 @@ Simplified SM-2, grades 0–3 (see `SRS.nextReview`):
 Every field is optional when reading (older copies still load; unknown enum values fall back to a default).
 
 Merging two copies: union of `seen`/`done` (earliest day wins), max of `perDay`, sources (`addedSources`,
-`hiddenSources`, `enabledSources`) from the newer copy, `items` per id by the newer `updatedAt`.
+`hiddenSources`, `enabledSources`, `topicOverrides`) and `hiddenSelectors` from the newer copy, `items` per id by the newer `updatedAt`.
 `items` keeps at most 1500 entries; open ones (queued / inProgress) are never dropped, the oldest finished go first.
 
 ### ContentSource
@@ -68,4 +70,5 @@ Full text and transcripts are only cached locally, never synced.
 
 `cards.json`, `progress.json`, `pending.json` (grades waiting for Firestore), `settings.json`, `feeds.json`
 (items per source id), `channels.json` (YouTube handle → channel id), `vital.json` (Wikipedia lists, never empty),
-`curation.json` (on-device labels per item id: topic, value 0–3, offLevel, subject – used only for sorting).
+`fetchstatus.json` (last fetch per source: time, count, error), `durations.json` (YouTube lengths), `texts/`
+(reader texts and transcripts), `curation.json` (on-device labels per item id: topic, value 0–3, offLevel, subject – used only for sorting).

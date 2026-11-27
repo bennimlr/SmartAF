@@ -53,6 +53,12 @@ struct LocalSettings: Codable, Equatable {
 }
 
 enum ItemKind { case videos, articles, podcasts }
+
+struct FetchStatus: Codable, Equatable {
+    var lastLoaded: Date?
+    var count: Int
+    var error: String?
+}
 enum PaidFilter: String, CaseIterable { case all = "Alle", free = "Gratis", paid = "Abo" }
 
 @MainActor
@@ -95,6 +101,7 @@ final class AppModel {
         channelIDs = Topics.knownChannelIDs.merging(DiskStore.load([String: String].self, "channels") ?? [:]) { _, saved in saved }
         labels = DiskStore.load([String: ItemLabel].self, "curation") ?? [:]
         videoSeconds = DiskStore.load([String: Int].self, "durations") ?? [:]
+        fetchStatus = DiskStore.load([String: FetchStatus].self, "fetchstatus") ?? [:]
         feedItems = DiskStore.load([String: [FeedItem]].self, "feeds") ?? [:]
         if let token = Keychain.load() { makeClient(token: token, uid: settings.uid) }
     }
@@ -326,28 +333,71 @@ final class AppModel {
         allSources(for: topic).filter { isEnabled($0) }
     }
 
-    /// Built-in (including optional ones that are off) and own sources, for the "Quellen" editor
+    /// All sources of a topic (after topic overrides), switched on or off
     func allSources(for topic: Topic) -> [ContentSource] {
-        (topic.sources + (progress.addedSources[topic.id] ?? [])).filter { !progress.hiddenSources.contains($0.id) || $0.optional }
+        SourceCatalog.sources(for: topic.id, progress, includeOff: true)
     }
 
-    func isEnabled(_ s: ContentSource) -> Bool {
-        s.optional ? progress.enabledSources.contains(s.id) : !progress.hiddenSources.contains(s.id)
+    func isEnabled(_ s: ContentSource) -> Bool { SourceCatalog.isEnabled(s, progress) }
+
+    var sourceEntries: [SourceEntry] { SourceCatalog.entries(progress) }
+
+    /// Switch any source on or off (built-in: hidden/enabled sets; own: same)
+    func setEnabled(_ s: ContentSource, _ on: Bool) {
+        if s.optional {
+            if on { progress.enabledSources.insert(s.id) } else { progress.enabledSources.remove(s.id) }
+        } else {
+            if on { progress.hiddenSources.remove(s.id) } else { progress.hiddenSources.insert(s.id) }
+        }
+        progress.updatedAt = Date().timeIntervalSince1970 * 1000
+        pushProgressSoon()
+        if on { Task { await loadSources([s]) } }
+    }
+
+    func setTopic(_ topicId: String, for entry: SourceEntry) {
+        SourceCatalog.setTopic(topicId, for: entry, in: &progress)
+        pushProgressSoon()
+    }
+
+    /// Removes an own source completely
+    func removeSource(_ s: ContentSource) {
+        for k in progress.addedSources.keys { progress.addedSources[k]?.removeAll { $0.id == s.id } }
+        progress.topicOverrides[s.id] = nil
+        progress.updatedAt = Date().timeIntervalSince1970 * 1000
+        pushProgressSoon()
+    }
+
+    func restoreDefaultSources() {
+        SourceCatalog.restoreDefaults(&progress)
+        pushProgressSoon()
+    }
+
+    @discardableResult
+    func importSources(_ list: [SourceCatalog.Imported]) -> Int {
+        let n = SourceCatalog.importSources(list, into: &progress)
+        if n > 0 { pushProgressSoon(); Task { await loadAllFeeds(force: true) } }
+        return n
+    }
+
+    func exportOPML() -> String { SourceCatalog.opml(sourceEntries, channelIDs: channelIDs) }
+
+    /// Last fetch per source: when, how many items, or the error
+    var fetchStatus: [String: FetchStatus] = [:]
+
+    func loadSources(_ list: [ContentSource]) async {
+        await withTaskGroup(of: (String, [FeedItem]?).self) { group in
+            for s in list { group.addTask { [channelIDs] in (s.id, await Self.fetch(s, knownChannel: channelIDs[s.value])) } }
+            for await (id, items) in group { store(id, items) }
+        }
+        DiskStore.save(feedItems, "feeds")
     }
 
     /// Switch an optional source (e.g. a subscription) on or off
-    func setEnabled(_ s: ContentSource, _ on: Bool, in topic: Topic) {
-        if on { progress.enabledSources.insert(s.id) } else { progress.enabledSources.remove(s.id) }
-        progress.updatedAt = Date().timeIntervalSince1970 * 1000
-        pushProgressSoon()
-        if on { Task { await loadFeeds(for: topic) } }
-    }
+    func setEnabled(_ s: ContentSource, _ on: Bool, in topic: Topic) { setEnabled(s, on) }
 
-    /// Topic of each source id (built-in and own)
+    /// Topic of each source id (built-in and own, after overrides)
     var topicOfSource: [String: String] {
-        var m: [String: String] = [:]
-        for t in Topics.all { for s in allSources(for: t) { m[s.id] = m[s.id] ?? t.id } }
-        return m
+        Dictionary(sourceEntries.map { ($0.id, $0.topicId) }, uniquingKeysWith: { a, _ in a })
     }
 
     func shouldOpenInApp(paid: Bool) -> Bool {
@@ -432,9 +482,7 @@ final class AppModel {
             for s in sources(for: topic) {
                 group.addTask { [channelIDs] in (s.id, await Self.fetch(s, knownChannel: channelIDs[s.value])) }
             }
-            for await (id, items) in group {
-                if let items, !items.isEmpty { feedItems[id] = items }
-            }
+            for await (id, items) in group { store(id, items) }
         }
         // remember resolved YouTube channel ids
         for s in sources(for: topic) where s.kind == .youtube && channelIDs[s.value] == nil {
@@ -465,7 +513,14 @@ final class AppModel {
     }
 
     private func store(_ id: String, _ items: [FeedItem]?) {
-        if let items, !items.isEmpty { feedItems[id] = items }
+        if let items, !items.isEmpty {
+            feedItems[id] = items
+            fetchStatus[id] = FetchStatus(lastLoaded: Date(), count: items.count, error: nil)
+        } else {
+            fetchStatus[id] = FetchStatus(lastLoaded: fetchStatus[id]?.lastLoaded, count: feedItems[id]?.count ?? 0,
+                                          error: items == nil ? "Laden fehlgeschlagen" : "Keine Einträge")
+        }
+        DiskStore.save(fetchStatus, "fetchstatus")
     }
 
     /// Items of a topic: from its own sources, plus items from other sources (e.g. BBC front page) that the
@@ -580,7 +635,7 @@ final class AppModel {
             guard let u = URL(string: s.value) else { return nil }
             url = u
         case .youtube:
-            var id = knownChannel
+            var id = knownChannel ?? (s.value.hasPrefix("UC") && s.value.count == 24 ? s.value : nil)
             if id == nil { id = await resolveChannel(s.value) }
             guard let id else { return nil }
             url = YouTube.feedURL(channelID: id)

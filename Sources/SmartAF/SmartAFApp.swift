@@ -46,13 +46,13 @@ struct SmartAFApp: App {
         Settings {
             SettingsView()
                 .environment(model)
-                .frame(width: 520)
         }
     }
 }
 
 struct ContentView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.openSettings) private var openSettings
 
     var body: some View {
         @Bindable var model = model
@@ -73,6 +73,10 @@ struct ContentView: View {
                     Label("Meine Liste", systemImage: "list.bullet.rectangle")
                         .badge(model.listItems([.queued, .inProgress]).count)
                         .tag(Page.myList)
+                    Button { SourcesLink.open(topic: nil, openSettings) } label: {
+                        Label("Quellen verwalten", systemImage: "slider.horizontal.3")
+                    }
+                    .buttonStyle(.plain)
                 }
                 Section("Karten") {
                     Label("Alle Karten", systemImage: "square.grid.2x2").tag(Page.allCards)

@@ -571,3 +571,92 @@ final class HiddenElementsTests: XCTestCase {
         XCTAssertEqual(back.hiddenSelectors, a.hiddenSelectors)
     }
 }
+
+final class SourceCatalogTests: XCTestCase {
+    func testTopicOverrideMovesSourceAndBack() {
+        var p = LearnProgress()
+        let bbcBusiness = SourceCatalog.entries(p).first { $0.source.name == "BBC – Business" }!
+        XCTAssertEqual(bbcBusiness.topicId, "society")
+        SourceCatalog.setTopic("news", for: bbcBusiness, in: &p)
+        XCTAssertEqual(p.topicOverrides[bbcBusiness.id], "news")
+        XCTAssertTrue(SourceCatalog.sources(for: "news", p).contains { $0.id == bbcBusiness.id })
+        XCTAssertFalse(SourceCatalog.sources(for: "society", p).contains { $0.id == bbcBusiness.id })
+        let moved = SourceCatalog.entries(p).first { $0.id == bbcBusiness.id }!
+        SourceCatalog.setTopic("society", for: moved, in: &p)
+        XCTAssertNil(p.topicOverrides[bbcBusiness.id], "back to its own topic removes the override")
+    }
+
+    func testOverridesMergeFromNewerCopyAndRestoreKeepsOwn() throws {
+        var a = LearnProgress(); a.topicOverrides = ["feed:x": "news"]; a.updatedAt = 1
+        var b = LearnProgress(); b.topicOverrides = ["feed:y": "science"]; b.updatedAt = 2
+        XCTAssertEqual(a.merged(with: b).topicOverrides, ["feed:y": "science"])
+        XCTAssertEqual(try JSONDecoder().decode(LearnProgress.self, from: JSONEncoder().encode(b)).topicOverrides, b.topicOverrides)
+
+        var p = LearnProgress()
+        let own = ContentSource.feed("https://own.example/rss", "Own")
+        p.addedSources["science"] = [own]
+        p.topicOverrides = [own.id: "history", "feed:https://feeds.bbci.co.uk/news/rss.xml": "science"]
+        p.hiddenSources = ["feed:https://feeds.bbci.co.uk/news/rss.xml"]
+        p.enabledSources = ["feed:https://www.ft.com/world?format=rss"]
+        SourceCatalog.restoreDefaults(&p)
+        XCTAssertEqual(p.topicOverrides, [own.id: "history"])
+        XCTAssertTrue(p.hiddenSources.isEmpty && p.enabledSources.isEmpty)
+        XCTAssertEqual(p.addedSources["science"], [own])
+    }
+
+    func testDetectInput() {
+        XCTAssertEqual(SourceCatalog.detect("@kurzgesagt"), .youtubeHandle("kurzgesagt"))
+        XCTAssertEqual(SourceCatalog.detect("https://www.youtube.com/@veritasium/videos"), .youtubeHandle("veritasium"))
+        XCTAssertEqual(SourceCatalog.detect("https://www.youtube.com/channel/UCsXVk37bltHxD1rDPwtNM8Q"), .youtubeChannel("UCsXVk37bltHxD1rDPwtNM8Q"))
+        XCTAssertEqual(SourceCatalog.detect("https://www.youtube.com/feeds/videos.xml?channel_id=UCabc"), .youtubeChannel("UCabc"))
+        XCTAssertEqual(SourceCatalog.detect("https://aeon.co/feed.rss"), .feed(URL(string: "https://aeon.co/feed.rss")!))
+        XCTAssertEqual(SourceCatalog.detect("quantamagazine.org/feed/"), .feed(URL(string: "https://quantamagazine.org/feed/")!))
+        XCTAssertEqual(SourceCatalog.detect("Geschichten aus der Geschichte"), .search("Geschichten aus der Geschichte"))
+        XCTAssertNil(SourceCatalog.detect("   "))
+        XCTAssertEqual(SourceCatalog.feedTitle(Data("<rss><channel><title><![CDATA[Quanta Magazine]]></title>".utf8)), "Quanta Magazine")
+    }
+
+    func testOPMLRoundTripAndImport() {
+        var p = LearnProgress()
+        p.addedSources["history"] = [.pod("https://pod.example/feed.xml", "Mein Podcast", "de"), .yt("UCsXVk37bltHxD1rDPwtNM8Q", "Kanal")]
+        let xml = SourceCatalog.opml(SourceCatalog.entries(p), channelIDs: Topics.knownChannelIDs)
+        XCTAssertTrue(xml.contains("xmlUrl=\"https://www.youtube.com/feeds/videos.xml?channel_id=UCsXVk37bltHxD1rDPwtNM8Q\""))
+        XCTAssertTrue(xml.contains("smartafPaid=\"true\""))
+        let parsed = SourceCatalog.parseOPML(Data(xml.utf8))
+        XCTAssertEqual(parsed.count, SourceCatalog.entries(p).count)
+        let pod = parsed.first { $0.source.value == "https://pod.example/feed.xml" }
+        XCTAssertEqual(pod?.source.kind, .podcast)
+        XCTAssertEqual(pod?.topicId, "history")
+        XCTAssertEqual(pod?.source.language, "de")
+        // importing into a fresh copy adds only what is not built in already
+        var fresh = LearnProgress()
+        XCTAssertEqual(SourceCatalog.importSources(parsed, into: &fresh), 2)
+        XCTAssertEqual(SourceCatalog.importSources(parsed, into: &fresh), 0)
+    }
+
+    func testForeignOPML() {
+        let feedly = """
+        <?xml version="1.0"?><opml version="1.0"><body>
+        <outline text="Geschichte" title="Geschichte"><outline type="rss" text="History Blog" xmlUrl="https://hist.example/rss"/></outline>
+        <outline text="Tech"><outline type="rss" text="Some Tech" xmlUrl="https://tech.example/atom"/></outline>
+        <outline type="rss" text="Loose" xmlUrl="https://loose.example/rss"/>
+        <outline type="rss" text="A channel" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCzzz"/>
+        </body></opml>
+        """
+        let r = SourceCatalog.parseOPML(Data(feedly.utf8))
+        XCTAssertEqual(r.map(\.topicId), ["history", "news", "news", "news"])
+        XCTAssertEqual(r[3].source.kind, .youtube)
+        XCTAssertEqual(r[3].source.value, "UCzzz")
+    }
+
+    func testPublishers() {
+        let ft = Topics.all.flatMap(\.sources).first { $0.value.contains("ft.com/world") }!
+        XCTAssertEqual(Publisher.of(ft)?.name, "Financial Times")
+        XCTAssertTrue(Topics.all.flatMap(\.sources).filter(\.paid).allSatisfy { Publisher.of($0) != nil }, "every paid source has a publisher")
+        let p = Publisher.of(ft)!
+        XCTAssertEqual(p.session(cookies: []), .none)
+        XCTAssertEqual(p.session(cookies: [("spoor-id", ".ft.com"), ("x", ".nytimes.com")]), .cookies(1))
+        XCTAssertEqual(p.session(cookies: [("FTSession_s", ".ft.com")]), .loggedIn)
+        XCTAssertFalse(p.owns(cookieDomain: "notft.com"))
+    }
+}

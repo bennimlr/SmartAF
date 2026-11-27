@@ -52,6 +52,17 @@ Ground rules for every phase:
   Videos without captions have no transcript. `scripts/web-check.sh` checks reader, hiding, pick mode and the
   transcript in a headless WebKit.
 
+## Source management (between C and D)
+
+- [x] Einstellungen as tabs: Allgemein / Quellen / Abos & Logins / Schicht Habits; "Quellen verwalten" in the sidebar
+- [x] One table of all sources: name, kind, topic (override, synced), free/paid, on/off with last fetch / count /
+      error, language; search and filters (kind, topic, on/off, broken)
+- [x] One add field (feed URL, @handle, channel URL, podcast search), remove own, switch off built-in,
+      "Standard wiederherstellen", OPML import/export
+- [x] Abos & Logins: per publisher one switch, "Einloggen" in the in-app browser, session check by cookie names
+      only, "Abmelden" clears that site's data
+- [x] Topic pages show a short list that links to the settings
+
 ## Phase D – highlights
 
 - [ ] Select text in reader / transcript → highlight with a required note "Warum relevant? / In eigenen Worten"
