@@ -1,0 +1,205 @@
+import SwiftUI
+import SmartAFCore
+
+struct TodayView: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let topic = Topics.ofDay(model.today)
+        let q = model.queue()
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                header(q: q)
+
+                SectionTitle("Entdeckung des Tages", subtitle: "\(topic.emoji) Heute: \(topic.name)")
+                DiscoveryCard(topic: topic)
+
+                if let f = model.featured {
+                    if let a = f.article {
+                        SectionTitle(model.settings.preferGerman ? "Artikel des Tages" : "Today's featured article",
+                                     subtitle: "Von der Wikipedia-Community ausgewählt und geprüft")
+                        ArticleCard(article: a)
+                    }
+                    if !f.onThisDay.isEmpty {
+                        SectionTitle("Heute vor …", subtitle: "Ereignisse an diesem Datum")
+                        OnThisDayList(events: Array(f.onThisDay.shuffledStable(seed: model.today).prefix(3)))
+                    }
+                    if let img = f.imageURL, let url = URL(string: img) {
+                        SectionTitle("Bild des Tages", subtitle: f.imageCredit.map { "Foto: \($0)" })
+                        VStack(alignment: .leading, spacing: 8) {
+                            AsyncImage(url: url) { $0.resizable().scaledToFit() } placeholder: { Color.secondary.opacity(0.1).frame(height: 200) }
+                                .clipShape(RoundedRectangle(cornerRadius: 10))
+                                .frame(maxHeight: 360)
+                            if let t = f.imageTitle { Text(t).font(.callout).foregroundStyle(.secondary) }
+                        }
+                    }
+                }
+
+                let videos = model.items(for: topic, videos: true).filter { !model.isDone($0.id) }
+                if let v = videos.first {
+                    SectionTitle("Neues Video", subtitle: v.sourceName)
+                    FeedRow(item: v)
+                }
+            }
+            .padding(28)
+            .frame(maxWidth: 820, alignment: .leading)
+            .frame(maxWidth: .infinity)
+        }
+        .navigationTitle("Heute")
+        .task {
+            if model.featured == nil { await model.loadFeatured() }
+            if model.discoveries[topic.id] == nil { await model.discover(topic) }
+            await model.loadFeeds(for: topic)
+        }
+    }
+
+    @ViewBuilder func header(q: SRS.Queue) -> some View {
+        HStack(alignment: .top, spacing: 16) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(Date().formatted(.dateTime.weekday(.wide).day().month(.wide))).font(.largeTitle.bold())
+                let learned = model.progress.perDay[model.today] ?? 0
+                let streak = model.progress.streak(today: model.today)
+                Text(learned == 0 ? "Noch nichts Neues heute – unten wartet etwas."
+                     : "Heute schon \(learned) neue Sache\(learned == 1 ? "" : "n") gelernt\(streak > 1 ? " · 🔥 \(streak) Tage in Folge" : "")")
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            Button { model.page = .review } label: {
+                VStack(spacing: 2) {
+                    Text("\(q.ids.count)").font(.title.bold())
+                    Text(q.ids.count == 1 ? "Karte fällig" : "Karten fällig").font(.caption)
+                }
+                .frame(width: 110, height: 70)
+            }
+            .buttonStyle(.borderedProminent)
+            .disabled(q.ids.isEmpty)
+        }
+    }
+}
+
+struct SectionTitle: View {
+    let title: String
+    let subtitle: String?
+    init(_ title: String, subtitle: String? = nil) { self.title = title; self.subtitle = subtitle }
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title).font(.title2.bold())
+            if let subtitle { Text(subtitle).font(.callout).foregroundStyle(.secondary) }
+        }
+        .padding(.top, 6)
+    }
+}
+
+/// A fresh important Wikipedia article for a topic, with "next", "learned" and "save as card".
+struct DiscoveryCard: View {
+    @Environment(AppModel.self) private var model
+    let topic: Topic
+
+    var body: some View {
+        Group {
+            if let a = model.discoveries[topic.id] {
+                ArticleCard(article: a, onNext: { Task { await model.discover(topic) } })
+            } else if model.loadingDiscovery.contains(topic.id) {
+                HStack { ProgressView(); Text("Suche einen Artikel, den du noch nicht kennst …").foregroundStyle(.secondary) }
+                    .frame(maxWidth: .infinity, minHeight: 120)
+            } else {
+                VStack(spacing: 8) {
+                    Text(model.discoveryError[topic.id] ?? "Noch nichts geladen.").foregroundStyle(.secondary)
+                    Button("Etwas entdecken") { Task { await model.discover(topic) } }
+                }
+                .frame(maxWidth: .infinity, minHeight: 120)
+            }
+        }
+    }
+}
+
+struct ArticleCard: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.openURL) private var openURL
+    let article: ArticleSummary
+    var onNext: (() -> Void)? = nil
+    @State private var saved = false
+
+    var body: some View {
+        let id = "wiki:\(article.enTitle)"
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .top, spacing: 16) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(article.displayTitle).font(.title3.bold())
+                    if let d = article.description { Text(d).font(.callout).foregroundStyle(.secondary) }
+                    Text(article.extract).font(.body).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+                if let t = article.thumbnail, let url = URL(string: t) {
+                    AsyncImage(url: url) { $0.resizable().scaledToFill() } placeholder: { Color.secondary.opacity(0.1) }
+                        .frame(width: 140, height: 140).clipShape(RoundedRectangle(cornerRadius: 8))
+                }
+            }
+            HStack {
+                Button { if let u = URL(string: article.url) { openURL(u) } } label: { Label("Ganzen Artikel lesen", systemImage: "safari") }
+                Button { model.markDone(id) } label: {
+                    Label(model.isDone(id) ? "Gelernt" : "Gelernt ✓", systemImage: model.isDone(id) ? "checkmark.circle.fill" : "checkmark.circle")
+                }
+                .disabled(model.isDone(id))
+                if model.isConnected {
+                    Button {
+                        Task {
+                            saved = await model.saveToInbox(text: "\(article.displayTitle) – \(article.description ?? "")", url: article.url, isVideo: false)
+                        }
+                    } label: { Label(saved ? "In der Inbox" : "Als Karte merken", systemImage: saved ? "tray.full.fill" : "tray.and.arrow.down") }
+                    .disabled(saved)
+                    .help("Legt eine Notiz in die Schicht-Habits-Inbox, daraus machst du dort eine Karte")
+                }
+                Spacer()
+                if let onNext { Button("Anderer Artikel", systemImage: "arrow.triangle.2.circlepath", action: onNext) }
+            }
+            Text("Quelle: Wikipedia (\(article.lang)), CC BY-SA").font(.caption2).foregroundStyle(.tertiary)
+        }
+        .padding(18)
+        .background(.background.secondary, in: RoundedRectangle(cornerRadius: 14))
+        .onChange(of: article.id) { saved = false }
+    }
+}
+
+struct OnThisDayList: View {
+    @Environment(\.openURL) private var openURL
+    let events: [OnThisDay]
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            ForEach(events) { e in
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    Text(String(e.year)).font(.headline.monospacedDigit()).frame(width: 52, alignment: .trailing)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(e.text)
+                        if let a = e.article, let u = URL(string: a.url) {
+                            Button(a.displayTitle) { openURL(u) }.buttonStyle(.link).font(.callout)
+                        }
+                    }
+                }
+            }
+        }
+        .padding(16)
+        .background(.background.secondary, in: RoundedRectangle(cornerRadius: 14))
+    }
+}
+
+extension Array {
+    /// Same order for the whole day
+    func shuffledStable(seed: String) -> [Element] {
+        var gen = SeededGenerator(seed: UInt64(truncatingIfNeeded: seed.hashValueStable))
+        return shuffled(using: &gen)
+    }
+}
+
+extension String {
+    var hashValueStable: Int { unicodeScalars.reduce(5381) { ($0 &* 33) &+ Int($1.value) } }
+}
+
+struct SeededGenerator: RandomNumberGenerator {
+    var state: UInt64
+    init(seed: UInt64) { state = seed == 0 ? 0x9E3779B97F4A7C15 : seed }
+    mutating func next() -> UInt64 {
+        state ^= state << 13; state ^= state >> 7; state ^= state << 17
+        return state
+    }
+}

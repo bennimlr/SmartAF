@@ -1,0 +1,102 @@
+import SwiftUI
+import AppKit
+import SmartAFCore
+
+@main
+struct SmartAFApp: App {
+    @State private var model = AppModel()
+
+    init() {
+        // needed when started as a bare executable (swift run); harmless inside the .app bundle
+        NSApplication.shared.setActivationPolicy(.regular)
+    }
+
+    var body: some Scene {
+        WindowGroup("SmartAF") {
+            ContentView()
+                .environment(model)
+                .frame(minWidth: 900, minHeight: 600)
+                .task { await model.sync() }
+                .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+                    Task { await model.sync() }
+                }
+        }
+        .commands {
+            CommandMenu("Lernen") {
+                Button("Heute") { model.page = .today }.keyboardShortcut("1")
+                Button("Wiederholen") { model.page = .review }.keyboardShortcut("2")
+                Button("Synchronisieren") { Task { await model.sync() } }.keyboardShortcut("r")
+            }
+        }
+
+        Settings {
+            SettingsView()
+                .environment(model)
+                .frame(width: 520)
+        }
+    }
+}
+
+struct ContentView: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        @Bindable var model = model
+        NavigationSplitView {
+            List(selection: Binding(get: { model.page }, set: { if let p = $0 { model.page = p } })) {
+                Label("Heute", systemImage: "sun.max").tag(Page.today)
+                Label("Wiederholen", systemImage: "rectangle.stack")
+                    .badge(model.queue().ids.count)
+                    .tag(Page.review)
+                Section("Themen") {
+                    ForEach(Topics.all) { topic in
+                        Text("\(topic.emoji)  \(topic.name)")
+                            .badge(model.queue(categories: topic.cardCategories).ids.count)
+                            .tag(Page.topic(topic.id))
+                    }
+                }
+                Section("Karten") {
+                    Label("Alle Karten", systemImage: "square.grid.2x2").tag(Page.allCards)
+                }
+            }
+            .navigationSplitViewColumnWidth(min: 230, ideal: 260)
+            .safeAreaInset(edge: .bottom) { SyncBadge().padding(10) }
+        } detail: {
+            switch model.page {
+            case .today: TodayView()
+            case .review: ReviewView(categories: nil, title: "Alle fälligen Karten")
+            case .topic(let id): if let t = Topics.byID(id) { TopicView(topic: t).id(t.id) }
+            case .allCards: AllCardsView()
+            }
+        }
+    }
+}
+
+struct SyncBadge: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        HStack(spacing: 6) {
+            switch model.syncState {
+            case .offline:
+                Image(systemName: "icloud.slash")
+                if model.isConnected { Text("Offline") } else {
+                    SettingsLink { Text("Mit Schicht Habits verbinden") }.buttonStyle(.link)
+                }
+            case .syncing:
+                ProgressView().controlSize(.small)
+                Text("Synchronisiere …")
+            case .synced(let d):
+                Image(systemName: "checkmark.icloud")
+                Text("Synchron · \(d.formatted(date: .omitted, time: .shortened))")
+            case .error(let m):
+                Image(systemName: "exclamationmark.icloud").foregroundStyle(.orange)
+                Text(m).lineLimit(2)
+            }
+            Spacer()
+        }
+        .font(.caption)
+        .foregroundStyle(.secondary)
+        .help(model.pending.isEmpty ? "" : "\(model.pending.count) Antworten warten auf Übertragung")
+    }
+}

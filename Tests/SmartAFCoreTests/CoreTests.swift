@@ -1,0 +1,159 @@
+import XCTest
+@testable import SmartAFCore
+
+/// Expected values come from Schicht Habits (static/core.js nextReview), so both apps schedule alike.
+final class SRSTests: XCTestCase {
+    func testFirstGrades() {
+        XCTAssertEqual(SRS.nextReview(nil, grade: .again, today: "2026-11-27").interval, 1)
+        XCTAssertEqual(SRS.nextReview(nil, grade: .hard, today: "2026-11-27").interval, 2)
+        XCTAssertEqual(SRS.nextReview(nil, grade: .good, today: "2026-11-27").interval, 3)
+        XCTAssertEqual(SRS.nextReview(nil, grade: .easy, today: "2026-11-27").interval, 5)
+        XCTAssertEqual(SRS.nextReview(nil, grade: .good, today: "2026-11-27").due, "2026-11-30")
+    }
+
+    func testGoodChain() {
+        var r = SRS.nextReview(nil, grade: .good, today: "2026-01-01")      // 3
+        r = SRS.nextReview(r, grade: .good, today: "2026-01-04")            // 7
+        XCTAssertEqual(r.interval, 7)
+        r = SRS.nextReview(r, grade: .good, today: "2026-01-11")            // round(7*2.5)=18
+        XCTAssertEqual(r.interval, 18)
+        XCTAssertEqual(r.due, "2026-01-29")
+    }
+
+    func testEaseFloorAndRounding() {
+        var r = Review(interval: 10, ease: 1.4, reps: 3)
+        r = SRS.nextReview(r, grade: .again, today: "2026-01-01")
+        XCTAssertEqual(r.ease, 1.3)
+        XCTAssertEqual(r.lapses, 1)
+        XCTAssertEqual(r.reps, 0)
+        let e = SRS.nextReview(Review(interval: 4, ease: 2.5, reps: 2), grade: .easy, today: "2026-01-01")
+        XCTAssertEqual(e.interval, 13)   // round(4*2.5*1.3) = 13
+        XCTAssertEqual(e.ease, 2.65)
+    }
+
+    func testGradedCountsFirst() {
+        let c = Card(id: "a", created: "2026-11-20")
+        let g = SRS.graded(c, grade: .good, today: "2026-11-27")
+        XCTAssertEqual(g.review?.count, 1)
+        XCTAssertEqual(g.review?.first, "2026-11-27")
+        let g2 = SRS.graded(g, grade: .good, today: "2026-11-30")
+        XCTAssertEqual(g2.review?.count, 2)
+        XCTAssertEqual(g2.review?.first, "2026-11-27")
+    }
+
+    func testQueueLimitsNewAndInterleaves() {
+        var cards: [Card] = []
+        for i in 0..<15 { cards.append(Card(id: "n\(i)", category: i % 2 == 0 ? "history" : "science", created: "2026-11-0\(i % 9 + 1)")) }
+        cards.append(Card(id: "r1", category: "history", created: "2026-10-01", review: Review(interval: 3, reps: 1, due: "2026-11-26", count: 2)))
+        let q = SRS.buildQueue(cards, today: "2026-11-27", newLimit: 10)
+        XCTAssertEqual(q.reviews, 1)
+        XCTAssertEqual(q.fresh, 10)
+        XCTAssertEqual(q.heldBack, 5)
+        XCTAssertEqual(q.ids.count, 11)
+        let filtered = SRS.buildQueue(cards, today: "2026-11-27", categories: ["science"])
+        XCTAssertTrue(filtered.ids.allSatisfy { cards.first(where: { c in c.id == $0 })?.category == "science" })
+    }
+}
+
+final class DayTests: XCTestCase {
+    func testAddAndDiff() {
+        XCTAssertEqual(DayKey.addDays("2026-12-31", 1), "2027-01-01")
+        XCTAssertEqual(DayKey.addDays("2026-03-01", -1), "2026-02-28")
+        XCTAssertEqual(DayKey.diffDays("2026-11-27", "2026-11-01"), 26)
+    }
+}
+
+final class AnswerTests: XCTestCase {
+    func testFuzzy() {
+        XCTAssertTrue(Answers.fuzzyMatch("slowenien", "Slowenien"))
+        XCTAssertTrue(Answers.fuzzyMatch("Slowenein", "Slowenien"))
+        XCTAssertFalse(Answers.fuzzyMatch("1990", "1991"))
+        XCTAssertTrue(Answers.fuzzyMatch("1992", "1991|1992"))
+        XCTAssertTrue(Answers.fuzzyMatch("Strasse", "Straße"))
+    }
+
+    func testCloze() {
+        let c = Cloze.parse("Der Krieg begann {{1991}} in {{Slowenien}}.")
+        XCTAssertEqual(c.answers, ["1991", "Slowenien"])
+        XCTAssertEqual(c.filledIn, "Der Krieg begann [1991] in [Slowenien].")
+        XCTAssertEqual(c.check(["1991", "x"]).grade, .hard)
+        XCTAssertEqual(c.check(["1991", "slowenien"]).grade, .good)
+    }
+
+    func testSequence() {
+        XCTAssertEqual(Answers.checkSequence([0, 1, 2, 3]).grade, .good)
+        XCTAssertEqual(Answers.checkSequence([3, 2, 1, 0]).grade, .again)
+        XCTAssertNotEqual(Answers.shuffledOrder(3), [0, 1, 2])
+    }
+}
+
+final class FirestoreTests: XCTestCase {
+    func testDecodeCard() {
+        let fields: [String: Any] = [
+            "title": ["stringValue": "Mauerfall"], "type": ["stringValue": "fact"], "category": ["stringValue": "history"],
+            "created": ["stringValue": "2026-11-01"],
+            "review": ["mapValue": ["fields": ["interval": ["integerValue": "7"], "ease": ["doubleValue": 2.35],
+                                               "reps": ["integerValue": "2"], "due": ["stringValue": "2026-12-01"]]]],
+        ]
+        var plain = FirestoreValue.decodeFields(fields)
+        plain["id"] = "abc"
+        let card = FirestoreValue.typed(Card.self, from: plain)
+        XCTAssertEqual(card?.title, "Mauerfall")
+        XCTAssertEqual(card?.review?.interval, 7)
+        XCTAssertEqual(card?.review?.ease, 2.35)
+        XCTAssertEqual(card?.due, "2026-12-01")
+    }
+
+    func testUnknownTypeFallsBack() {
+        let card = FirestoreValue.typed(Card.self, from: ["id": "x", "type": "weird", "url": "https://a.b"] as [String: Any])
+        XCTAssertEqual(card?.type, .article)
+    }
+
+    func testFieldPathQuoting() {
+        XCTAssertEqual(FirestoreValue.fieldPath(["logs", "2026-11-27", "_reviews"]), "logs.`2026-11-27`._reviews")
+        XCTAssertEqual(FirestoreValue.fieldPath(["stats", "retentionCat", "c:Wein"]), "stats.retentionCat.`c:Wein`")
+    }
+
+    func testEncodeIntegers() {
+        let v = FirestoreValue.encode(["interval": 3, "ease": 2.5] as [String: Any])
+        let f = (v["mapValue"] as? [String: Any])?["fields"] as? [String: Any]
+        XCTAssertEqual((f?["interval"] as? [String: Any])?["integerValue"] as? String, "3")
+        XCTAssertEqual((f?["ease"] as? [String: Any])?["doubleValue"] as? Double, 2.5)
+    }
+}
+
+final class FeedTests: XCTestCase {
+    func testAtom() {
+        let xml = """
+        <feed xmlns="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.com/mrss/">
+        <entry><title>Why bridges stand</title><link rel="alternate" href="https://www.youtube.com/watch?v=abc"/>
+        <published>2026-11-20T10:00:00+00:00</published>
+        <media:group><media:thumbnail url="https://i.ytimg.com/vi/abc/hqdefault.jpg"/><media:description>How it works</media:description></media:group></entry>
+        </feed>
+        """
+        let items = FeedParser.parse(Data(xml.utf8), sourceName: "Test", isVideo: true)
+        XCTAssertEqual(items.count, 1)
+        XCTAssertEqual(items.first?.link, "https://www.youtube.com/watch?v=abc")
+        XCTAssertEqual(items.first?.imageURL, "https://i.ytimg.com/vi/abc/hqdefault.jpg")
+        XCTAssertNotNil(items.first?.published)
+    }
+
+    func testRSS() {
+        let xml = "<rss><channel><item><title>A &amp; B</title><link>https://x.org/a</link><description><![CDATA[<p>Hello <b>world</b></p>]]></description><pubDate>Fri, 27 Nov 2026 08:00:00 +0000</pubDate></item></channel></rss>"
+        let items = FeedParser.parse(Data(xml.utf8), sourceName: "X", isVideo: false)
+        XCTAssertEqual(items.first?.title, "A & B")
+        XCTAssertEqual(items.first?.summary, "Hello world")
+    }
+
+    func testChannelID() {
+        XCTAssertEqual(YouTube.channelID(fromPage: "...\"externalId\":\"UCsXVk37bltHxD1rDPwtNM8Q\"..."), "UCsXVk37bltHxD1rDPwtNM8Q")
+    }
+
+    func testProgressMerge() {
+        var a = LearnProgress(); a.markDone("x", day: "2026-11-26")
+        var b = LearnProgress(); b.markDone("y", day: "2026-11-27")
+        let m = a.merged(with: b)
+        XCTAssertEqual(Set(m.done.keys), ["x", "y"])
+        XCTAssertEqual(m.streak(today: "2026-11-27"), 2)
+    }
+}
