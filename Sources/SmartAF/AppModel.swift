@@ -18,7 +18,36 @@ struct LocalSettings: Codable, Equatable {
     var newPerDay = SRS.defaultNewPerDay
     var dayStart = 4
     var uid: String?
+    /// Sort / group items with Apple Intelligence on this Mac (never writes content)
+    var useAI = true
+    /// Where links open: the in-app browser keeps your logins (e.g. FT) in SmartAF
+    var openInApp = OpenInApp.paidOnly
+    /// "Nur Lohnendes" in lists
+    var onlyWorthwhile = false
+
+    enum OpenInApp: String, Codable, CaseIterable { case paidOnly, always, never }
+
+    init() {}
+
+    enum CodingKeys: String, CodingKey { case preferGerman, depth, newPerDay, dayStart, uid, useAI, openInApp, onlyWorthwhile }
+
+    /// Lenient, so settings saved by an older version keep their values
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let d = LocalSettings()
+        preferGerman = try c.decodeIfPresent(Bool.self, forKey: .preferGerman) ?? d.preferGerman
+        depth = try c.decodeIfPresent(Int.self, forKey: .depth) ?? d.depth
+        newPerDay = try c.decodeIfPresent(Int.self, forKey: .newPerDay) ?? d.newPerDay
+        dayStart = try c.decodeIfPresent(Int.self, forKey: .dayStart) ?? d.dayStart
+        uid = try c.decodeIfPresent(String.self, forKey: .uid)
+        useAI = try c.decodeIfPresent(Bool.self, forKey: .useAI) ?? d.useAI
+        openInApp = (try? c.decodeIfPresent(OpenInApp.self, forKey: .openInApp)) ?? d.openInApp
+        onlyWorthwhile = try c.decodeIfPresent(Bool.self, forKey: .onlyWorthwhile) ?? d.onlyWorthwhile
+    }
 }
+
+enum ItemKind { case videos, articles, podcasts }
+enum PaidFilter: String, CaseIterable { case all = "Alle", free = "Gratis", paid = "Abo" }
 
 @MainActor
 @Observable
@@ -34,11 +63,16 @@ final class AppModel {
     var discoveries: [String: ArticleSummary] = [:]    // topic id → current article
     var loadingDiscovery: Set<String> = []
     var discoveryError: [String: String] = [:]
+    /// Curator results per item id (sorting only, never shown as text)
+    var labels: [String: ItemLabel] = [:]
+    var curating = false
+    let player = PodcastPlayer()
 
     private var client: FirestoreClient?
     private var vitalCache: [String: [String]] = [:]   // "5/History" → titles
     private var channelIDs: [String: String] = [:]     // handle → UC…
     private var progressDirty = false
+    private var lastFullLoad: Date?
 
     var isConnected: Bool { client != nil }
     var today: String { DayKey.logicalToday(dayStart: settings.dayStart) }
@@ -49,7 +83,8 @@ final class AppModel {
         progress = DiskStore.load(LearnProgress.self, "progress") ?? LearnProgress()
         pending = DiskStore.load([PendingGrade].self, "pending") ?? []
         vitalCache = (DiskStore.load([String: [String]].self, "vital") ?? [:]).filter { $0.value.count >= 20 }
-        channelIDs = DiskStore.load([String: String].self, "channels") ?? [:]
+        channelIDs = Topics.knownChannelIDs.merging(DiskStore.load([String: String].self, "channels") ?? [:]) { _, saved in saved }
+        labels = DiskStore.load([String: ItemLabel].self, "curation") ?? [:]
         feedItems = DiskStore.load([String: [FeedItem]].self, "feeds") ?? [:]
         if let token = Keychain.load() { makeClient(token: token, uid: settings.uid) }
     }
@@ -178,8 +213,41 @@ final class AppModel {
 
     func isDone(_ id: String) -> Bool { progress.done[id] != nil }
 
+    /// Sources that are switched on for a topic
     func sources(for topic: Topic) -> [ContentSource] {
-        (topic.sources + (progress.addedSources[topic.id] ?? [])).filter { !progress.hiddenSources.contains($0.id) }
+        allSources(for: topic).filter { isEnabled($0) }
+    }
+
+    /// Built-in (including optional ones that are off) and own sources, for the "Quellen" editor
+    func allSources(for topic: Topic) -> [ContentSource] {
+        (topic.sources + (progress.addedSources[topic.id] ?? [])).filter { !progress.hiddenSources.contains($0.id) || $0.optional }
+    }
+
+    func isEnabled(_ s: ContentSource) -> Bool {
+        s.optional ? progress.enabledSources.contains(s.id) : !progress.hiddenSources.contains(s.id)
+    }
+
+    /// Switch an optional source (e.g. a subscription) on or off
+    func setEnabled(_ s: ContentSource, _ on: Bool, in topic: Topic) {
+        if on { progress.enabledSources.insert(s.id) } else { progress.enabledSources.remove(s.id) }
+        progress.updatedAt = Date().timeIntervalSince1970 * 1000
+        pushProgressSoon()
+        if on { Task { await loadFeeds(for: topic) } }
+    }
+
+    /// Topic of each source id (built-in and own)
+    var topicOfSource: [String: String] {
+        var m: [String: String] = [:]
+        for t in Topics.all { for s in allSources(for: t) { m[s.id] = m[s.id] ?? t.id } }
+        return m
+    }
+
+    func shouldOpenInApp(paid: Bool) -> Bool {
+        switch settings.openInApp {
+        case .always: return true
+        case .never: return false
+        case .paidOnly: return paid
+        }
     }
 
     func addSource(_ s: ContentSource, to topic: Topic) {
@@ -268,11 +336,121 @@ final class AppModel {
         DiskStore.save(feedItems, "feeds")
     }
 
-    func items(for topic: Topic, videos: Bool) -> [FeedItem] {
-        sources(for: topic).filter { ($0.kind == .youtube) == videos }
-            .flatMap { feedItems[$0.id] ?? [] }
-            .filter { !YouTube.isShort($0) }
-            .sorted { ($0.published ?? .distantPast) > ($1.published ?? .distantPast) }
+    /// Loads every enabled source of every topic (at most every 30 minutes), then lets the curator sort new items
+    func loadAllFeeds(force: Bool = false) async {
+        if !force, let last = lastFullLoad, Date().timeIntervalSince(last) < 1800 { return }
+        lastFullLoad = Date()
+        let all = Topics.all.flatMap { sources(for: $0) }
+        var unique: [String: ContentSource] = [:]
+        for s in all { unique[s.id] = s }
+        await withTaskGroup(of: (String, [FeedItem]?).self) { group in
+            var running = 0
+            for s in unique.values {
+                if running >= 8 { if let (id, items) = await group.next() { store(id, items) }; running -= 1 }
+                group.addTask { [channelIDs] in (s.id, await Self.fetch(s, knownChannel: channelIDs[s.value])) }
+                running += 1
+            }
+            for await (id, items) in group { store(id, items) }
+        }
+        DiskStore.save(feedItems, "feeds")
+        curateInBackground()
+    }
+
+    private func store(_ id: String, _ items: [FeedItem]?) {
+        if let items, !items.isEmpty { feedItems[id] = items }
+    }
+
+    /// Items of a topic: from its own sources, plus items from other sources (e.g. BBC front page) that the
+    /// curator put on this topic.
+    func items(for topic: Topic, kind: ItemKind, paid: PaidFilter = .all) -> [FeedItem] {
+        let own = sources(for: topic).filter { kindOf($0) == kind }
+        var list = own.flatMap { feedItems[$0.id] ?? [] }
+        if settings.useAI && !labels.isEmpty {
+            let ownIDs = Set(own.map(\.id))
+            let others = Topics.all.flatMap { sources(for: $0) }.filter { kindOf($0) == kind && !ownIDs.contains($0.id) }
+            var added = Set<String>()
+            for s in others where added.insert(s.id).inserted {
+                // only things worth a look move across topics; noise stays on its own source's page
+                list += (feedItems[s.id] ?? []).filter { labels[$0.id].map { $0.topic == topic.id && $0.value >= 1 } ?? false }
+            }
+        }
+        list = list.filter { !YouTube.isShort($0) }
+        switch paid {
+        case .all: break
+        case .free: list = list.filter { !$0.isPaid }
+        case .paid: list = list.filter(\.isPaid)
+        }
+        return list.sorted { ($0.published ?? .distantPast) > ($1.published ?? .distantPast) }
+    }
+
+    /// Legacy helper (videos or articles)
+    func items(for topic: Topic, videos: Bool) -> [FeedItem] { items(for: topic, kind: videos ? .videos : .articles) }
+
+    /// Topic an item belongs to (curator label first, else its source's topic)
+    func topicOf(_ item: FeedItem) -> Topic? {
+        if aiActive, let l = labels[item.id], let t = Topics.byID(l.topic) { return t }
+        return topicOfSource[item.sourceID ?? ""].flatMap(Topics.byID)
+    }
+
+    func kindOf(_ s: ContentSource) -> ItemKind {
+        switch s.kind {
+        case .youtube: return .videos
+        case .podcast: return .podcasts
+        case .feed: return .articles
+        }
+    }
+
+    /// Sorted (and optionally only worthwhile) groups for a list
+    func groups(_ items: [FeedItem]) -> [ItemGroup] {
+        let useLabels = settings.useAI ? labels : [:]
+        return Curation.groups(Curation.sorted(items, labels: useLabels, onlyWorthwhile: settings.onlyWorthwhile && aiActive), labels: useLabels)
+    }
+
+    /// Apple Intelligence can be used and is switched on
+    var aiActive: Bool { settings.useAI && Curator.isAvailable }
+
+    // MARK: curator
+
+    /// Labels new items in the background, 20 per request, newest first; results are cached on disk.
+    func curateInBackground() {
+        guard aiActive, !curating else { return }
+        let all = feedItems.values.flatMap { $0 }.sorted { ($0.published ?? .distantPast) > ($1.published ?? .distantPast) }
+        let todo = Array(Curation.pending(all, labels: labels).prefix(400))
+        guard !todo.isEmpty else { return }
+        curating = true
+        let sourceTopic = topicOfSource
+        Task {
+            for batch in Curation.batches(todo) {
+                guard settings.useAI else { break }
+                let result = await Curator.label(batch, fallbackTopic: { sourceTopic[$0.sourceID ?? ""] ?? "news" })
+                labels.merge(result) { _, new in new }
+                DiskStore.save(labels, "curation")
+            }
+            curating = false
+        }
+    }
+
+    /// "Dein Tag": about five unseen items across different topics, avoiding topics already covered today
+    func dailyPicks(count: Int = 5) -> [FeedItem] {
+        let sourceTopic = topicOfSource
+        let useLabels = aiActive ? labels : [:]
+        var candidates: [Curation.Candidate] = []
+        var topicOfItem: [String: String] = [:]
+        for t in Topics.all {
+            for s in sources(for: t) {
+                for item in feedItems[s.id] ?? [] where !YouTube.isShort(item) {
+                    let l = useLabels[item.id]
+                    let topic = l?.topic ?? sourceTopic[s.id] ?? t.id
+                    topicOfItem[item.id] = topic
+                    // without labels: free articles/videos from the last week count as average
+                    var value = l.map { $0.value - ($0.offLevel ? 1 : 0) } ?? (item.isPaid ? 0 : 1)
+                    if l == nil, let d = item.published, Date().timeIntervalSince(d) > 7 * 86400 { value = 0 }
+                    candidates.append(.init(item: item, topic: topic, value: value))
+                }
+            }
+        }
+        let covered = Set(progress.done.filter { $0.value == today }.keys.compactMap { topicOfItem[$0] })
+        return Curation.dailyPicks(candidates, coveredToday: covered, isSeen: { self.progress.done[$0] != nil }, count: count)
     }
 
     nonisolated static func resolveChannel(_ handle: String) async -> String? {
@@ -290,6 +468,9 @@ final class AppModel {
         case .feed:
             guard let u = URL(string: s.value) else { return nil }
             url = u
+        case .podcast:
+            guard let u = URL(string: s.value) else { return nil }
+            url = u
         case .youtube:
             var id = knownChannel
             if id == nil { id = await resolveChannel(s.value) }
@@ -299,7 +480,12 @@ final class AppModel {
         var req = URLRequest(url: url)
         req.setValue("SmartAF/1.0 (macOS feed reader)", forHTTPHeaderField: "User-Agent")
         guard let (data, resp) = try? await URLSession.shared.data(for: req), (resp as? HTTPURLResponse)?.statusCode == 200 else { return nil }
-        return FeedParser.parse(data, sourceName: s.name, isVideo: s.kind == .youtube)
+        return FeedParser.parse(data, sourceName: s.name, isVideo: s.kind == .youtube).map {
+            var item = $0
+            item.sourceID = s.id
+            if s.paid { item.paid = true }
+            return item
+        }
     }
 
     func saveSettings() { DiskStore.save(settings, "settings") }

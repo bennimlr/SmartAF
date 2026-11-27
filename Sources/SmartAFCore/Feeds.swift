@@ -14,6 +14,16 @@ public struct FeedItem: Codable, Hashable, Identifiable, Sendable {
     public var isVideo: Bool
     /// Chapter marks found in a video description (kept apart from the preview)
     public var chapters: [Chapter]? = nil
+    /// Podcast episode: the audio file (enclosure) and its length in seconds
+    public var audioURL: String? = nil
+    public var duration: Int? = nil
+    /// From a subscription source ("Abo")
+    public var paid: Bool? = nil
+    /// Id of the ContentSource this came from
+    public var sourceID: String? = nil
+
+    public var isPodcast: Bool { audioURL != nil }
+    public var isPaid: Bool { paid ?? false }
 }
 
 /// Parses RSS 2.0 and Atom (YouTube channel feeds are Atom).
@@ -29,6 +39,9 @@ public final class FeedParser: NSObject, XMLParserDelegate {
         self.isVideo = isVideo
     }
 
+    /// Feeds like podcasts can have thousands of entries; only the newest are kept
+    public static let maxItems = 60
+
     public static func parse(_ data: Data, sourceName: String, isVideo: Bool) -> [FeedItem] {
         let p = FeedParser(sourceName: sourceName, isVideo: isVideo)
         let x = XMLParser(data: data)
@@ -42,6 +55,8 @@ public final class FeedParser: NSObject, XMLParserDelegate {
         if name == "item" || name == "entry" { current = [:]; return }
         guard current != nil else { return }
         if name == "link", let href = a["href"], (a["rel"] ?? "alternate") == "alternate" { current?["link"] = href }
+        if name == "enclosure", let url = a["url"], Self.isAudio(url: url, type: a["type"]) { current?["audio"] = url }
+        if name == "itunes:image", let href = a["href"], current?["image"] == nil { current?["image"] = href }
         if name == "media:thumbnail" || name == "media:content" || name == "enclosure", let url = a["url"],
            (a["type"] ?? "image").hasPrefix("image") || name == "media:thumbnail" {
             if current?["image"] == nil { current?["image"] = url }
@@ -60,24 +75,47 @@ public final class FeedParser: NSObject, XMLParserDelegate {
         case "description", "summary", "media:description", "content:encoded":
             if current?["summary"] == nil || name == "media:description" { current?["summary"] = t }
         case "pubDate", "published", "updated", "dc:date": if current?["date"] == nil { current?["date"] = t }
+        case "itunes:duration": current?["duration"] = t
         case "item", "entry":
             if let c = current, let title = c["title"], let link = c["link"] {
                 var summary = String(Self.plainText(c["summary"] ?? "").prefix(400))
                 var chapters: [Chapter]?
-                if isVideo {
-                    // YouTube descriptions: only the creator's own words, no sponsor reads or links
+                if isVideo || c["audio"] != nil {
+                    // YouTube / podcast descriptions: only the creator's own words, no sponsor reads or links
                     let cleaned = DescriptionCleaner.clean(c["summary"] ?? "")
                     summary = cleaned.preview
                     chapters = cleaned.chapters.isEmpty ? nil : cleaned.chapters
                 }
                 items.append(FeedItem(title: Self.plainText(title), link: link, summary: summary,
                                       published: Self.date(c["date"]), imageURL: c["image"] ?? Self.firstImage(c["summary"] ?? ""),
-                                      sourceName: sourceName, isVideo: isVideo, chapters: chapters))
+                                      sourceName: sourceName, isVideo: isVideo, chapters: chapters,
+                                      audioURL: c["audio"], duration: Self.seconds(c["duration"])))
+            } else if let c = current, let title = c["title"], let audio = c["audio"] {
+                // podcast episodes without a web page: the audio file is the link
+                items.append(FeedItem(title: Self.plainText(title), link: audio, summary: DescriptionCleaner.preview(c["summary"] ?? ""),
+                                      published: Self.date(c["date"]), imageURL: c["image"], sourceName: sourceName, isVideo: false,
+                                      audioURL: audio, duration: Self.seconds(c["duration"])))
             }
             current = nil
+            if items.count >= Self.maxItems { parser.abortParsing() }
         default: break
         }
         text = ""
+    }
+
+    static func isAudio(url: String, type: String?) -> Bool {
+        if let type { return type.hasPrefix("audio") }
+        let path = (URL(string: url)?.path ?? url).lowercased()
+        return [".mp3", ".m4a", ".aac", ".ogg", ".opus"].contains { path.hasSuffix($0) }
+    }
+
+    /// itunes:duration is "3600", "59:30" or "1:02:03"
+    public static func seconds(_ s: String?) -> Int? {
+        guard let s = s?.trimmingCharacters(in: .whitespaces), !s.isEmpty else { return nil }
+        let parts = s.split(separator: ":").map { Double($0) }
+        guard !parts.contains(where: { $0 == nil }) else { return nil }
+        let total = parts.compactMap { $0 }.reduce(0) { $0 * 60 + $1 }
+        return total > 0 ? Int(total) : nil
     }
 
     static func plainText(_ html: String) -> String {

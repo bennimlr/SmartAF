@@ -249,3 +249,141 @@ final class LiveYouTubeTests: XCTestCase {
         }
     }
 }
+
+final class SourceDecodingTests: XCTestCase {
+    func testOldContentSourceJSONStillLoads() throws {
+        let old = #"{"kind":"feed","value":"https://example.org/rss","name":"Example","language":"de"}"#
+        let s = try JSONDecoder().decode(ContentSource.self, from: Data(old.utf8))
+        XCTAssertFalse(s.paid)
+        XCTAssertFalse(s.optional)
+        XCTAssertEqual(s.language, "de")
+    }
+
+    func testPaidRoundTripAndUnknownKind() throws {
+        let paid = ContentSource.paid("https://www.ft.com/world?format=rss", "FT – World")
+        let back = try JSONDecoder().decode(ContentSource.self, from: JSONEncoder().encode(paid))
+        XCTAssertEqual(back, paid)
+        XCTAssertTrue(back.paid && back.optional)
+        let future = #"{"kind":"newsletter","value":"x","name":"X"}"#
+        XCTAssertEqual(try JSONDecoder().decode(ContentSource.self, from: Data(future.utf8)).kind, .feed)
+    }
+
+    func testOldProgressJSONStillLoads() throws {
+        let old = #"{"seen":{"wiki:Rome":"2026-11-01"},"done":{},"perDay":{},"addedSources":{},"hiddenSources":[],"updatedAt":5}"#
+        let p = try JSONDecoder().decode(LearnProgress.self, from: Data(old.utf8))
+        XCTAssertEqual(p.seen["wiki:Rome"], "2026-11-01")
+        XCTAssertTrue(p.enabledSources.isEmpty)
+        XCTAssertNoThrow(try JSONDecoder().decode(LearnProgress.self, from: Data("{}".utf8)))
+    }
+
+    func testEnabledSourcesFollowNewerCopy() {
+        var a = LearnProgress(); a.enabledSources = ["feed:ft"]; a.updatedAt = 10
+        var b = LearnProgress(); b.enabledSources = []; b.updatedAt = 20
+        XCTAssertEqual(a.merged(with: b).enabledSources, [])
+        XCTAssertEqual(b.merged(with: a).enabledSources, [])
+    }
+
+    func testOldFeedItemJSONStillLoads() throws {
+        let old = #"{"title":"T","link":"https://x","summary":"","sourceName":"S","isVideo":false}"#
+        let item = try JSONDecoder().decode(FeedItem.self, from: Data(old.utf8))
+        XCTAssertFalse(item.isPaid)
+        XCTAssertFalse(item.isPodcast)
+    }
+
+    func testAllBuiltInSourcesAreUniqueAndPaidOnesAreOptional() {
+        let all = Topics.all.flatMap(\.sources)
+        XCTAssertTrue(all.filter(\.paid).allSatisfy(\.optional))
+        for t in Topics.all { XCTAssertEqual(Set(t.sources.map(\.id)).count, t.sources.count, t.id) }
+        XCTAssertFalse(Topics.byID("news")!.hasDiscovery)
+        XCTAssertTrue(Topics.ofDay("2026-11-27").hasDiscovery)
+    }
+}
+
+final class PodcastTests: XCTestCase {
+    func testEpisodeAudioAndDuration() {
+        let rss = """
+        <rss xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"><channel><title>P</title>
+        <item><title>Folge 1</title><link>https://p.example/1</link><pubDate>Fri, 27 Nov 2026 10:00:00 +0100</pubDate>
+        <enclosure url="https://cdn.example/1.mp3" type="audio/mpeg" length="1"/><itunes:duration>1:02:03</itunes:duration>
+        <description>In dieser Folge geht es um die Geschichte der Eisenbahn in Europa und warum sie das Reisen für immer verändert hat.</description></item>
+        <item><title>Folge 2</title><enclosure url="https://cdn.example/2.m4a" length="1"/><itunes:duration>2700</itunes:duration></item>
+        </channel></rss>
+        """
+        let items = FeedParser.parse(Data(rss.utf8), sourceName: "P", isVideo: false)
+        XCTAssertEqual(items.count, 2)
+        XCTAssertEqual(items[0].audioURL, "https://cdn.example/1.mp3")
+        XCTAssertEqual(items[0].duration, 3723)
+        XCTAssertTrue(items[0].summary.hasPrefix("In dieser Folge"))
+        XCTAssertEqual(items[1].link, "https://cdn.example/2.m4a")
+        XCTAssertEqual(items[1].duration, 2700)
+        XCTAssertEqual(FeedParser.seconds("59:30"), 3570)
+        XCTAssertNil(FeedParser.seconds("abc"))
+    }
+
+    func testLongFeedsAreCapped() {
+        let items = (0..<200).map { "<item><title>E\($0)</title><link>https://e/\($0)</link></item>" }.joined()
+        XCTAssertEqual(FeedParser.parse(Data("<rss><channel>\(items)</channel></rss>".utf8), sourceName: "x", isVideo: false).count, FeedParser.maxItems)
+    }
+
+    func testITunesResultsNeedAFeed() {
+        let json = #"{"results":[{"collectionName":"In Our Time","artistName":"BBC","feedUrl":"https://podcasts.files.bbci.co.uk/b006qykl.rss","artworkUrl100":"https://a/1.jpg"},{"collectionName":"No feed"}]}"#
+        let r = PodcastDirectory.parse(Data(json.utf8))
+        XCTAssertEqual(r.map(\.name), ["In Our Time"])
+        XCTAssertEqual(r.first?.artwork?.absoluteString, "https://a/1.jpg")
+        XCTAssertTrue(PodcastDirectory.searchURL("Geschichten aus der Geschichte").absoluteString.contains("media=podcast"))
+    }
+}
+
+final class CurationTests: XCTestCase {
+    func item(_ id: String, _ source: String = "S", daysAgo: Double = 0) -> FeedItem {
+        FeedItem(title: id, link: "https://x/\(id)", summary: "", published: Date(timeIntervalSinceNow: -daysAgo * 86400),
+                 imageURL: nil, sourceName: source, isVideo: false)
+    }
+
+    func testPendingAndBatches() {
+        let items = (0..<45).map { item("i\($0)") }
+        let labels = ["https://x/i0": ItemLabel(topic: "history", value: 2)]
+        let pending = Curation.pending(items + [items[1]], labels: labels)
+        XCTAssertEqual(pending.count, 44)
+        XCTAssertEqual(Curation.batches(pending).map(\.count), [20, 20, 4])
+    }
+
+    func testSubjectKeyIsOrderIndependent() {
+        XCTAssertEqual(Curation.subjectKey("Black hole evaporation"), Curation.subjectKey("evaporation of black holes"))
+    }
+
+    func testDuplicatesAreGroupedWithOtherOutlets() {
+        let a = item("a", "BBC"), b = item("b", "ZDF"), c = item("c", "ORF"), d = item("d", "BBC")
+        let labels = ["https://x/a": ItemLabel(topic: "news", value: 1, subject: "german election result"),
+                      "https://x/b": ItemLabel(topic: "news", value: 1, subject: "result german election"),
+                      "https://x/c": ItemLabel(topic: "science", value: 2, subject: "mars rover"),
+                      "https://x/d": ItemLabel(topic: "news", value: 1, subject: "german election result")]
+        let g = Curation.groups([a, b, c, d], labels: labels)
+        XCTAssertEqual(g.count, 2)
+        XCTAssertEqual(g[0].alsoAt, ["ZDF"])
+        XCTAssertEqual(g[0].others.count, 2)
+    }
+
+    func testSortingAndOnlyWorthwhile() {
+        let a = item("a", daysAgo: 0), b = item("b", daysAgo: 1), c = item("c", daysAgo: 2), d = item("d", daysAgo: 3)
+        let labels = ["https://x/a": ItemLabel(topic: "news", value: 0),
+                      "https://x/b": ItemLabel(topic: "science", value: 3),
+                      "https://x/c": ItemLabel(topic: "science", value: 3, offLevel: true)]
+        XCTAssertEqual(Curation.sorted([a, b, c, d], labels: labels, onlyWorthwhile: false).map(\.title), ["b", "c", "d", "a"])
+        XCTAssertEqual(Curation.sorted([a, b, c, d], labels: labels, onlyWorthwhile: true).map(\.title), ["b"])
+    }
+
+    func testDailyPicksBalanceTopicsAndAvoidCovered() {
+        var cands: [Curation.Candidate] = []
+        for t in ["history", "science", "tech", "news"] {
+            for i in 0..<3 { cands.append(.init(item: item("\(t)\(i)"), topic: t, value: 3 - i)) }
+        }
+        let picks = Curation.dailyPicks(cands, coveredToday: ["science"], isSeen: { $0 == "https://x/history0" }, count: 5)
+        XCTAssertEqual(picks.count, 5)
+        // one per fresh topic first, best unseen of each
+        XCTAssertEqual(Array(picks.prefix(3)).map(\.title).sorted(), ["history1", "news0", "tech0"])
+        // the covered topic only appears after fresh topics ran out of first-round picks
+        XCTAssertFalse(picks.prefix(3).contains { $0.title.hasPrefix("science") })
+        XCTAssertFalse(picks.contains { $0.title == "history0" })
+    }
+}

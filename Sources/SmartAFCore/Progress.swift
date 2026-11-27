@@ -13,10 +13,26 @@ public struct LearnProgress: Codable, Equatable, Sendable {
     public var addedSources: [String: [ContentSource]] = [:]
     /// Ids of built-in sources the user switched off
     public var hiddenSources: Set<String> = []
+    /// Ids of optional built-in sources (e.g. subscriptions like the FT) the user switched on
+    public var enabledSources: Set<String> = []
     /// Milliseconds since 1970 (portable)
     public var updatedAt: Double = 0
 
     public init() {}
+
+    enum CodingKeys: String, CodingKey { case seen, done, perDay, addedSources, hiddenSources, enabledSources, updatedAt }
+
+    /// Every field is optional in the stored JSON, so copies written by older versions still load
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        seen = try c.decodeIfPresent([String: String].self, forKey: .seen) ?? [:]
+        done = try c.decodeIfPresent([String: String].self, forKey: .done) ?? [:]
+        perDay = try c.decodeIfPresent([String: Int].self, forKey: .perDay) ?? [:]
+        addedSources = try c.decodeIfPresent([String: [ContentSource]].self, forKey: .addedSources) ?? [:]
+        hiddenSources = try c.decodeIfPresent(Set<String>.self, forKey: .hiddenSources) ?? []
+        enabledSources = try c.decodeIfPresent(Set<String>.self, forKey: .enabledSources) ?? []
+        updatedAt = try c.decodeIfPresent(Double.self, forKey: .updatedAt) ?? 0
+    }
 
     /// Combine two copies (other device + this one): nothing learned is lost.
     public func merged(with other: LearnProgress) -> LearnProgress {
@@ -27,6 +43,7 @@ public struct LearnProgress: Codable, Equatable, Sendable {
         let newer = other.updatedAt > updatedAt ? other : self
         m.addedSources = newer.addedSources
         m.hiddenSources = newer.hiddenSources
+        m.enabledSources = newer.enabledSources
         m.updatedAt = max(updatedAt, other.updatedAt)
         return m
     }

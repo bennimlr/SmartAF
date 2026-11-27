@@ -29,6 +29,13 @@ struct SmartAFApp: App {
             }
         }
 
+        WindowGroup("Browser", id: "browser", for: BrowserTarget.self) { $target in
+            if let target {
+                BrowserView(target: target).environment(model)
+            }
+        }
+        .defaultSize(width: 1100, height: 800)
+
         Settings {
             SettingsView()
                 .environment(model)
@@ -62,12 +69,15 @@ struct ContentView: View {
             .navigationSplitViewColumnWidth(min: 230, ideal: 260)
             .safeAreaInset(edge: .bottom) { SyncBadge().padding(10) }
         } detail: {
-            switch model.page {
-            case .today: TodayView()
-            case .review: ReviewView(categories: nil, title: "Alle fälligen Karten")
-            case .topic(let id): if let t = Topics.byID(id) { TopicView(topic: t).id(t.id) }
-            case .allCards: AllCardsView()
+            Group {
+                switch model.page {
+                case .today: TodayView()
+                case .review: ReviewView(categories: nil, title: "Alle fälligen Karten")
+                case .topic(let id): if let t = Topics.byID(id) { TopicView(topic: t).id(t.id) }
+                case .allCards: AllCardsView()
+                }
             }
+            .safeAreaInset(edge: .bottom, spacing: 0) { MiniPlayer() }
         }
     }
 }

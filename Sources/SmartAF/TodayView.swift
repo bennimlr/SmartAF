@@ -14,6 +14,18 @@ struct TodayView: View {
                 SectionTitle("Entdeckung des Tages", subtitle: "\(topic.emoji) Heute: \(topic.name)")
                 DiscoveryCard(topic: topic)
 
+                let picks = model.dailyPicks()
+                if !picks.isEmpty {
+                    SectionTitle("Dein Tag", subtitle: "Ausgewählt aus deinen Quellen – quer durch verschiedene Themen")
+                    VStack(alignment: .leading, spacing: 10) {
+                        ForEach(picks) { item in
+                            if let t = model.topicOf(item) { Text("\(t.emoji) \(t.name)").font(.caption.bold()).foregroundStyle(.secondary) }
+                            FeedRow(item: item)
+                        }
+                    }
+                    if model.aiActive { CuratorNote() }
+                }
+
                 if let f = model.featured {
                     if let a = f.article {
                         SectionTitle(model.settings.preferGerman ? "Artikel des Tages" : "Today's featured article",
@@ -50,6 +62,7 @@ struct TodayView: View {
             if model.featured == nil { await model.loadFeatured() }
             if model.discoveries[topic.id] == nil { await model.discover(topic) }
             await model.loadFeeds(for: topic)
+            await model.loadAllFeeds()
         }
     }
 
@@ -116,6 +129,7 @@ struct DiscoveryCard: View {
 struct ArticleCard: View {
     @Environment(AppModel.self) private var model
     @Environment(\.openURL) private var openURL
+    @Environment(\.openWindow) private var openWindow
     let article: ArticleSummary
     var onNext: (() -> Void)? = nil
     @State private var saved = false
@@ -136,7 +150,9 @@ struct ArticleCard: View {
                 }
             }
             HStack {
-                Button { if let u = URL(string: article.url) { openURL(u) } } label: { Label("Ganzen Artikel lesen", systemImage: "safari") }
+                Button {
+                    LinkOpener(model: model, openWindow: openWindow, openURL: openURL).open(article.url, title: article.displayTitle, paid: false, doneID: id)
+                } label: { Label("Ganzen Artikel lesen", systemImage: "safari") }
                 Button { model.markDone(id) } label: {
                     Label(model.isDone(id) ? "Gelernt" : "Gelernt ✓", systemImage: model.isDone(id) ? "checkmark.circle.fill" : "checkmark.circle")
                 }

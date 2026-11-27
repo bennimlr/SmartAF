@@ -6,7 +6,19 @@ struct TopicView: View {
     let topic: Topic
     @State private var tab = Tab.discover
 
-    enum Tab: String, CaseIterable { case discover = "Entdecken", videos = "Videos", articles = "Artikel", cards = "Karten", sources = "Quellen" }
+    enum Tab: String, CaseIterable {
+        case discover = "Entdecken", videos = "Videos", articles = "Artikel", podcasts = "Podcasts", cards = "Karten", sources = "Quellen"
+    }
+
+    /// News has no Wikipedia lists and no cards
+    var tabs: [Tab] {
+        Tab.allCases.filter { t in
+            switch t {
+            case .discover, .cards: return topic.hasDiscovery
+            default: return true
+            }
+        }
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -14,7 +26,7 @@ struct TopicView: View {
                 Text("\(topic.emoji) \(topic.name)").font(.largeTitle.bold())
                 Text(topic.blurb).foregroundStyle(.secondary)
                 Picker("", selection: $tab) {
-                    ForEach(Tab.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                    ForEach(tabs, id: \.self) { Text($0.rawValue).tag($0) }
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
@@ -34,8 +46,9 @@ struct TopicView: View {
                         DiscoveryCard(topic: topic)
                         Text("Die Artikel kommen aus Wikipedias Liste der „Vital Articles“: Themen, die Wikipedia-Autor:innen für wichtig halten – keine Kuriositäten. Schon Gesehenes kommt nicht wieder.")
                             .font(.caption).foregroundStyle(.secondary)
-                    case .videos: FeedList(items: model.items(for: topic, videos: true), empty: "Noch keine Videos geladen.")
-                    case .articles: FeedList(items: model.items(for: topic, videos: false), empty: "Für dieses Thema gibt es noch keine Artikel-Quelle. Unter „Quellen“ kannst du eine hinzufügen.")
+                    case .videos: ItemList(topic: topic, kind: .videos, empty: "Noch keine Videos geladen.")
+                    case .articles: ItemList(topic: topic, kind: .articles, empty: "Für dieses Thema gibt es noch keine Artikel-Quelle. Unter „Quellen“ kannst du eine hinzufügen.")
+                    case .podcasts: ItemList(topic: topic, kind: .podcasts, empty: "Noch keine Podcasts. Unter „Quellen“ → „Podcast suchen“ kannst du welche hinzufügen.")
                     case .cards: TopicCards(topic: topic)
                     case .sources: SourcesEditor(topic: topic)
                     }
@@ -47,21 +60,63 @@ struct TopicView: View {
         }
         .navigationTitle(topic.name)
         .task {
-            if model.discoveries[topic.id] == nil { await model.discover(topic) }
+            if !topic.hasDiscovery && tab == .discover { tab = .articles }
+            if topic.hasDiscovery && model.discoveries[topic.id] == nil { await model.discover(topic) }
             await model.loadFeeds(for: topic)
+            model.curateInBackground()
         }
     }
 }
 
-struct FeedList: View {
-    let items: [FeedItem]
+/// Videos / articles / podcasts of a topic with the Alle/Gratis/Abo filter, "Nur Lohnendes" and grouped duplicates
+struct ItemList: View {
+    @Environment(AppModel.self) private var model
+    let topic: Topic
+    let kind: ItemKind
     let empty: String
+    @State private var paid = PaidFilter.all
+
     var body: some View {
-        if items.isEmpty {
+        @Bindable var model = model
+        let items = model.items(for: topic, kind: kind, paid: paid)
+        let hasPaid = kind == .articles && model.sources(for: topic).contains(where: \.paid)
+        HStack(spacing: 12) {
+            if hasPaid {
+                Picker("", selection: $paid) { ForEach(PaidFilter.allCases, id: \.self) { Text($0.rawValue).tag($0) } }
+                    .pickerStyle(.segmented).labelsHidden().frame(width: 220)
+            }
+            if model.aiActive {
+                Toggle("Nur Lohnendes", isOn: $model.settings.onlyWorthwhile).toggleStyle(.switch).controlSize(.small)
+                    .help("Zeitloses und Erklärendes statt kurzlebiger Meldungen")
+            }
+            Spacer()
+            if model.curating { ProgressView().controlSize(.small) }
+        }
+        FeedList(groups: model.groups(items), empty: empty)
+        if model.aiActive && !items.isEmpty { CuratorNote() }
+    }
+}
+
+struct CuratorNote: View {
+    var body: some View {
+        Label("sortiert mit Apple Intelligence (auf dem Mac)", systemImage: "apple.intelligence")
+            .font(.caption2).foregroundStyle(.tertiary)
+    }
+}
+
+struct FeedList: View {
+    let groups: [ItemGroup]
+    let empty: String
+
+    init(groups: [ItemGroup], empty: String) { self.groups = groups; self.empty = empty }
+    init(items: [FeedItem], empty: String) { self.groups = items.map { ItemGroup(main: $0, others: []) }; self.empty = empty }
+
+    var body: some View {
+        if groups.isEmpty {
             Text(empty).foregroundStyle(.secondary).frame(maxWidth: .infinity, minHeight: 100)
         } else {
             LazyVStack(alignment: .leading, spacing: 10) {
-                ForEach(items.prefix(40)) { FeedRow(item: $0) }
+                ForEach(groups.prefix(60)) { FeedRow(item: $0.main, alsoAt: $0.alsoAt) }
             }
         }
     }
@@ -70,27 +125,47 @@ struct FeedList: View {
 struct FeedRow: View {
     @Environment(AppModel.self) private var model
     @Environment(\.openURL) private var openURL
+    @Environment(\.openWindow) private var openWindow
     let item: FeedItem
+    var alsoAt: [String] = []
     @State private var saved = false
 
     var body: some View {
         let done = model.isDone(item.id)
+        let opener = LinkOpener(model: model, openWindow: openWindow, openURL: openURL)
         HStack(alignment: .top, spacing: 14) {
             if let img = item.imageURL, let url = URL(string: img) {
                 AsyncImage(url: url) { $0.resizable().scaledToFill() } placeholder: { Color.secondary.opacity(0.1) }
-                    .frame(width: item.isVideo ? 160 : 110, height: 90).clipShape(RoundedRectangle(cornerRadius: 8))
+                    .frame(width: item.isVideo ? 160 : (item.isPodcast ? 90 : 110), height: 90).clipShape(RoundedRectangle(cornerRadius: 8))
             }
             VStack(alignment: .leading, spacing: 4) {
-                Text(item.title).font(.headline).lineLimit(2)
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(item.title).font(.headline).lineLimit(2)
+                    if item.isPaid { AboBadge() }
+                }
                 HStack(spacing: 6) {
                     Text(item.sourceName)
                     if let d = item.published { Text("· \(d.formatted(.relative(presentation: .named)))") }
+                    if let sec = item.duration { Text("· \(Self.length(sec))") }
                 }
                 .font(.caption).foregroundStyle(.secondary)
+                if !alsoAt.isEmpty {
+                    Text("auch bei: \(alsoAt.joined(separator: ", "))").font(.caption).foregroundStyle(.secondary)
+                }
                 if !item.summary.isEmpty { Text(item.summary).font(.callout).foregroundStyle(.secondary).lineLimit(3) }
                 HStack {
-                    Button(item.isVideo ? "Ansehen" : "Lesen", systemImage: item.isVideo ? "play.rectangle" : "safari") {
-                        if let u = URL(string: item.link) { openURL(u) }
+                    if item.isPodcast {
+                        let playing = model.player.episode?.id == item.id && model.player.isPlaying
+                        Button(playing ? "Pause" : "Abspielen", systemImage: playing ? "pause.fill" : "play.fill") {
+                            if model.player.episode?.id == item.id { model.player.toggle() } else { model.player.play(item) }
+                        }
+                        Button("Auf Spotify öffnen", systemImage: "music.note") {
+                            if let u = Self.spotifySearch(podcast: item.sourceName, episode: item.title) { openURL(u) }
+                        }
+                    } else {
+                        Button(item.isVideo ? "Ansehen" : "Lesen", systemImage: item.isVideo ? "play.rectangle" : "safari") {
+                            opener.open(item.link, title: item.title, paid: item.isPaid, doneID: item.id)
+                        }
                     }
                     Button(done ? "Gelernt" : "Gelernt ✓", systemImage: done ? "checkmark.circle.fill" : "checkmark.circle") { model.markDone(item.id) }
                         .disabled(done)
@@ -109,6 +184,16 @@ struct FeedRow: View {
         .padding(12)
         .background(.background.secondary, in: RoundedRectangle(cornerRadius: 12))
         .opacity(done ? 0.6 : 1)
+    }
+
+    static func length(_ seconds: Int) -> String {
+        seconds >= 3600 ? "\(seconds / 3600) h \(seconds / 60 % 60) min" : "\(max(1, seconds / 60)) min"
+    }
+
+    /// Spotify has no public feeds, so this opens its search for the podcast and episode
+    static func spotifySearch(podcast: String, episode: String) -> URL? {
+        let q = "\(podcast) \(episode)".addingPercentEncoding(withAllowedCharacters: .urlPathAllowed.subtracting(CharacterSet(charactersIn: "/?#&")))
+        return q.flatMap { URL(string: "https://open.spotify.com/search/\($0)") }
     }
 }
 
@@ -212,23 +297,17 @@ struct SourcesEditor: View {
     @State private var newName = ""
 
     var body: some View {
+        let all = model.allSources(for: topic)
         VStack(alignment: .leading, spacing: 12) {
-            Text("Nur von Menschen gemachte, seriöse Quellen. Du kannst eigene hinzufügen: einen YouTube-Kanal (@name) oder einen RSS-Feed (Link).")
+            Text("Nur von Menschen gemachte, seriöse Quellen. Du kannst eigene hinzufügen: einen YouTube-Kanal (@name), einen RSS-Feed (Link) oder einen Podcast.")
                 .font(.callout).foregroundStyle(.secondary)
-            ForEach(model.sources(for: topic)) { s in
-                HStack {
-                    Image(systemName: s.kind == .youtube ? "play.rectangle.fill" : "dot.radiowaves.up.forward")
-                        .foregroundStyle(s.kind == .youtube ? .red : .orange)
-                    VStack(alignment: .leading) {
-                        Text(s.name)
-                        Text(s.kind == .youtube ? "@\(s.value)" : s.value).font(.caption).foregroundStyle(.secondary)
-                    }
-                    Spacer()
-                    Text(model.feedItems[s.id].map { "\($0.count) Einträge" } ?? "nicht geladen").font(.caption).foregroundStyle(.secondary)
-                    Button(role: .destructive) { model.hideSource(s, in: topic) } label: { Image(systemName: "minus.circle") }
-                        .buttonStyle(.borderless)
-                }
-                .padding(.vertical, 4)
+            ForEach(all.filter { !$0.optional }) { s in row(s) }
+            let optional = all.filter(\.optional)
+            if !optional.isEmpty {
+                Text("Abo-Quellen").font(.headline).padding(.top, 8)
+                Text("Nur Schlagzeilen und Teaser aus dem RSS-Feed. Lesen kannst du im SmartAF-Browser mit deinem eigenen Login – du meldest dich dort einmal ganz normal an.")
+                    .font(.caption).foregroundStyle(.secondary)
+                ForEach(optional) { s in row(s) }
             }
             Divider()
             HStack {
@@ -244,6 +323,86 @@ struct SourcesEditor: View {
                 }
                 .disabled(newValue.trimmingCharacters(in: .whitespaces).isEmpty)
             }
+            PodcastSearch(topic: topic)
+        }
+    }
+
+    @ViewBuilder func row(_ s: ContentSource) -> some View {
+        HStack {
+            Image(systemName: Self.icon(s.kind)).foregroundStyle(Self.color(s.kind))
+            VStack(alignment: .leading) {
+                HStack(spacing: 6) { Text(s.name); if s.paid { AboBadge() } }
+                Text(s.kind == .youtube ? "@\(s.value)" : s.value).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            }
+            Spacer()
+            if model.isEnabled(s) {
+                Text(model.feedItems[s.id].map { "\($0.count) Einträge" } ?? "nicht geladen").font(.caption).foregroundStyle(.secondary)
+            }
+            if s.optional {
+                Toggle("", isOn: Binding(get: { model.isEnabled(s) }, set: { model.setEnabled(s, $0, in: topic) }))
+                    .toggleStyle(.switch).labelsHidden().controlSize(.small)
+            } else {
+                Button(role: .destructive) { model.hideSource(s, in: topic) } label: { Image(systemName: "minus.circle") }
+                    .buttonStyle(.borderless)
+            }
+        }
+        .padding(.vertical, 4)
+    }
+
+    static func icon(_ k: ContentSource.Kind) -> String {
+        switch k { case .youtube: "play.rectangle.fill"; case .feed: "dot.radiowaves.up.forward"; case .podcast: "mic.fill" }
+    }
+    static func color(_ k: ContentSource.Kind) -> Color {
+        switch k { case .youtube: .red; case .feed: .orange; case .podcast: .purple }
+    }
+}
+
+/// "Podcast suchen" via Apple's free iTunes Search API (no key); adding stores the show's RSS feed
+struct PodcastSearch: View {
+    @Environment(AppModel.self) private var model
+    let topic: Topic
+    @State private var term = ""
+    @State private var results: [PodcastDirectory.Result] = []
+    @State private var searching = false
+    @State private var added: Set<String> = []
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Podcast suchen").font(.headline).padding(.top, 8)
+            Text("Auch deine Spotify-Podcasts: fast alle haben einen offenen RSS-Feed, den SmartAF hier findet.")
+                .font(.caption).foregroundStyle(.secondary)
+            HStack {
+                TextField("Name des Podcasts", text: $term).onSubmit(search)
+                Button("Suchen", action: search).disabled(term.trimmingCharacters(in: .whitespaces).isEmpty)
+                if searching { ProgressView().controlSize(.small) }
+            }
+            ForEach(results) { r in
+                HStack(spacing: 10) {
+                    AsyncImage(url: r.artwork) { $0.resizable().scaledToFill() } placeholder: { Color.secondary.opacity(0.1) }
+                        .frame(width: 44, height: 44).clipShape(RoundedRectangle(cornerRadius: 6))
+                    VStack(alignment: .leading) {
+                        Text(r.name).lineLimit(1)
+                        Text(r.artist).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    }
+                    Spacer()
+                    let isAdded = added.contains(r.feedURL) || model.allSources(for: topic).contains { $0.value == r.feedURL }
+                    Button(isAdded ? "Hinzugefügt" : "Hinzufügen") {
+                        model.addSource(.pod(r.feedURL, r.name, model.settings.preferGerman ? "de" : "en"), to: topic)
+                        added.insert(r.feedURL)
+                    }
+                    .disabled(isAdded)
+                }
+            }
+        }
+    }
+
+    func search() {
+        let t = term.trimmingCharacters(in: .whitespaces)
+        guard !t.isEmpty else { return }
+        searching = true
+        Task {
+            results = (try? await PodcastDirectory.search(t)) ?? []
+            searching = false
         }
     }
 }

@@ -52,9 +52,29 @@ struct SettingsView: View {
                 Stepper("Neue Karten pro Tag: \(model.settings.newPerDay)", value: $model.settings.newPerDay, in: 0...50)
                 Text("Der Tageswechsel (\(model.settings.dayStart):00 Uhr) kommt aus Schicht Habits.").font(.caption).foregroundStyle(.secondary)
             }
+
+            Section("Lesen") {
+                Picker("Links in SmartAF öffnen", selection: $model.settings.openInApp) {
+                    Text("Nur Abo-Quellen").tag(LocalSettings.OpenInApp.paidOnly)
+                    Text("Immer").tag(LocalSettings.OpenInApp.always)
+                    Text("Nie (Standardbrowser)").tag(LocalSettings.OpenInApp.never)
+                }
+                Text("Im SmartAF-Browser meldest du dich einmal ganz normal an (z. B. bei der FT) und bleibst angemeldet. SmartAF sieht deine Passwörter nicht.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+
+            Section("Apple Intelligence") {
+                Toggle("KI zum Sortieren verwenden", isOn: $model.settings.useAI)
+                    .disabled(!Curator.isAvailable)
+                Text(Curator.isAvailable
+                     ? "Läuft auf diesem Mac, kostenlos und offline. Die KI ordnet nur Vorhandenes (Thema, Lohnt-sich-Wert, Doppelte) – sie schreibt keine Inhalte."
+                     : "Apple Intelligence ist auf diesem Mac nicht verfügbar – SmartAF funktioniert ohne sie wie gewohnt.")
+                    .font(.caption).foregroundStyle(.secondary)
+            }
         }
         .formStyle(.grouped)
         .padding()
         .onChange(of: model.settings) { model.saveSettings() }
+        .onChange(of: model.settings.useAI) { if model.settings.useAI { model.curateInBackground() } }
     }
 }
