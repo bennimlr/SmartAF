@@ -115,6 +115,7 @@ struct CenterColumn: View {
             case .myList: MyListView()
             case .highlights: HighlightsPage()
             case .glossary: GlossaryPage()
+            case .settings: SettingsView()
             case .reader: if let o = model.open { ReaderPage(target: o).id(o.item.id) }
             case .video: if let o = model.open { VideoPage(target: o).id(o.item.id) }
             }
@@ -128,7 +129,6 @@ struct CenterColumn: View {
 
 struct LeftNav: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.openSettings) private var openSettings
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -199,10 +199,11 @@ struct LeftNav: View {
                     NavRow(icon: "list.bullet.rectangle", title: "Meine Liste", page: .myList, count: model.listItems([.queued, .inProgress]).count)
                     NavRow(icon: "highlighter", title: "Highlights", page: .highlights, count: Highlights.visible(model.progress.highlights).count)
                     NavRow(icon: "square.grid.2x2", title: "Karten", page: .allCards, count: model.cards.count)
-                    Button { SourcesLink.open(topic: nil, openSettings) } label: {
+                    Button { model.openSettings(tab: "sources", topic: "") } label: {
                         NavLabel(icon: "slider.horizontal.3", title: "Quellen verwalten", selected: false)
                     }
                     .buttonStyle(.plain)
+                    NavRow(icon: "gearshape", title: "Einstellungen", page: .settings)
 
                     NavGroup("Filter")
                     FlowLayout(spacing: 5) {

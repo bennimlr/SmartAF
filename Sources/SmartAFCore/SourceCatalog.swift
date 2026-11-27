@@ -209,7 +209,7 @@ public struct Publisher: Identifiable, Hashable, Sendable {
 
     public static let all: [Publisher] = [
         Publisher(name: "Financial Times", domain: "ft.com", loginURL: URL(string: "https://accounts.ft.com/login")!, sessionCookies: ["FTSession_s", "FTSession"]),
-        Publisher(name: "The Economist", domain: "economist.com", loginURL: URL(string: "https://www.economist.com/api/auth/login")!, sessionCookies: []),
+        Publisher(name: "The Economist", domain: "economist.com", loginURL: URL(string: "https://www.economist.com/api/auth/login")!, sessionCookies: ["fcx_user", "hashed_contact_id", "fcx_contact_id"]),
         Publisher(name: "New York Times", domain: "nytimes.com", loginURL: URL(string: "https://myaccount.nytimes.com/auth/login")!, sessionCookies: ["NYT-S"]),
         Publisher(name: "Washington Post", domain: "washingtonpost.com", loginURL: URL(string: "https://www.washingtonpost.com/subscribe/signin/")!, sessionCookies: ["wapo_login_id", "wapo_secure_login_id"]),
         Publisher(name: "Süddeutsche Zeitung", domain: "sueddeutsche.de", loginURL: URL(string: "https://www.sueddeutsche.de/")!, sessionCookies: []),

@@ -32,6 +32,9 @@ struct SmartAFApp: App {
         .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 1380, height: 860)
         .commands {
+            CommandGroup(replacing: .appSettings) {
+                Button("Einstellungen …") { model.openSettings() }.keyboardShortcut(",")
+            }
             CommandMenu("Lernen") {
                 Button("Suchen / Befehl …") { model.showPalette = true }.keyboardShortcut("k")
                 Button("Kontrast-Modus") { model.showContrast.toggle() }.keyboardShortcut("k", modifiers: [.command, .shift])
@@ -55,10 +58,6 @@ struct SmartAFApp: App {
         }
         .defaultSize(width: 1250, height: 720)
 
-        Settings {
-            SettingsView()
-                .environment(model)
-        }
     }
 }
 
@@ -105,7 +104,7 @@ struct SyncBadge: View {
             case .offline:
                 Image(systemName: "icloud.slash")
                 if model.isConnected { Text("Offline") } else {
-                    SettingsLink { Text("Mit Schicht Habits verbinden") }.buttonStyle(.link)
+                    Button("Mit Schicht Habits verbinden") { model.openSettings(tab: "habits") }.buttonStyle(.link)
                 }
             case .syncing:
                 ProgressView().controlSize(.small)

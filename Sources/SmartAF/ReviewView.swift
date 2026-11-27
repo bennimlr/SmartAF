@@ -6,6 +6,7 @@ import SmartAFCore
 struct ReviewView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.openURL) private var openURL
+    @Environment(\.openWindow) private var openWindow
     let categories: Set<String>?
     let title: String
     var onClose: (() -> Void)? = nil
@@ -132,7 +133,9 @@ struct ReviewView: View {
             Text(c.type == .cloze && c.autoTitle == true ? "Füll die Lücken" : c.title).font(.title.bold())
                 .fixedSize(horizontal: false, vertical: true)
             if let u = URL(string: c.url), !c.url.isEmpty {
-                Button("\(u.host ?? c.url) ↗") { openURL(u) }.buttonStyle(.link).font(.callout)
+                Button("\(u.host ?? c.url) ↗") {
+                    LinkOpener(model: model, openWindow: openWindow, openURL: openURL).open(c.url, title: c.title, paid: false, doneID: nil)
+                }.buttonStyle(.link).font(.callout)
             }
         }
     }

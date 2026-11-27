@@ -305,12 +305,13 @@ struct AllCardsView: View {
 }
 
 struct ConnectHint: View {
+    @Environment(AppModel.self) private var model
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Deine Karten aus Schicht Habits").font(.headline)
             Text("Öffne Schicht Habits → Profil → „SmartAF verbinden“. Der Code wird kopiert – füge ihn hier in den Einstellungen ein.")
                 .foregroundStyle(.secondary)
-            SettingsLink { Text("Einstellungen öffnen") }
+            Button("Einstellungen öffnen") { model.openSettings(tab: "habits") }
         }
         .padding(16)
         .background(.yellow.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
@@ -320,7 +321,6 @@ struct ConnectHint: View {
 /// Short overview on a topic page; editing happens in one place (Einstellungen → Quellen)
 struct SourcesEditor: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.openSettings) private var openSettings
     let topic: Topic
 
     var body: some View {
@@ -329,7 +329,7 @@ struct SourcesEditor: View {
             HStack {
                 Text("\(all.filter { model.isEnabled($0) }.count) von \(all.count) Quellen an").font(.headline)
                 Spacer()
-                Button("In den Einstellungen bearbeiten") { SourcesLink.open(topic: topic.id, openSettings) }
+                Button("In den Einstellungen bearbeiten") { model.openSettings(tab: "sources", topic: topic.id) }
                     .buttonStyle(.borderedProminent)
             }
             Text("Nur von Menschen gemachte, seriöse Quellen. Hinzufügen, Thema ändern, an/aus, Abos und OPML: alles unter Einstellungen → Quellen.")
@@ -356,11 +356,3 @@ struct SourcesEditor: View {
     }
 }
 
-/// Opens Einstellungen → Quellen, optionally filtered by a topic
-enum SourcesLink {
-    @MainActor static func open(topic: String?, _ openSettings: OpenSettingsAction) {
-        UserDefaults.standard.set("sources", forKey: "settingsTab")
-        UserDefaults.standard.set(topic ?? "", forKey: "sourcesTopicFilter")
-        openSettings()
-    }
-}

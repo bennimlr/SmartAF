@@ -86,7 +86,7 @@ struct SourcesSettings: View {
             }
         }
         .padding()
-        .frame(minWidth: 940, minHeight: 560)
+        .frame(minWidth: 600, minHeight: 480)
         .confirmationDialog("Eingebaute Quellen zurücksetzen?", isPresented: $confirmRestore) {
             Button("Zurücksetzen", role: .destructive) { model.restoreDefaultSources() }
         } message: {
@@ -275,8 +275,17 @@ struct SubscriptionSettings: View {
         }
         .formStyle(.grouped)
         .padding()
-        .frame(minWidth: 640, minHeight: 520)
-        .task { await refreshSessions() }
+        .frame(maxWidth: 720)
+        .task {
+            // re-check regularly while this page is open (a login in the browser window sets cookies any time)
+            while !Task.isCancelled {
+                await refreshSessions()
+                try? await Task.sleep(for: .seconds(4))
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.willCloseNotification)) { _ in
+            Task { try? await Task.sleep(for: .seconds(1)); await refreshSessions() }
+        }
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in Task { await refreshSessions() } }
         .confirmationDialog("Bei \(confirmLogout?.name ?? "") abmelden?", isPresented: Binding(get: { confirmLogout != nil }, set: { if !$0 { confirmLogout = nil } })) {
             Button("Abmelden und Website-Daten löschen", role: .destructive) {
@@ -295,9 +304,24 @@ struct SubscriptionSettings: View {
         }
     }
 
+    /// Keeps WebKit's network process (and with it the persistent cookie store) running; without a web view the
+    /// cookie store can answer "no cookies" although the login cookies are on disk.
+    @MainActor static let keepAlive: WKWebView = {
+        let c = WKWebViewConfiguration()
+        c.websiteDataStore = .default()
+        let w = WKWebView(frame: .zero, configuration: c)
+        w.loadHTMLString("<html></html>", baseURL: nil)
+        return w
+    }()
+
     @MainActor
     func refreshSessions() async {
-        let cookies = await WKWebsiteDataStore.default().httpCookieStore.allCookies()
+        _ = Self.keepAlive
+        var cookies = await WKWebsiteDataStore.default().httpCookieStore.allCookies()
+        if cookies.isEmpty {
+            try? await Task.sleep(for: .seconds(1.5))
+            cookies = await WKWebsiteDataStore.default().httpCookieStore.allCookies()
+        }
         let pairs = cookies.map { (name: $0.name, domain: $0.domain) }
         var m: [String: Publisher.Session] = [:]
         for p in Publisher.all { m[p.domain] = p.session(cookies: pairs) }

@@ -658,6 +658,11 @@ final class SourceCatalogTests: XCTestCase {
         XCTAssertEqual(p.session(cookies: [("spoor-id", ".ft.com"), ("x", ".nytimes.com")]), .cookies(1))
         XCTAssertEqual(p.session(cookies: [("FTSession_s", ".ft.com")]), .loggedIn)
         XCTAssertFalse(p.owns(cookieDomain: "notft.com"))
+        // the real cookie names found in SmartAF's store after logging in (names only)
+        let economist = Publisher.all.first { $0.domain == "economist.com" }!
+        XCTAssertEqual(economist.session(cookies: [("fcx_user", ".economist.com"), ("_ga", ".economist.com")]), .loggedIn)
+        XCTAssertEqual(economist.session(cookies: [("_ga", ".economist.com")]), .cookies(1))
+        XCTAssertEqual(p.session(cookies: [("FTSession_s", ".ft.com"), ("__cf_bm", ".accounts.ft.com")]), .loggedIn)
     }
 }
 

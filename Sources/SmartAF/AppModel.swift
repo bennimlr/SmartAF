@@ -3,7 +3,7 @@ import Observation
 import SmartAFCore
 
 enum Page: Hashable {
-    case today, review, topic(String), allCards, myList, highlights, inbox, news, reader, video, glossary
+    case today, review, topic(String), allCards, myList, highlights, inbox, news, reader, video, glossary, settings
 
     init?(launchArgument s: String) {
         switch s {
@@ -15,6 +15,7 @@ enum Page: Hashable {
         case "highlights": self = .highlights
         case "cards": self = .allCards
         case "glossary": self = .glossary
+        case "settings": self = .settings
         default:
             guard s.hasPrefix("topic:") else { return nil }
             self = .topic(String(s.dropFirst(6)))
@@ -595,6 +596,13 @@ final class AppModel {
         if let feed { selectedFeed = feed }
         started(item)
         page = .video
+    }
+
+    /// Settings live in the main window (no separate window); optionally on a tab and filtered by topic
+    func openSettings(tab: String? = nil, topic: String? = nil) {
+        if let tab { UserDefaults.standard.set(tab, forKey: "settingsTab") }
+        if let topic { UserDefaults.standard.set(topic, forKey: "sourcesTopicFilter") }
+        page = .settings
     }
 
     func closeOpen() {

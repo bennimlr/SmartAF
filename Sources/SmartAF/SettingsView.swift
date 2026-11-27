@@ -101,7 +101,7 @@ struct GeneralSettings: View {
         }
         .formStyle(.grouped)
         .padding()
-        .frame(width: 560)
+        .frame(maxWidth: 640)
         .onChange(of: model.settings) { model.saveSettings() }
         .onChange(of: model.settings.useAI) { if model.settings.useAI { model.curateInBackground() } }
     }

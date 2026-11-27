@@ -165,6 +165,7 @@ struct ResurfaceCard: View {
 
 /// Shown on Heute once the daily cap is reached
 struct EnoughForToday: View {
+    @Environment(AppModel.self) private var model
     let learned: Int
     let onContinue: () -> Void
     var body: some View {
@@ -174,7 +175,7 @@ struct EnoughForToday: View {
                 .foregroundStyle(.secondary)
             HStack {
                 Button("Trotzdem weiter", action: onContinue)
-                SettingsLink { Text("Tageslimit ändern") }
+                Button("Tageslimit ändern") { model.openSettings(tab: "general") }
             }
         }
         .padding(18)

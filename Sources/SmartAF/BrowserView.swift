@@ -23,7 +23,7 @@ final class WeakMessageHandler: NSObject, WKScriptMessageHandler {
 /// (e.g. at the FT) the normal way – SmartAF never sees or handles passwords.
 @MainActor
 @Observable
-final class WebController: NSObject, WKScriptMessageHandler {
+final class WebController: NSObject, WKScriptMessageHandler, WKUIDelegate {
     let webView: WKWebView
     var canGoBack = false
     var canGoForward = false
@@ -45,6 +45,7 @@ final class WebController: NSObject, WKScriptMessageHandler {
         webView.allowsMagnification = true
         super.init()
         config.userContentController.add(WeakMessageHandler(self), name: "smartaf")
+        webView.uiDelegate = self
         observations = [
             webView.observe(\.canGoBack) { [weak self] w, _ in MainActor.assumeIsolated { self?.canGoBack = w.canGoBack } },
             webView.observe(\.canGoForward) { [weak self] w, _ in MainActor.assumeIsolated { self?.canGoForward = w.canGoForward } },
@@ -55,6 +56,16 @@ final class WebController: NSObject, WKScriptMessageHandler {
     }
 
     func load(_ url: URL) { webView.load(URLRequest(url: url)) }
+
+    /// Links that want a new window (target=_blank, window.open, login pop-ups) stay in this web view instead of
+    /// opening Safari
+    func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
+                 for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
+        if navigationAction.targetFrame == nil || navigationAction.targetFrame?.isMainFrame == false {
+            webView.load(navigationAction.request)
+        }
+        return nil
+    }
 
     private var hostWindow: NSWindow?
 
@@ -368,7 +379,9 @@ struct LinkOpener {
 
     func open(_ link: String, title: String, paid: Bool, doneID: String?) {
         guard let url = URL(string: link) else { return }
-        if model.shouldOpenInApp(paid: paid) {
+        // subscription sites always stay in SmartAF (your login lives in its browser), whatever the setting says
+        let isPublisher = Publisher.all.contains { p in url.host.map { $0 == p.domain || $0.hasSuffix("." + p.domain) } ?? false }
+        if paid || isPublisher || model.shouldOpenInApp(paid: paid) {
             openWindow(id: "browser", value: BrowserTarget(url: url, title: title, doneID: doneID))
         } else {
             openURL(url)
