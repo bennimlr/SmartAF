@@ -7,6 +7,8 @@ struct VideoTarget: Codable, Hashable {
     var link: String
     var title: String
     var chapters: [Chapter]
+    /// Start here (seconds), e.g. when jumping back to a highlight
+    var start: Double? = nil
 }
 
 /// Embedded YouTube player (youtube-nocookie) and the video's own captions as a transcript.
@@ -31,8 +33,9 @@ final class VideoController: NSObject, WKScriptMessageHandler {
         config.userContentController.addUserScript(WKUserScript(source: Scripts.videoHook, injectionTime: .atDocumentStart, forMainFrameOnly: false))
     }
 
-    func load(videoID: String, lang: String) {
-        let src = "https://www.youtube-nocookie.com/embed/\(videoID)?cc_load_policy=1&cc_lang_pref=\(lang)&hl=\(lang)&rel=0&playsinline=1"
+    func load(videoID: String, lang: String, start: Double? = nil) {
+        let startParam = start.map { "&start=\(Int($0))" } ?? ""
+        let src = "https://www.youtube-nocookie.com/embed/\(videoID)?cc_load_policy=1&cc_lang_pref=\(lang)&hl=\(lang)&rel=0&playsinline=1\(startParam)"
         let html = """
         <!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;height:100%;background:#000}iframe{border:0;width:100%;height:100%}</style></head>
         <body><iframe id="p" src="\(src)" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
@@ -73,6 +76,7 @@ struct VideoView: View {
     let target: VideoTarget
     @State private var video = VideoController()
     @State private var query = ""
+    @State private var request: HighlightRequest?
 
     var body: some View {
         let id = target.link
@@ -98,13 +102,23 @@ struct VideoView: View {
             }
             .frame(minWidth: 480)
 
-            TranscriptPanel(video: video, query: $query)
+            TranscriptPanel(video: video, query: $query, marked: Set(model.highlights(for: id).compactMap(\.timestamp)),
+                            onMark: { line in
+                                request = HighlightRequest(itemId: id, itemTitle: target.title, source: "YouTube", url: target.link,
+                                                           format: .video, quote: line?.text ?? "", timestamp: line?.start ?? video.time)
+                            })
                 .frame(minWidth: 300, idealWidth: 380)
         }
         .frame(minWidth: 860, minHeight: 520)
         .navigationTitle(target.title)
+        .highlightSheet($request)
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
+                Button {
+                    request = HighlightRequest(itemId: id, itemTitle: target.title, source: "YouTube", url: target.link,
+                                               format: .video, quote: "", timestamp: video.time)
+                } label: { Label("Stelle markieren", systemImage: "highlighter") }
+                .help("Diese Stelle (\(Transcript.clock(video.time))) mit eigener Notiz merken")
                 Button { if let u = URL(string: target.link) { openURL(u) } } label: { Label("Auf YouTube öffnen", systemImage: "arrow.up.right.square") }
                 let done = model.isDone(id)
                 Button { model.markDone(id) } label: {
@@ -119,7 +133,7 @@ struct VideoView: View {
                 TextCache.saveTranscript(lines, id: id)
                 model.saveText(lines.map(\.text).joined(separator: " "), for: id)
             }
-            if let vid = Transcript.youtubeID(target.link) { video.load(videoID: vid, lang: model.settings.preferGerman ? "de" : "en") }
+            if let vid = Transcript.youtubeID(target.link) { video.load(videoID: vid, lang: model.settings.preferGerman ? "de" : "en", start: target.start) }
         }
         .onChange(of: Int(video.time) / 5) {
             // remember where you are (seconds), so "In Arbeit" can continue later
@@ -131,6 +145,8 @@ struct VideoView: View {
 struct TranscriptPanel: View {
     let video: VideoController
     @Binding var query: String
+    var marked: Set<Double> = []
+    var onMark: (TranscriptLine?) -> Void = { _ in }
 
     var body: some View {
         let lines = Transcript.search(video.transcript, query)
@@ -149,13 +165,19 @@ struct TranscriptPanel: View {
                 ScrollViewReader { proxy in
                     List(lines) { line in
                         let isCurrent = current.map { video.transcript[$0].id == line.id } ?? false
-                        Button { video.seek(line.start) } label: {
-                            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                                Text(Transcript.clock(line.start)).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
-                                Text(line.text).foregroundStyle(isCurrent ? Color.accentColor : .primary)
+                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+                            Button { video.seek(line.start) } label: {
+                                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                    Text(Transcript.clock(line.start)).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                                    Text(line.text).foregroundStyle(isCurrent ? Color.accentColor : .primary)
+                                        .background(marked.contains(line.start) ? Color.yellow.opacity(0.3) : .clear)
+                                }
                             }
+                            .buttonStyle(.plain)
+                            Spacer(minLength: 0)
+                            Button { onMark(line) } label: { Image(systemName: "highlighter") }
+                                .buttonStyle(.borderless).help("Diese Zeile markieren")
                         }
-                        .buttonStyle(.plain)
                         .id(line.id)
                     }
                     .onChange(of: current) {

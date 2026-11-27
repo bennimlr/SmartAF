@@ -73,6 +73,9 @@ struct ContentView: View {
                     Label("Meine Liste", systemImage: "list.bullet.rectangle")
                         .badge(model.listItems([.queued, .inProgress]).count)
                         .tag(Page.myList)
+                    Label("Highlights", systemImage: "highlighter")
+                        .badge(Highlights.visible(model.progress.highlights).count)
+                        .tag(Page.highlights)
                     Button { SourcesLink.open(topic: nil, openSettings) } label: {
                         Label("Quellen verwalten", systemImage: "slider.horizontal.3")
                     }
@@ -92,6 +95,7 @@ struct ContentView: View {
                 case .topic(let id): if let t = Topics.byID(id) { TopicView(topic: t).id(t.id) }
                 case .allCards: AllCardsView()
                 case .myList: MyListView()
+                case .highlights: HighlightsPage()
                 }
             }
             .safeAreaInset(edge: .bottom, spacing: 0) { MiniPlayer() }

@@ -17,6 +17,8 @@ public struct LearnProgress: Codable, Equatable, Sendable {
     public var enabledSources: Set<String> = []
     /// Things you acted on (Später / started / done / archived / dropped): id → item with status and progress
     public var items: [String: LearnItem] = [:]
+    /// Highlights with your own notes: id → highlight (deleted ones stay as tombstones)
+    public var highlights: [String: Highlight] = [:]
     /// Sources moved to another topic: source id → topic id
     public var topicOverrides: [String: String] = [:]
     /// Elements hidden with "Ablenkungen ausblenden": site → CSS selectors
@@ -29,7 +31,7 @@ public struct LearnProgress: Codable, Equatable, Sendable {
 
     public init() {}
 
-    enum CodingKeys: String, CodingKey { case seen, done, perDay, addedSources, hiddenSources, enabledSources, items, hiddenSelectors, topicOverrides, updatedAt }
+    enum CodingKeys: String, CodingKey { case seen, done, perDay, addedSources, hiddenSources, enabledSources, items, hiddenSelectors, topicOverrides, highlights, updatedAt }
 
     /// Every field is optional in the stored JSON, so copies written by older versions still load
     public init(from decoder: Decoder) throws {
@@ -43,6 +45,7 @@ public struct LearnProgress: Codable, Equatable, Sendable {
         items = (try? c.decodeIfPresent([String: LearnItem].self, forKey: .items)) ?? [:]
         hiddenSelectors = (try? c.decodeIfPresent([String: [String]].self, forKey: .hiddenSelectors)) ?? [:]
         topicOverrides = (try? c.decodeIfPresent([String: String].self, forKey: .topicOverrides)) ?? [:]
+        highlights = (try? c.decodeIfPresent([String: Highlight].self, forKey: .highlights)) ?? [:]
         updatedAt = try c.decodeIfPresent(Double.self, forKey: .updatedAt) ?? 0
     }
 
@@ -60,6 +63,7 @@ public struct LearnProgress: Codable, Equatable, Sendable {
         m.topicOverrides = newer.topicOverrides
         // per item: the newer change wins
         m.items.merge(other.items) { a, b in b.updatedAt > a.updatedAt ? b : a }
+        m.highlights = Highlights.pruned(m.highlights.merging(other.highlights) { a, b in b.updatedAt > a.updatedAt ? b : a })
         m.pruneItems()
         m.updatedAt = max(updatedAt, other.updatedAt)
         return m

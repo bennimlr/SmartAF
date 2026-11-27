@@ -85,6 +85,7 @@ final class PodcastPlayer {
 /// Bar at the bottom while an episode plays: play/pause, ±15 s, stop
 struct MiniPlayer: View {
     @Environment(AppModel.self) private var model
+    @State private var request: HighlightRequest?
 
     var body: some View {
         let player = model.player
@@ -108,6 +109,10 @@ struct MiniPlayer: View {
                     } label: { Image(systemName: "list.bullet") }
                     .menuStyle(.borderlessButton).fixedSize().help("Kapitel")
                 }
+                Button {
+                    request = HighlightRequest(itemId: ep.id, itemTitle: ep.title, source: ep.sourceName, url: ep.link,
+                                               format: .podcast, quote: "", timestamp: player.position)
+                } label: { Image(systemName: "highlighter") }.help("Diese Stelle mit eigener Notiz merken")
                 Button { player.skip(-15) } label: { Image(systemName: "gobackward.15") }.help("15 Sekunden zurück")
                 Button { player.toggle() } label: { Image(systemName: player.isPlaying ? "pause.fill" : "play.fill") }
                     .keyboardShortcut(.space, modifiers: [.option])
@@ -116,6 +121,7 @@ struct MiniPlayer: View {
             }
             .buttonStyle(.borderless)
             .font(.title3)
+            .highlightSheet($request)
             .padding(.horizontal, 16).padding(.vertical, 8)
             .background(.bar)
         }

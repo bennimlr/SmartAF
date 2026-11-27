@@ -122,22 +122,55 @@ struct ReaderView: NSViewRepresentable {
     let article: WebController.Article
     let baseURL: URL?
     let fontSize: Double
+    /// Your highlights in this text (shown marked)
+    var quotes: [String] = []
+    /// Current text selection (empty = none)
+    var onSelect: (String) -> Void = { _ in }
 
     func makeNSView(context: Context) -> WKWebView {
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .nonPersistent()
-        return WKWebView(frame: .zero, configuration: config)
+        config.userContentController.add(WeakMessageHandler(context.coordinator), name: "reader")
+        let web = WKWebView(frame: .zero, configuration: config)
+        web.navigationDelegate = context.coordinator
+        return web
     }
 
     func updateNSView(_ web: WKWebView, context: Context) {
+        context.coordinator.onSelect = onSelect
         let key = "\(article.title.hashValue)-\(fontSize)"
-        guard context.coordinator.rendered != key else { return }
-        context.coordinator.rendered = key
-        web.loadHTMLString(Self.page(article, fontSize: fontSize), baseURL: baseURL)
+        if context.coordinator.rendered != key {
+            context.coordinator.rendered = key
+            context.coordinator.marked = []
+            web.loadHTMLString(Self.page(article, fontSize: fontSize), baseURL: baseURL)
+        }
+        context.coordinator.quotes = quotes
+        context.coordinator.mark(web)
     }
 
     func makeCoordinator() -> Coordinator { Coordinator() }
-    final class Coordinator { var rendered = "" }
+
+    final class Coordinator: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
+        var rendered = ""
+        var quotes: [String] = []
+        var marked: Set<String> = []
+        var loaded = false
+        var onSelect: (String) -> Void = { _ in }
+
+        func userContentController(_ c: WKUserContentController, didReceive message: WKScriptMessage) {
+            onSelect((message.body as? String) ?? "")
+        }
+        func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) { loaded = false }
+        func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { loaded = true; mark(webView) }
+
+        /// Marks quotes that are not marked yet
+        func mark(_ web: WKWebView) {
+            let todo = quotes.filter { !marked.contains($0) }
+            guard loaded, !todo.isEmpty else { return }
+            marked.formUnion(todo)
+            web.evaluateJavaScript("smartafMark(\(Scripts.jsonArray(todo)))")
+        }
+    }
 
     static func page(_ a: WebController.Article, fontSize: Double) -> String {
         let title = a.title.replacingOccurrences(of: "<", with: "&lt;")
@@ -150,7 +183,9 @@ struct ReaderView: NSViewRepresentable {
         img, video, figure { max-width: 100%; height: auto; } figure { margin: 1.5em 0; } figcaption { font-size: .8em; color: gray; }
         a { color: #0a66d8; } pre, code { white-space: pre-wrap; font-size: .85em; } blockquote { border-left: 3px solid #ccc; margin-left: 0; padding-left: 1em; color: #555; }
         @media (prefers-color-scheme: dark) { body { background: #1e1e1e; color: #ddd; } a { color: #6fb3ff; } blockquote { color: #aaa; } }
-        </style></head><body><h1>\(title)</h1><div class="byline">\(byline)</div>\(a.html)</body></html>
+        ::selection { background: rgba(255, 214, 0, .5); }
+        </style></head><body><h1>\(title)</h1><div class="byline">\(byline)</div>\(a.html)
+        <script>\(Scripts.readerSelection)</script></body></html>
         """
     }
 }
@@ -164,14 +199,26 @@ struct BrowserView: View {
     @State private var readerFailed = false
     @AppStorage("readerFontSize") private var fontSize = 19.0
     @State private var showHidden = false
+    @State private var selection = ""
+    @State private var request: HighlightRequest?
 
     var body: some View {
         ZStack {
             WebViewRepresentable(webView: web.webView).opacity(article == nil ? 1 : 0)
             if let article {
-                ReaderView(article: article, baseURL: web.currentURL, fontSize: fontSize)
+                ReaderView(article: article, baseURL: web.currentURL, fontSize: fontSize,
+                           quotes: model.highlights(for: itemID).map(\.quote).filter { !$0.isEmpty },
+                           onSelect: { selection = $0 })
+                    .overlay(alignment: .bottomTrailing) {
+                        if !selection.isEmpty {
+                            Button { markSelection() } label: { Label("Markieren", systemImage: "highlighter") }
+                                .buttonStyle(.borderedProminent).controlSize(.large).padding(20)
+                                .keyboardShortcut("h", modifiers: [.command, .shift])
+                        }
+                    }
             }
         }
+        .highlightSheet($request)
         .frame(minWidth: 700, minHeight: 500)
         .navigationTitle(web.pageTitle.isEmpty ? target.title : web.pageTitle)
         .overlay(alignment: .top) {
@@ -235,12 +282,24 @@ struct BrowserView: View {
         }
     }
 
+    /// The item this page belongs to
+    var itemID: String { target.doneID ?? target.url.absoluteString }
+
+    func markSelection() {
+        let host = HiddenElements.site(web.currentURL?.host ?? target.url.host)
+        let item = model.progress.items[itemID]
+        request = HighlightRequest(itemId: itemID, itemTitle: item?.title ?? (article?.title.isEmpty == false ? article!.title : target.title),
+                                   source: item?.source ?? host, url: item?.url ?? (web.currentURL ?? target.url).absoluteString,
+                                   format: itemID.hasPrefix("wiki:") ? .wiki : (item?.format ?? .article),
+                                   quote: selection, timestamp: nil)
+    }
+
     func toggleReader() {
         if article != nil { article = nil; return }
         Task {
             if let a = await web.readArticle() {
                 article = a
-                model.saveText(a.text, for: target.doneID ?? (web.currentURL ?? target.url).absoluteString)
+                model.saveText(a.text, for: itemID)
             } else {
                 readerFailed = true
             }

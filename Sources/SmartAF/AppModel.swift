@@ -3,7 +3,19 @@ import Observation
 import SmartAFCore
 
 enum Page: Hashable {
-    case today, review, topic(String), allCards, myList
+    case today, review, topic(String), allCards, myList, highlights
+}
+
+/// What a new highlight refers to (opens the note sheet)
+struct HighlightRequest: Identifiable {
+    let id = UUID()
+    var itemId: String
+    var itemTitle: String
+    var source: String
+    var url: String
+    var format: ItemFormat
+    var quote: String
+    var timestamp: Double?
 }
 
 enum SyncState: Equatable {
@@ -317,6 +329,56 @@ final class AppModel {
     func unhide(_ selector: String?, site: String) {
         progress.hiddenSelectors = HiddenElements.removing(selector, site: site, from: progress.hiddenSelectors)
         progress.updatedAt = Date().timeIntervalSince1970 * 1000
+        pushProgressSoon()
+    }
+
+    // MARK: highlights
+
+    func highlights(for itemId: String) -> [Highlight] {
+        progress.highlights.values.filter { $0.itemId == itemId && !$0.deleted }.sorted { ($0.timestamp ?? 0, $0.updatedAt) < ($1.timestamp ?? 0, $1.updatedAt) }
+    }
+
+    /// Text the quote must appear in: reader text or transcript of the item (local cache)
+    func sourceText(for itemId: String) -> String? { TextCache.load(itemId) }
+
+    /// Saves a highlight if the note is there and the quote is verbatim; returns the problem otherwise
+    func addHighlight(_ r: HighlightRequest, note: String) -> String? {
+        if let p = Highlights.problem(quote: r.quote, note: note, timestamp: r.timestamp, sourceText: sourceText(for: r.itemId)) { return p }
+        let topic = progress.items[r.itemId]?.topicId
+        let h = Highlight(itemId: r.itemId, itemTitle: r.itemTitle, source: r.source, url: r.url, format: r.format,
+                          quote: Highlights.normalized(r.quote), note: note.trimmingCharacters(in: .whitespacesAndNewlines),
+                          timestamp: r.timestamp, topicId: topic, created: today)
+        progress.highlights[h.id] = h
+        progress.highlights = Highlights.pruned(progress.highlights)
+        progress.updatedAt = h.updatedAt
+        // something you highlight is something you are working on
+        if progress.status(r.itemId) == .new {
+            let item = progress.items[r.itemId] ?? LearnItem(id: r.itemId, title: r.itemTitle, source: r.source,
+                sourceKind: r.format == .video ? "youtube" : (r.format == .podcast ? "podcast" : (r.format == .wiki ? "wikipedia" : "feed")),
+                format: r.format, url: r.url, topicId: topic, addedAt: today)
+            progress.setStatus(item, .inProgress, day: today)
+        }
+        pushProgressSoon()
+        return nil
+    }
+
+    func updateHighlightNote(_ h: Highlight, _ note: String) {
+        let n = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard n.count >= Highlights.minNote, var x = progress.highlights[h.id] else { return }
+        x.note = String(n.prefix(Highlights.maxNote))
+        x.updatedAt = Date().timeIntervalSince1970 * 1000
+        progress.highlights[h.id] = x
+        progress.updatedAt = x.updatedAt
+        pushProgressSoon()
+    }
+
+    func deleteHighlight(_ h: Highlight) {
+        guard var x = progress.highlights[h.id] else { return }
+        x.deleted = true
+        x.quote = ""; x.note = ""
+        x.updatedAt = Date().timeIntervalSince1970 * 1000
+        progress.highlights[h.id] = x
+        progress.updatedAt = x.updatedAt
         pushProgressSoon()
     }
 

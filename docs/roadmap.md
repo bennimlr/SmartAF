@@ -65,9 +65,12 @@ Ground rules for every phase:
 
 ## Phase D – highlights
 
-- [ ] Select text in reader / transcript → highlight with a required note "Warum relevant? / In eigenen Worten"
-- [ ] Video / podcast highlights keep the timestamp
-- [ ] Stored per item, synced (capped, size-limited); "Highlights" page with search and jump back
+- [x] Select text in reader / transcript → highlight with a required note "Warum relevant? / In eigenen Worten"
+- [x] Video / podcast highlights keep the timestamp
+- [x] Stored per item, synced (capped, size-limited); "Highlights" page with search and jump back
+- Notes: quotes are checked against the cached reader text / transcript (whitespace, typographic quotes and dashes
+  are not differences); podcast highlights without a transcript keep only the timestamp. Deleted highlights stay as
+  small tombstones so the deletion syncs. Limits: 2000 highlights, quote 1200 / note 1500 characters.
 
 ## Phase E – into the review system
 

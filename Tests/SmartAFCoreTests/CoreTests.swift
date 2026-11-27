@@ -660,3 +660,61 @@ final class SourceCatalogTests: XCTestCase {
         XCTAssertFalse(p.owns(cookieDomain: "notft.com"))
     }
 }
+
+final class HighlightTests: XCTestCase {
+    let text = "Die Druckerpresse veränderte Europa. Sie verbreitete „neue Ideen“ schnell –\nund billig."
+
+    func testQuoteMustBeVerbatim() {
+        XCTAssertTrue(Highlights.isVerbatim("veränderte Europa.", in: text))
+        XCTAssertTrue(Highlights.isVerbatim("verbreitete \"neue Ideen\" schnell - und billig", in: text), "quotes, dashes and line breaks are not differences")
+        XCTAssertFalse(Highlights.isVerbatim("veränderte ganz Europa", in: text))
+        XCTAssertFalse(Highlights.isVerbatim("", in: text))
+        XCTAssertFalse(Highlights.isVerbatim("Europa veränderte", in: text))
+    }
+
+    func testProblems() {
+        XCTAssertNotNil(Highlights.problem(quote: "veränderte Europa", note: "", timestamp: nil, sourceText: text), "note is required")
+        XCTAssertNil(Highlights.problem(quote: "veränderte Europa", note: "Buchdruck = Wissen für alle", timestamp: nil, sourceText: text))
+        XCTAssertNotNil(Highlights.problem(quote: "erfunden", note: "meine Notiz", timestamp: nil, sourceText: text), "not in the text")
+        XCTAssertNotNil(Highlights.problem(quote: "veränderte Europa", note: "meine Notiz", timestamp: nil, sourceText: nil), "no source text to check")
+        XCTAssertNil(Highlights.problem(quote: "", note: "Wichtige Stelle", timestamp: 754, sourceText: nil), "timestamp only is fine")
+        XCTAssertNotNil(Highlights.problem(quote: "", note: "Wichtige Stelle", timestamp: nil, sourceText: text))
+    }
+
+    func testLinks() {
+        XCTAssertEqual(Highlights.link(url: "https://www.youtube.com/watch?v=abc", quote: "x", timestamp: 123.7, format: .video),
+                       "https://www.youtube.com/watch?v=abc&t=123s")
+        XCTAssertEqual(Highlights.link(url: "https://pod.example/ep1", quote: "", timestamp: 60, format: .podcast), "https://pod.example/ep1#t=60")
+        XCTAssertEqual(Highlights.link(url: "https://a.example/x#top", quote: "kurzes Zitat", timestamp: nil, format: .article),
+                       "https://a.example/x#:~:text=kurzes%20Zitat")
+        let long = Highlights.textFragment("one two three four five six seven eight nine ten")
+        XCTAssertEqual(long, "one%20two%20three%20four,seven%20eight%20nine%20ten")
+        XCTAssertEqual(Highlights.textFragment("Kosten, Nutzen & mehr"), "Kosten%2C%20Nutzen%20%26%20mehr")
+    }
+
+    func testVisibleSearchMergeAndPrune() throws {
+        var a = LearnProgress()
+        let h1 = Highlight(id: "1", itemId: "i", itemTitle: "Rom", source: "Wikipedia", url: "u", format: .wiki, quote: "Senat", note: "Machtzentrum", created: "d", updatedAt: 10)
+        let h2 = Highlight(id: "2", itemId: "j", itemTitle: "Mars", source: "BBC", url: "u", format: .article, quote: "Rover", note: "Landung", created: "d", updatedAt: 20)
+        a.highlights = ["1": h1, "2": h2]
+        XCTAssertEqual(Highlights.visible(a.highlights).map(\.id), ["2", "1"])
+        XCTAssertEqual(Highlights.visible(a.highlights, search: "macht").map(\.id), ["1"])
+        // deleted on the other device later → stays deleted
+        var b = LearnProgress()
+        var gone = h1; gone.deleted = true; gone.quote = ""; gone.note = ""; gone.updatedAt = 30
+        b.highlights = ["1": gone]
+        let m = a.merged(with: b)
+        XCTAssertEqual(Highlights.visible(m.highlights).map(\.id), ["2"])
+        XCTAssertEqual(try JSONDecoder().decode(LearnProgress.self, from: JSONEncoder().encode(m)).highlights, m.highlights)
+        var many: [String: Highlight] = [:]
+        for i in 0..<(Highlights.maxCount + 5) {
+            many["\(i)"] = Highlight(id: "\(i)", itemId: "x", itemTitle: "", source: "", url: "", format: .article, quote: "q", note: "n",
+                                     created: "d", updatedAt: Double(i), deleted: i < 3)
+        }
+        let p = Highlights.pruned(many)
+        XCTAssertEqual(p.count, Highlights.maxCount)
+        XCTAssertNil(p["0"], "tombstones go first")
+        XCTAssertNil(p["4"], "then the oldest highlights")
+        XCTAssertNotNil(p["5"])
+    }
+}

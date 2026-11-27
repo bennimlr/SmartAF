@@ -2,6 +2,30 @@ import Foundation
 
 /// The scripts injected into pages
 enum Scripts {
+    static func jsonArray(_ list: [String]) -> String {
+        (try? String(data: JSONSerialization.data(withJSONObject: list), encoding: .utf8)) ?? "[]"
+    }
+
+    /// In the reader page: reports the selection, and marks saved quotes
+    static let readerSelection = """
+    document.addEventListener('mouseup', function(){ setTimeout(function(){
+      var s = String(window.getSelection() || '').trim();
+      try { window.webkit.messageHandlers.reader.postMessage(s); } catch(e) {}
+    }, 10); });
+    document.addEventListener('keyup', function(){ var s = String(window.getSelection() || '').trim(); try { window.webkit.messageHandlers.reader.postMessage(s); } catch(e) {} });
+    function smartafMark(quotes){
+      var sel = window.getSelection();
+      document.designMode = 'on';
+      quotes.forEach(function(q){
+        sel.removeAllRanges();
+        var r = document.createRange(); r.setStart(document.body, 0); r.collapse(true); sel.addRange(r);
+        if (window.find(q, false, false, false, false, false, false)) { document.execCommand('hiliteColor', false, 'rgba(255,214,0,.45)'); }
+      });
+      sel.removeAllRanges();
+      document.designMode = 'off';
+    }
+    """
+
     static func json(_ map: [String: [String]]) -> String {
         (try? String(data: JSONSerialization.data(withJSONObject: map), encoding: .utf8)) ?? "{}"
     }
