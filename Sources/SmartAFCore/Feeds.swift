@@ -26,6 +26,14 @@ public struct FeedItem: Codable, Hashable, Identifiable, Sendable {
     /// Podcasting 2.0 chapters file
     public var chaptersURL: String? = nil
 
+    public init(title: String, link: String, summary: String, published: Date?, imageURL: String?, sourceName: String, isVideo: Bool,
+                chapters: [Chapter]? = nil, audioURL: String? = nil, duration: Int? = nil, paid: Bool? = nil, sourceID: String? = nil,
+                words: Int? = nil, chaptersURL: String? = nil) {
+        self.title = title; self.link = link; self.summary = summary; self.published = published; self.imageURL = imageURL
+        self.sourceName = sourceName; self.isVideo = isVideo; self.chapters = chapters; self.audioURL = audioURL; self.duration = duration
+        self.paid = paid; self.sourceID = sourceID; self.words = words; self.chaptersURL = chaptersURL
+    }
+
     public var isPodcast: Bool { audioURL != nil }
     public var isPaid: Bool { paid ?? false }
 }

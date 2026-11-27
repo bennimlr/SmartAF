@@ -164,32 +164,127 @@ struct QueueRow: View {
     }
 }
 
-/// Inspector content for a selected item (UI-1: highlights and related saved items of the same topic)
+/// Inspector content for the selected / open item: archive links, glossary terms, highlights, Kontrast-Modus
 struct InspectorContent: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.openWindow) private var openWindow
+    @Environment(\.openURL) private var openURL
     let item: LearnItem
+    @State private var links: [AppModel.ArchiveLink] = []
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
+        let jump = Jump(model: model, openWindow: openWindow, openURL: openURL)
+        VStack(alignment: .leading, spacing: 20) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(item.title).font(Theme.serif(16, weight: .semibold))
                 Text([item.source, item.durationMinutes.map { "\($0) Min" }].compactMap { $0 }.joined(separator: " · "))
                     .font(Theme.sans(11.5)).foregroundStyle(Theme.mute)
             }
-            let hs = model.highlights(for: item.id)
-            InspectorSection("Deine Highlights hier") {
-                if hs.isEmpty {
-                    Text("Noch keine.").font(Theme.sans(12)).foregroundStyle(Theme.faint)
-                } else {
-                    ForEach(hs) { h in
+
+            InspectorSection("Aus deinem Archiv") {
+                if links.isEmpty {
+                    Text("Noch nichts Verwandtes gespeichert.").font(Theme.sans(12)).foregroundStyle(Theme.faint)
+                }
+                ForEach(links) { l in
+                    Button {
+                        if let h = l.highlight { jump.highlight(h) } else if let it = l.item { jump.item(it) }
+                    } label: {
                         VStack(alignment: .leading, spacing: 3) {
-                            if !h.quote.isEmpty { Text(h.quote).font(Theme.serif(13)).padding(.horizontal, 4).background(Theme.amberSoft) }
-                            Text(h.note).font(Theme.sans(12)).foregroundStyle(Theme.mute)
+                            Text(l.when).font(Theme.sans(10.5)).foregroundStyle(Theme.faint)
+                            Text(l.title).font(Theme.sans(12.5, weight: .semibold)).lineLimit(2)
+                            if let q = l.quote, !q.isEmpty { Text(q).font(Theme.serif(12.5)).foregroundStyle(Theme.mute).lineLimit(3) }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(10).raisedCard(8)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+
+            let terms = model.glossaryTerms(for: item)
+            InspectorSection("Begriffe aus deinem Glossar") {
+                if terms.isEmpty {
+                    Text("Keine. Markiere im Lesemodus einen Begriff → „Begriff ins Wiki“.").font(Theme.sans(12)).foregroundStyle(Theme.faint)
+                } else {
+                    FlowLayout(spacing: 5) {
+                        ForEach(terms) { t in
+                            HStack(spacing: 4) {
+                                Text(t.term).font(Theme.sans(12))
+                                if Glossary.isNew(t, today: model.today) { Text("neu").font(Theme.sans(9.5, weight: .semibold)).foregroundStyle(Theme.accent) }
+                            }
+                            .padding(.horizontal, 7).padding(.vertical, 3)
+                            .overlay(Capsule().strokeBorder(Theme.line))
+                            .help(t.definition)
                         }
                     }
                 }
             }
+
+            let hs = model.highlights(for: item.id)
+            InspectorSection("Deine Highlights hier") {
+                if hs.isEmpty {
+                    Text("Noch keine.").font(Theme.sans(12)).foregroundStyle(Theme.faint)
+                }
+                ForEach(hs) { h in
+                    VStack(alignment: .leading, spacing: 3) {
+                        if !h.quote.isEmpty { Text(h.quote).font(Theme.serif(13)).padding(.horizontal, 3).background(Theme.amberSoft) }
+                        if let t = h.timestamp { Text(Transcript.clock(t)).font(Theme.mono(10.5)).foregroundStyle(Theme.mute) }
+                        Text(h.note).font(Theme.sans(12)).foregroundStyle(Theme.mute)
+                    }
+                    .onTapGesture { jump.highlight(h) }
+                }
+            }
+
+            ContrastBox(item: item)
         }
+        .task(id: item.id) { links = model.archiveLinks(for: item) }
+    }
+}
+
+/// Amber dashed box: other outlets on the same subject (⌘⇧K). Links only – no generated counter-arguments.
+struct ContrastBox: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.openWindow) private var openWindow
+    @Environment(\.openURL) private var openURL
+    let item: LearnItem
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Button { withAnimation(Motion.fade) { model.showContrast.toggle() } } label: {
+                HStack(alignment: .top) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Kontrast-Modus").font(Theme.sans(12, weight: .semibold)).foregroundStyle(Theme.amber)
+                        Text("Gegenthese anzeigen – Quellen, die das anders sehen").font(Theme.sans(11.5)).foregroundStyle(Theme.mute)
+                    }
+                    Spacer()
+                    KeyChip(text: "⌘⇧K")
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            if model.showContrast {
+                let others = model.contrast(for: item)
+                if others.isEmpty {
+                    Text("Keine andere Redaktion zu diesem Thema in deinen Quellen gefunden.").font(Theme.sans(11.5)).foregroundStyle(Theme.faint)
+                } else {
+                    Text("Andere Redaktionen zum selben Thema – lies selbst, wie sie es sehen:").font(Theme.sans(11)).foregroundStyle(Theme.faint)
+                    ForEach(others) { o in
+                        Button {
+                            LinkOpener(model: model, openWindow: openWindow, openURL: openURL).open(o.link, title: o.title, paid: o.isPaid, doneID: o.id)
+                        } label: {
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(o.sourceName).font(Theme.sans(10.5, weight: .semibold)).foregroundStyle(Theme.mute)
+                                Text(o.title).font(Theme.sans(12)).foregroundStyle(Theme.fg).lineLimit(2).multilineTextAlignment(.leading)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+        }
+        .padding(12)
+        .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(Theme.amber.opacity(0.7), style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
     }
 }
 

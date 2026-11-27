@@ -34,6 +34,7 @@ struct SmartAFApp: App {
         .commands {
             CommandMenu("Lernen") {
                 Button("Suchen / Befehl …") { model.showPalette = true }.keyboardShortcut("k")
+                Button("Kontrast-Modus") { model.showContrast.toggle() }.keyboardShortcut("k", modifiers: [.command, .shift])
                 Button("Heute") { model.page = .today }.keyboardShortcut("1")
                 Button("Wiederholen") { model.page = .review }.keyboardShortcut("2")
                 Button("Synchronisieren") { Task { await model.sync() } }.keyboardShortcut("r")
@@ -71,6 +72,13 @@ struct ContentView: View {
             .onAppear {
                 // for screenshots: open -a SmartAF --args -page inbox
                 if let p = UserDefaults.standard.string(forKey: "page").flatMap(Page.init(launchArgument:)) { model.page = p }
+                if UserDefaults.standard.bool(forKey: "contrast") { model.showContrast = true }
+                if UserDefaults.standard.bool(forKey: "selectFirst") {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                        let list = model.page == .news ? model.newsItems() : model.inboxItems()
+                        if let f = model.bySignal(list).first { model.select(f) }
+                    }
+                }
                 if UserDefaults.standard.bool(forKey: "noInspector") == false, UserDefaults.standard.string(forKey: "snapshot") != nil {
                     UserDefaults.standard.set(false, forKey: "inspectorCollapsed")
                 }

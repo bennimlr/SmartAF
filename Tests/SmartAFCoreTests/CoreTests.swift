@@ -838,3 +838,45 @@ final class SignalTests: XCTestCase {
         XCTAssertEqual(Expiry.label(daysLeft: 0), "läuft heute ab")
     }
 }
+
+final class InspectorLogicTests: XCTestCase {
+    func testGlossaryMatching() throws {
+        var g: [String: GlossaryTerm] = [:]
+        for t in ["Inflation", "Hawking-Strahlung", "Ereignishorizont", "Rom"] {
+            let x = GlossaryTerm(term: t, definition: "eigene Definition", created: "2026-11-25"); g[x.id] = x
+        }
+        let text = "Die Inflationen der 1920er und die Hawking-Strahlung am Ereignishorizont. Romantik ist kein Treffer."
+        XCTAssertEqual(Set(Glossary.terms(in: text, from: g).map(\.term)), ["Inflation", "Hawking-Strahlung", "Ereignishorizont"])
+        XCTAssertNotNil(Glossary.existing("inflation", in: g))
+        XCTAssertTrue(Glossary.isNew(g.values.first!, today: "2026-11-27"))
+        XCTAssertFalse(Glossary.isNew(g.values.first!, today: "2026-12-27"))
+        var gone = g.values.first { $0.term == "Rom" }!; gone.deleted = true; gone.updatedAt += 1
+        let m = Glossary.merged(g, [gone.id: gone])
+        XCTAssertEqual(Glossary.visible(m).count, 3)
+        var p = LearnProgress(); p.glossary = m
+        XCTAssertEqual(try JSONDecoder().decode(LearnProgress.self, from: JSONEncoder().encode(p)).glossary, m)
+    }
+
+    func testContrastFindsOtherOutletsOnly() {
+        func item(_ t: String, _ s: String) -> FeedItem { FeedItem(title: t, link: "https://x/\(t.hashValue)", summary: "", published: nil, imageURL: nil, sourceName: s, isVideo: false) }
+        let a = item("Russia nuclear weapon satellite space plans", "BBC News")
+        let pool = [a, item("Russia planning nuclear weapon in space, officials say", "The Guardian"),
+                    item("Nuclear weapon satellite: what Russia plans in space", "BBC News"),
+                    item("Russland plant Atomwaffe im Weltall", "tagesschau"),
+                    item("Bundesliga: Bayern wins again", "ZDF")]
+        let o = Contrast.others(for: a, in: pool, labels: [:])
+        XCTAssertEqual(o.map(\.sourceName), ["The Guardian"])
+        var labels: [String: ItemLabel] = [:]
+        labels[a.id] = ItemLabel(topic: "news", value: 1, subject: "russia nuclear space weapon")
+        labels[pool[3].id] = ItemLabel(topic: "news", value: 1, subject: "nuclear weapon space russia")
+        XCTAssertEqual(Set(Contrast.others(for: a, in: pool, labels: labels).map(\.sourceName)), ["The Guardian", "tagesschau"])
+    }
+
+    func testVectors() {
+        XCTAssertEqual(Vectors.cosineDistance([1, 0], [1, 0]), 0, accuracy: 1e-9)
+        XCTAssertEqual(Vectors.cosineDistance([1, 0], [0, 1]), 1, accuracy: 1e-9)
+        XCTAssertEqual(Vectors.cosineDistance([1], [1, 2]), 2)
+        let r = Vectors.nearest([1, 0], [("a", [1, 0.1]), ("b", [0, 1]), ("c", [1, 0.3])], limit: 5, maxDistance: 0.5)
+        XCTAssertEqual(r.map(\.0), ["a", "c"])
+    }
+}

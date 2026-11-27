@@ -115,6 +115,8 @@ final class AppModel {
     var selected: LearnItem?
     var selectedFeed: FeedItem?
     var showPalette = false
+    /// Kontrast-Modus open in the inspector (⌘⇧K)
+    var showContrast = false
     var quickFilters: Set<QuickFilter> = Set((UserDefaults.standard.stringArray(forKey: "quickFilters") ?? []).compactMap(QuickFilter.init(rawValue:)))
 
     private var client: FirestoreClient?
@@ -525,6 +527,63 @@ final class AppModel {
             progress.items[id] = it
             pushProgressSoon()
         }
+    }
+
+    // MARK: inspector context
+
+    struct ArchiveLink: Identifiable {
+        var id: String
+        var title: String
+        var quote: String?
+        var when: String
+        var highlight: Highlight?
+        var item: LearnItem?
+    }
+
+    /// Saved items and highlights that are close in meaning (on-device sentence vectors)
+    func archiveLinks(for item: LearnItem) -> [ArchiveLink] {
+        let query = [item.title, selectedFeed?.id == item.id ? selectedFeed?.summary : nil, TextCache.load(item.id).map { String($0.prefix(400)) }]
+            .compactMap { $0 }.joined(separator: ". ")
+        var candidates: [(String, String)] = []
+        var byKey: [String: ArchiveLink] = [:]
+        let now = Date().timeIntervalSince1970 * 1000
+        func ago(_ ms: Double) -> String {
+            let days = Int((now - ms) / 86_400_000)
+            switch days {
+            case ..<1: return "heute"
+            case 1: return "gestern"
+            case 2..<14: return "vor \(days) Tagen"
+            case 14..<60: return "vor \(days / 7) Wochen"
+            default: return "vor \(days / 30) Monaten"
+            }
+        }
+        for h in Highlights.visible(progress.highlights) where h.itemId != item.id {
+            let k = "h:\(h.id)"
+            candidates.append((k, [h.quote, h.note].joined(separator: " ")))
+            byKey[k] = ArchiveLink(id: k, title: h.itemTitle, quote: h.quote.isEmpty ? h.note : h.quote, when: "Highlight · \(ago(h.updatedAt))", highlight: h)
+        }
+        for it in progress.items.values where it.id != item.id && [.queued, .inProgress, .done, .archived].contains(it.status) {
+            let k = "i:\(it.id)"
+            candidates.append((k, it.title))
+            byKey[k] = ArchiveLink(id: k, title: it.title, quote: nil, when: "\(ago(it.updatedAt).prefix(1).uppercased() + ago(it.updatedAt).dropFirst()) gespeichert", item: it)
+        }
+        guard !candidates.isEmpty else { return [] }
+        return SemanticIndex.shared.nearest(to: query, queryKey: "q:\(item.id)", candidates: candidates).compactMap { byKey[$0.0] }
+    }
+
+    func glossaryTerms(for item: LearnItem) -> [GlossaryTerm] {
+        let text = [item.title, selectedFeed?.id == item.id ? selectedFeed?.summary : nil, TextCache.load(item.id)].compactMap { $0 }.joined(separator: " ")
+        return Glossary.terms(in: text, from: progress.glossary)
+    }
+
+    /// Other outlets on the same subject (links only)
+    func contrast(for item: LearnItem) -> [FeedItem] {
+        let pool = Array(feedItems.values.joined())
+        guard let feed = (selectedFeed?.id == item.id ? selectedFeed : nil) ?? pool.first(where: { $0.id == item.id }) else {
+            let fake = FeedItem(title: item.title, link: item.url, summary: "", published: nil, imageURL: nil, sourceName: item.source, isVideo: false)
+            return Contrast.others(for: fake, in: pool, labels: aiActive ? labels : [:])
+        }
+        return Contrast.others(for: feed, in: pool, labels: aiActive ? labels : [:])
     }
 
     // MARK: Wiederentdecken

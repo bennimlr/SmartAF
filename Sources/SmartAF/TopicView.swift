@@ -212,6 +212,9 @@ struct FeedRow: View {
         }
         .padding(12)
         .background(.background.secondary, in: RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(model.selectedFeed?.id == item.id ? Theme.accent.opacity(0.5) : .clear))
+        .contentShape(Rectangle())
+        .onTapGesture { model.select(item) }
         .opacity(done ? 0.6 : 1)
     }
 
