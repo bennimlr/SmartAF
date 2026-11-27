@@ -31,6 +31,7 @@ struct MyListView: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.openWindow) private var openWindow
     @State private var filter = Filter.queue
+    @State private var topic: String? = nil
 
     enum Filter: String, CaseIterable {
         case queue = "Queue", working = "In Arbeit", done = "Erledigt", archive = "Archiv"
@@ -45,7 +46,9 @@ struct MyListView: View {
     }
 
     var body: some View {
-        let items = model.listItems(filter.states)
+        let items = model.listItems(filter.states).filter {
+            (topic == nil || $0.topicId == topic) && model.settings.timeBudget.fits($0.durationMinutes)
+        }
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 Text("Meine Liste").font(.largeTitle.bold())
@@ -55,6 +58,15 @@ struct MyListView: View {
                     }
                 }
                 .pickerStyle(.segmented).labelsHidden()
+                HStack {
+                    Picker("Thema", selection: $topic) {
+                        Text("Alle Themen").tag(String?.none)
+                        ForEach(Topics.all) { t in Text("\(t.emoji) \(t.name)").tag(Optional(t.id)) }
+                    }
+                    .fixedSize()
+                    Spacer()
+                    TimePicker()
+                }
                 if items.isEmpty {
                     Text(emptyText).foregroundStyle(.secondary).frame(maxWidth: .infinity, minHeight: 120)
                 } else {

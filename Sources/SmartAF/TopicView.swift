@@ -78,7 +78,7 @@ struct ItemList: View {
 
     var body: some View {
         @Bindable var model = model
-        let items = model.items(for: topic, kind: kind, paid: paid)
+        let items = model.items(for: topic, kind: kind, paid: paid, budget: model.settings.timeBudget)
         let hasPaid = kind == .articles && model.sources(for: topic).contains(where: \.paid)
         HStack(spacing: 12) {
             if hasPaid {
@@ -91,9 +91,26 @@ struct ItemList: View {
             }
             Spacer()
             if model.curating { ProgressView().controlSize(.small) }
+            TimePicker()
         }
-        FeedList(groups: model.groups(items), empty: empty)
+        FeedList(groups: model.groups(items), empty: model.settings.timeBudget == .any ? empty : "Nichts mit bekannter Länge, das in \(model.settings.timeBudget.label) passt.")
+            .task(id: "\(topic.id)-\(kind)-\(model.settings.timeBudget.rawValue)") {
+                if kind == .videos && model.settings.timeBudget != .any { model.loadDurations(for: model.items(for: topic, kind: .videos)) }
+            }
         if model.aiActive && !items.isEmpty { CuratorNote() }
+    }
+}
+
+/// "Ich habe … Zeit"
+struct TimePicker: View {
+    @Environment(AppModel.self) private var model
+    var body: some View {
+        @Bindable var model = model
+        Picker("Ich habe", selection: $model.settings.timeBudget) {
+            ForEach(TimeBudget.allCases, id: \.self) { Text($0.label).tag($0) }
+        }
+        .fixedSize()
+        .help("Nur zeigen, was in die Zeit passt (Videos, Podcasts, Lesezeit)")
     }
 }
 
@@ -147,7 +164,7 @@ struct FeedRow: View {
                 HStack(spacing: 6) {
                     Text(item.sourceName)
                     if let d = item.published { Text("· \(d.formatted(.relative(presentation: .named)))") }
-                    if let sec = item.duration { Text("· \(Self.length(sec))") }
+                    if let m = model.minutes(item) { Text("· \(m.estimated ? "≈ " : "")\(Self.length(m.minutes * 60))") }
                 }
                 .font(.caption).foregroundStyle(.secondary)
                 if !alsoAt.isEmpty {

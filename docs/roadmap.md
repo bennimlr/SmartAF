@@ -32,8 +32,10 @@ Ground rules for every phase:
 
 ## Phase B – time budget and topic filter
 
-- [ ] "Ich habe … Zeit" (5 / 15 / 30 / 60+ min) on Heute and in lists, filters by durationMinutes
-- [ ] Combined with a topic filter in "Meine Liste"
+- [x] "Ich habe … Zeit" (5 / 15 / 30 / 60+ min) on Heute and in lists, filters by durationMinutes
+- [x] Combined with a topic filter in "Meine Liste"
+- [x] Lengths: podcast duration, YouTube length (lazily from the watch page, cached), reading time from full text
+      in the feed, otherwise ≈ 5 min (≈ 15 min for long-read sources), shown as "≈"
 
 ## Phase C – reader mode, transcripts, distractions
 

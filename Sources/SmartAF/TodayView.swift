@@ -19,9 +19,16 @@ struct TodayView: View {
                 SectionTitle("Entdeckung des Tages", subtitle: "\(topic.emoji) Heute: \(topic.name)")
                 DiscoveryCard(topic: topic)
 
-                let picks = model.dailyPicks()
-                if !picks.isEmpty {
+                let picks = model.dailyPicks(budget: model.settings.timeBudget)
+                HStack(alignment: .bottom) {
                     SectionTitle("Dein Tag", subtitle: "Ausgewählt aus deinen Quellen – quer durch verschiedene Themen")
+                    Spacer()
+                    TimePicker()
+                }
+                if picks.isEmpty {
+                    Text(model.settings.timeBudget == .any ? "Die Quellen werden noch geladen …" : "Nichts Neues, das in \(model.settings.timeBudget.label) passt.")
+                        .foregroundStyle(.secondary)
+                } else {
                     VStack(alignment: .leading, spacing: 10) {
                         ForEach(picks) { item in
                             if let t = model.topicOf(item) { Text("\(t.emoji) \(t.name)").font(.caption.bold()).foregroundStyle(.secondary) }
@@ -64,6 +71,11 @@ struct TodayView: View {
             .frame(maxWidth: .infinity)
         }
         .navigationTitle("Heute")
+        .task(id: model.settings.timeBudget) {
+            if model.settings.timeBudget != .any {
+                model.loadDurations(for: model.feedItems.values.flatMap { $0 }.filter { $0.isVideo && model.status($0.id) == .new })
+            }
+        }
         .task {
             if model.featured == nil { await model.loadFeatured() }
             if model.discoveries[topic.id] == nil { await model.discover(topic) }

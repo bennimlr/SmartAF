@@ -84,10 +84,10 @@ public struct LearnItem: Codable, Hashable, Identifiable, Sendable {
 
     // MARK: mapping
 
-    public static func from(_ f: FeedItem, topicId: String?, day: String) -> LearnItem {
+    public static func from(_ f: FeedItem, topicId: String?, day: String, videoSeconds: Int? = nil) -> LearnItem {
         let format: ItemFormat = f.isPodcast ? .podcast : (f.isVideo ? .video : .article)
         let kind = f.isPodcast ? "podcast" : (f.isVideo ? "youtube" : "feed")
-        let minutes = f.duration.map { ReadingTime.minutes(seconds: $0) }
+        let minutes = Durations.minutes(f, videoSeconds: videoSeconds)?.minutes
         return LearnItem(id: f.id, title: f.title, source: f.sourceName, sourceKind: kind, format: format, url: f.link,
                          durationMinutes: minutes, topicId: topicId, addedAt: day, paid: f.isPaid)
     }
@@ -118,4 +118,49 @@ public enum DailyCap {
     /// cap 0 = no limit
     public static func reached(learnedToday: Int, cap: Int) -> Bool { cap > 0 && learnedToday >= cap }
     public static func remaining(learnedToday: Int, cap: Int) -> Int? { cap > 0 ? max(0, cap - learnedToday) : nil }
+}
+
+/// "Ich habe … Zeit"
+public enum TimeBudget: Int, CaseIterable, Codable, Sendable {
+    case any = 0, five = 5, fifteen = 15, thirty = 30, hour = 60
+
+    public var label: String {
+        switch self {
+        case .any: "egal"
+        case .five: "5 min"
+        case .fifteen: "15 min"
+        case .thirty: "30 min"
+        case .hour: "60+ min"
+        }
+    }
+
+    /// Unknown length only fits "egal"; "60+" fits everything with a known length
+    public func fits(_ minutes: Int?) -> Bool {
+        if self == .any { return true }
+        guard let minutes else { return false }
+        return self == .hour || minutes <= rawValue
+    }
+}
+
+/// How long something takes: real length for podcasts and videos (when known), reading time from the full text,
+/// otherwise a rough guess for articles (marked as estimated).
+public enum Durations {
+    /// Sources that publish long reads
+    static let longForm = ["Aeon", "The Guardian – The Long Read", "Quanta", "The Economist – Briefing", "Smithsonian", "The Conversation"]
+    public static let typicalArticle = 5
+    public static let typicalLongRead = 15
+
+    public static func minutes(_ item: FeedItem, videoSeconds: Int? = nil) -> (minutes: Int, estimated: Bool)? {
+        if let d = item.duration { return (ReadingTime.minutes(seconds: d), false) }
+        if item.isVideo { return videoSeconds.map { (ReadingTime.minutes(seconds: $0), false) } }
+        if let w = item.words { return (ReadingTime.minutes(words: w), false) }
+        let long = longForm.contains { item.sourceName.hasPrefix($0) }
+        return (long ? typicalLongRead : typicalArticle, true)
+    }
+
+    /// "lengthSeconds" from a YouTube watch page
+    public static func youtubeSeconds(fromPage html: String) -> Int? {
+        guard let r = html.range(of: "\"lengthSeconds\":\"(\\d+)\"", options: .regularExpression) else { return nil }
+        return Int(html[r].filter(\.isNumber))
+    }
 }

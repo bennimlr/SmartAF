@@ -21,6 +21,8 @@ public struct FeedItem: Codable, Hashable, Identifiable, Sendable {
     public var paid: Bool? = nil
     /// Id of the ContentSource this came from
     public var sourceID: String? = nil
+    /// Word count of the full text, when the feed carries it (for reading time)
+    public var words: Int? = nil
 
     public var isPodcast: Bool { audioURL != nil }
     public var isPaid: Bool { paid ?? false }
@@ -74,8 +76,10 @@ public final class FeedParser: NSObject, XMLParserDelegate {
         case "link": if current?["link"] == nil, !t.isEmpty { current?["link"] = t }
         case "description", "summary", "media:description", "content:encoded":
             if current?["summary"] == nil || name == "media:description" { current?["summary"] = t }
+            if name == "content:encoded" { current?["words"] = String(ReadingTime.words(Self.plainText(t))) }
         case "pubDate", "published", "updated", "dc:date": if current?["date"] == nil { current?["date"] = t }
         case "itunes:duration": current?["duration"] = t
+        case "content": current?["words"] = String(ReadingTime.words(Self.plainText(t)))
         case "item", "entry":
             if let c = current, let title = c["title"], let link = c["link"] {
                 var summary = String(Self.plainText(c["summary"] ?? "").prefix(400))
@@ -89,7 +93,8 @@ public final class FeedParser: NSObject, XMLParserDelegate {
                 items.append(FeedItem(title: Self.plainText(title), link: link, summary: summary,
                                       published: Self.date(c["date"]), imageURL: c["image"] ?? Self.firstImage(c["summary"] ?? ""),
                                       sourceName: sourceName, isVideo: isVideo, chapters: chapters,
-                                      audioURL: c["audio"], duration: Self.seconds(c["duration"])))
+                                      audioURL: c["audio"], duration: Self.seconds(c["duration"]),
+                                      words: c["words"].flatMap { Int($0) }.flatMap { $0 >= 150 ? $0 : nil }))
             } else if let c = current, let title = c["title"], let audio = c["audio"] {
                 // podcast episodes without a web page: the audio file is the link
                 items.append(FeedItem(title: Self.plainText(title), link: audio, summary: DescriptionCleaner.preview(c["summary"] ?? ""),

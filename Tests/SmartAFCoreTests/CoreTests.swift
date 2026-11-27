@@ -466,3 +466,41 @@ final class LearnItemTests: XCTestCase {
         XCTAssertEqual(u.items["z"]?.format, .article)
     }
 }
+
+final class TimeBudgetTests: XCTestCase {
+    func testFits() {
+        XCTAssertTrue(TimeBudget.any.fits(nil))
+        XCTAssertFalse(TimeBudget.five.fits(nil))
+        XCTAssertTrue(TimeBudget.five.fits(5))
+        XCTAssertFalse(TimeBudget.five.fits(6))
+        XCTAssertTrue(TimeBudget.thirty.fits(25))
+        XCTAssertTrue(TimeBudget.hour.fits(140))
+    }
+
+    func testDurations() {
+        var pod = FeedItem(title: "P", link: "p", summary: "", published: nil, imageURL: nil, sourceName: "X", isVideo: false)
+        pod.audioURL = "a.mp3"; pod.duration = 1800
+        XCTAssertEqual(Durations.minutes(pod)?.minutes, 30)
+        XCTAssertEqual(Durations.minutes(pod)?.estimated, false)
+        let video = FeedItem(title: "V", link: "v", summary: "", published: nil, imageURL: nil, sourceName: "Kurzgesagt", isVideo: true)
+        XCTAssertNil(Durations.minutes(video))
+        XCTAssertEqual(Durations.minutes(video, videoSeconds: 610)?.minutes, 10)
+        var full = FeedItem(title: "A", link: "a", summary: "", published: nil, imageURL: nil, sourceName: "Quanta Magazine", isVideo: false)
+        full.words = 2400
+        XCTAssertEqual(Durations.minutes(full)?.minutes, 12)
+        full.words = nil
+        XCTAssertEqual(Durations.minutes(full)?.minutes, Durations.typicalLongRead)
+        XCTAssertEqual(Durations.minutes(full)?.estimated, true)
+        let news = FeedItem(title: "N", link: "n", summary: "", published: nil, imageURL: nil, sourceName: "BBC News", isVideo: false)
+        XCTAssertEqual(Durations.minutes(news)?.minutes, Durations.typicalArticle)
+        XCTAssertEqual(Durations.youtubeSeconds(fromPage: #"…"videoId":"x","lengthSeconds":"754","keywords"…"#), 754)
+    }
+
+    func testFullTextWordCount() {
+        let words = String(repeating: "Wort ", count: 600)
+        let rss = "<rss xmlns:content=\"http://purl.org/rss/1.0/modules/content/\"><channel><item><title>T</title><link>https://t</link><description>Kurz</description><content:encoded><![CDATA[<p>\(words)</p>]]></content:encoded></item></channel></rss>"
+        let item = FeedParser.parse(Data(rss.utf8), sourceName: "Q", isVideo: false).first
+        XCTAssertEqual(item?.words, 600)
+        XCTAssertEqual(item?.summary, "Kurz")
+    }
+}

@@ -26,12 +26,14 @@ struct LocalSettings: Codable, Equatable {
     var onlyWorthwhile = false
     /// New things a day before Heute says "Heute reicht's" (0 = no limit)
     var dailyCap = DailyCap.defaultCap
+    /// "Ich habe … Zeit"
+    var timeBudget = TimeBudget.any
 
     enum OpenInApp: String, Codable, CaseIterable { case paidOnly, always, never }
 
     init() {}
 
-    enum CodingKeys: String, CodingKey { case preferGerman, depth, newPerDay, dayStart, uid, useAI, openInApp, onlyWorthwhile, dailyCap }
+    enum CodingKeys: String, CodingKey { case preferGerman, depth, newPerDay, dayStart, uid, useAI, openInApp, onlyWorthwhile, dailyCap, timeBudget }
 
     /// Lenient, so settings saved by an older version keep their values
     init(from decoder: Decoder) throws {
@@ -46,6 +48,7 @@ struct LocalSettings: Codable, Equatable {
         openInApp = (try? c.decodeIfPresent(OpenInApp.self, forKey: .openInApp)) ?? d.openInApp
         onlyWorthwhile = try c.decodeIfPresent(Bool.self, forKey: .onlyWorthwhile) ?? d.onlyWorthwhile
         dailyCap = try c.decodeIfPresent(Int.self, forKey: .dailyCap) ?? d.dailyCap
+        timeBudget = (try? c.decodeIfPresent(TimeBudget.self, forKey: .timeBudget)) ?? d.timeBudget
     }
 }
 
@@ -69,6 +72,9 @@ final class AppModel {
     /// Curator results per item id (sorting only, never shown as text)
     var labels: [String: ItemLabel] = [:]
     var curating = false
+    /// YouTube video lengths (video link → seconds), fetched lazily from the watch page
+    var videoSeconds: [String: Int] = [:]
+    private var fetchingDurations: Set<String> = []
     let player = PodcastPlayer()
 
     private var client: FirestoreClient?
@@ -88,6 +94,7 @@ final class AppModel {
         vitalCache = (DiskStore.load([String: [String]].self, "vital") ?? [:]).filter { $0.value.count >= 20 }
         channelIDs = Topics.knownChannelIDs.merging(DiskStore.load([String: String].self, "channels") ?? [:]) { _, saved in saved }
         labels = DiskStore.load([String: ItemLabel].self, "curation") ?? [:]
+        videoSeconds = DiskStore.load([String: Int].self, "durations") ?? [:]
         feedItems = DiskStore.load([String: [FeedItem]].self, "feeds") ?? [:]
         if let token = Keychain.load() { makeClient(token: token, uid: settings.uid) }
     }
@@ -221,7 +228,41 @@ final class AppModel {
     func status(_ id: String) -> ItemStatus { progress.status(id) }
 
     func learnItem(_ f: FeedItem) -> LearnItem {
-        progress.items[f.id] ?? LearnItem.from(f, topicId: topicOf(f)?.id, day: today)
+        progress.items[f.id] ?? LearnItem.from(f, topicId: topicOf(f)?.id, day: today, videoSeconds: videoSeconds[f.link])
+    }
+
+    // MARK: time budget
+
+    func minutes(_ f: FeedItem) -> (minutes: Int, estimated: Bool)? { Durations.minutes(f, videoSeconds: videoSeconds[f.link]) }
+
+    func fits(_ f: FeedItem, _ budget: TimeBudget) -> Bool { budget.fits(minutes(f)?.minutes) }
+
+    /// Fetches missing video lengths (a few at a time) so the time filter can include videos
+    func loadDurations(for items: [FeedItem]) {
+        let missing = items.filter { $0.isVideo && $0.duration == nil && videoSeconds[$0.link] == nil && !fetchingDurations.contains($0.link) }.prefix(40)
+        guard !missing.isEmpty else { return }
+        for m in missing { fetchingDurations.insert(m.link) }
+        Task {
+            await withTaskGroup(of: (String, Int?).self) { group in
+                var running = 0
+                for item in missing {
+                    if running >= 4, let (link, sec) = await group.next() { if let sec { videoSeconds[link] = sec }; running -= 1 }
+                    group.addTask { (item.link, await Self.fetchVideoSeconds(item.link)) }
+                    running += 1
+                }
+                for await (link, sec) in group { if let sec { videoSeconds[link] = sec } }
+            }
+            DiskStore.save(videoSeconds, "durations")
+        }
+    }
+
+    nonisolated static func fetchVideoSeconds(_ link: String) async -> Int? {
+        guard let url = URL(string: link) else { return nil }
+        var req = URLRequest(url: url)
+        req.setValue("Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15", forHTTPHeaderField: "User-Agent")
+        req.setValue("CONSENT=YES+1", forHTTPHeaderField: "Cookie")
+        guard let (data, _) = try? await URLSession.shared.data(for: req), let html = String(data: data, encoding: .utf8) else { return nil }
+        return Durations.youtubeSeconds(fromPage: html)
     }
 
     func learnItem(_ a: ArticleSummary, topic: Topic?) -> LearnItem {
@@ -403,7 +444,7 @@ final class AppModel {
 
     /// Items of a topic: from its own sources, plus items from other sources (e.g. BBC front page) that the
     /// curator put on this topic.
-    func items(for topic: Topic, kind: ItemKind, paid: PaidFilter = .all) -> [FeedItem] {
+    func items(for topic: Topic, kind: ItemKind, paid: PaidFilter = .all, budget: TimeBudget = .any) -> [FeedItem] {
         let own = sources(for: topic).filter { kindOf($0) == kind }
         var list = own.flatMap { feedItems[$0.id] ?? [] }
         if settings.useAI && !labels.isEmpty {
@@ -415,7 +456,7 @@ final class AppModel {
                 list += (feedItems[s.id] ?? []).filter { labels[$0.id].map { $0.topic == topic.id && $0.value >= 1 } ?? false }
             }
         }
-        list = list.filter { !YouTube.isShort($0) && !progress.status($0.id).isHidden }
+        list = list.filter { !YouTube.isShort($0) && !progress.status($0.id).isHidden && fits($0, budget) }
         switch paid {
         case .all: break
         case .free: list = list.filter { !$0.isPaid }
@@ -472,14 +513,14 @@ final class AppModel {
     }
 
     /// "Dein Tag": about five unseen items across different topics, avoiding topics already covered today
-    func dailyPicks(count: Int = 5) -> [FeedItem] {
+    func dailyPicks(count: Int = 5, budget: TimeBudget = .any) -> [FeedItem] {
         let sourceTopic = topicOfSource
         let useLabels = aiActive ? labels : [:]
         var candidates: [Curation.Candidate] = []
         var topicOfItem: [String: String] = [:]
         for t in Topics.all {
             for s in sources(for: t) {
-                for item in feedItems[s.id] ?? [] where !YouTube.isShort(item) {
+                for item in feedItems[s.id] ?? [] where !YouTube.isShort(item) && fits(item, budget) {
                     let l = useLabels[item.id]
                     let topic = l?.topic ?? sourceTopic[s.id] ?? t.id
                     topicOfItem[item.id] = topic
