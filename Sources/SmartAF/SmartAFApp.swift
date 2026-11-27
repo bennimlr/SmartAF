@@ -73,6 +73,16 @@ struct ContentView: View {
                 // for screenshots: open -a SmartAF --args -page inbox
                 if let p = UserDefaults.standard.string(forKey: "page").flatMap(Page.init(launchArgument:)) { model.page = p }
                 if UserDefaults.standard.bool(forKey: "contrast") { model.showContrast = true }
+                for key in ["openReader", "openVideo"] {
+                    guard let link = UserDefaults.standard.string(forKey: key) else { continue }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+                        let feed = model.feedItems.values.joined().first { $0.link == link }
+                        let item = feed.map { model.learnItem($0) } ?? LearnItem(id: link, title: link, source: HiddenElements.site(URL(string: link)?.host),
+                                                                                 sourceKind: key == "openVideo" ? "youtube" : "feed",
+                                                                                 format: key == "openVideo" ? .video : .article, url: link, addedAt: model.today)
+                        if key == "openVideo" { model.openVideo(item, feed: feed) } else { model.openReader(item, feed: feed) }
+                    }
+                }
                 if UserDefaults.standard.bool(forKey: "selectFirst") {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
                         let list = model.page == .news ? model.newsItems() : model.inboxItems()

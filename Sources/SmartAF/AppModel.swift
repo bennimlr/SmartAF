@@ -3,7 +3,7 @@ import Observation
 import SmartAFCore
 
 enum Page: Hashable {
-    case today, review, topic(String), allCards, myList, highlights, inbox, news
+    case today, review, topic(String), allCards, myList, highlights, inbox, news, reader, video, glossary
 
     init?(launchArgument s: String) {
         switch s {
@@ -14,6 +14,7 @@ enum Page: Hashable {
         case "list": self = .myList
         case "highlights": self = .highlights
         case "cards": self = .allCards
+        case "glossary": self = .glossary
         default:
             guard s.hasPrefix("topic:") else { return nil }
             self = .topic(String(s.dropFirst(6)))
@@ -117,6 +118,11 @@ final class AppModel {
     var showPalette = false
     /// Kontrast-Modus open in the inspector (⌘⇧K)
     var showContrast = false
+    /// What the reader / video workspace shows
+    var open: OpenTarget?
+    var previousPage: Page = .today
+    /// Seek request for the video workspace (chapters in the left nav)
+    var seekRequest: Double?
     var quickFilters: Set<QuickFilter> = Set((UserDefaults.standard.stringArray(forKey: "quickFilters") ?? []).compactMap(QuickFilter.init(rawValue:)))
 
     private var client: FirestoreClient?
@@ -471,12 +477,31 @@ final class AppModel {
         newsSourceIDs.contains(f.sourceID ?? "") || (aiActive && labels[f.id]?.topic == "news")
     }
 
+    private var queueCache: (key: String, inbox: [FeedItem], news: [FeedItem])?
+
+    /// Lists change only when feeds, labels, states or sources change
+    private var queueKey: String {
+        "\(feedItems.count)-\(feedItems.values.reduce(0) { $0 + $1.count })-\(labels.count)-\(progress.updatedAt)-\(aiActive)-\(Int(Date().timeIntervalSince1970 / 3600))"
+    }
+
+    private func queues() -> (inbox: [FeedItem], news: [FeedItem]) {
+        let key = queueKey
+        if let c = queueCache, c.key == key { return (c.inbox, c.news) }
+        let r = (computeInbox(), computeNews())
+        queueCache = (key, r.0, r.1)
+        return r
+    }
+
+    func newsItems() -> [FeedItem] { queues().news }
+    func inboxItems() -> [FeedItem] { queues().inbox }
+
     /// News: from news sources (or sorted there), not older than 3 days, not triaged yet
-    func newsItems() -> [FeedItem] {
+    private func computeNews() -> [FeedItem] {
         let ids = newsSourceIDs
+        let ai = aiActive
         var seen = Set<String>()
         return feedItems.values.joined()
-            .filter { (ids.contains($0.sourceID ?? "") || (aiActive && labels[$0.id]?.topic == "news")) && seen.insert($0.id).inserted }
+            .filter { (ids.contains($0.sourceID ?? "") || (ai && labels[$0.id]?.topic == "news")) && seen.insert($0.id).inserted }
             .filter { Expiry.daysLeft(published: $0.published) != nil && progress.status($0.id) == .new && !YouTube.isShort($0) }
             .sorted { ($0.published ?? .distantPast) > ($1.published ?? .distantPast) }
     }
@@ -484,14 +509,15 @@ final class AppModel {
     var expiringNewsCount: Int { newsItems().filter { (Expiry.daysLeft(published: $0.published) ?? 9) <= 1 }.count }
 
     /// Inbox: new, not yet triaged items from your other sources (last 3 weeks)
-    func inboxItems() -> [FeedItem] {
+    private func computeInbox() -> [FeedItem] {
         let ids = newsSourceIDs
+        let ai = aiActive
         let enabled = Set(sourceEntries.filter(\.enabled).map(\.id))
         let cutoff = Date().addingTimeInterval(-21 * 86400)
         var seen = Set<String>()
         return feedItems.values.joined()
             .filter { enabled.contains($0.sourceID ?? "") && !ids.contains($0.sourceID ?? "") && seen.insert($0.id).inserted }
-            .filter { !(aiActive && labels[$0.id]?.topic == "news") && progress.status($0.id) == .new && !YouTube.isShort($0) }
+            .filter { !(ai && labels[$0.id]?.topic == "news") && progress.status($0.id) == .new && !YouTube.isShort($0) }
             .filter { ($0.published ?? Date()) > cutoff }
             .sorted { ($0.published ?? .distantPast) > ($1.published ?? .distantPast) }
     }
@@ -527,6 +553,62 @@ final class AppModel {
             progress.items[id] = it
             pushProgressSoon()
         }
+    }
+
+    // MARK: reader / video workspace
+
+    func openReader(_ item: LearnItem, feed: FeedItem? = nil) {
+        if page != .reader && page != .video { previousPage = page }
+        open = OpenTarget(item: item, feed: feed)
+        selected = item
+        if let feed { selectedFeed = feed }
+        started(item)
+        page = .reader
+    }
+
+    func openVideo(_ item: LearnItem, feed: FeedItem? = nil, start: Double? = nil) {
+        if page != .reader && page != .video { previousPage = page }
+        open = OpenTarget(item: item, feed: feed, chapters: feed?.chapters ?? [], start: start)
+        selected = item
+        if let feed { selectedFeed = feed }
+        started(item)
+        page = .video
+    }
+
+    func closeOpen() {
+        page = previousPage
+        open = nil
+    }
+
+    /// "Gegenargument prüfen": show the inspector with the Kontrast-Modus open
+    func openContrast() {
+        UserDefaults.standard.set(false, forKey: "inspectorCollapsed")
+        showContrast = true
+    }
+
+    func addTerm(_ term: String, definition: String, draft: GlossaryDraft) {
+        let t = term.trimmingCharacters(in: .whitespacesAndNewlines)
+        let d = definition.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !t.isEmpty, d.count >= 3 else { return }
+        var entry = Glossary.existing(t, in: progress.glossary)
+            ?? GlossaryTerm(term: t, definition: d, sourceTitle: draft.sourceTitle, sourceURL: draft.sourceURL, context: draft.context, created: today)
+        entry.term = t
+        entry.definition = d
+        if entry.context.isEmpty { entry.context = draft.context }
+        entry.updatedAt = Date().timeIntervalSince1970 * 1000
+        progress.glossary[entry.id] = entry
+        progress.glossary = Glossary.merged(progress.glossary, [:])
+        progress.updatedAt = entry.updatedAt
+        pushProgressSoon()
+    }
+
+    func deleteTerm(_ t: GlossaryTerm) {
+        guard var x = progress.glossary[t.id] else { return }
+        x.deleted = true; x.definition = ""; x.context = ""
+        x.updatedAt = Date().timeIntervalSince1970 * 1000
+        progress.glossary[t.id] = x
+        progress.updatedAt = x.updatedAt
+        pushProgressSoon()
     }
 
     // MARK: inspector context

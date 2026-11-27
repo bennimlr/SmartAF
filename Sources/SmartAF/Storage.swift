@@ -86,6 +86,13 @@ enum TextCache {
     static func save(_ text: String, id: String, kind: String = "text") { try? text.write(to: file(id, kind), atomically: true, encoding: .utf8) }
     static func load(_ id: String, kind: String = "text") -> String? { try? String(contentsOf: file(id, kind), encoding: .utf8) }
 
+    static func saveBlocks(_ blocks: [WebController.Block], id: String) {
+        if let d = try? JSONEncoder().encode(blocks) { try? d.write(to: file(id, "blocks")) }
+    }
+    static func loadBlocks(_ id: String) -> [WebController.Block]? {
+        (try? Data(contentsOf: file(id, "blocks"))).flatMap { try? JSONDecoder().decode([WebController.Block].self, from: $0) }
+    }
+
     static func saveTranscript(_ lines: [TranscriptLine], id: String) {
         if let d = try? JSONEncoder().encode(lines) { try? d.write(to: file(id, "transcript")) }
     }

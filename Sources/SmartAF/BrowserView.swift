@@ -56,6 +56,24 @@ final class WebController: NSObject, WKScriptMessageHandler {
 
     func load(_ url: URL) { webView.load(URLRequest(url: url)) }
 
+    private var hostWindow: NSWindow?
+
+    /// For background loading (reader): WebKit only runs pages properly inside a window, so give it an off-screen one
+    func attachOffscreen() {
+        guard webView.window == nil, hostWindow == nil else { return }
+        let w = NSWindow(contentRect: NSRect(x: -20000, y: -20000, width: 1000, height: 800), styleMask: [.borderless], backing: .buffered, defer: false)
+        w.isReleasedWhenClosed = false
+        w.contentView = webView
+        w.orderBack(nil)
+        hostWindow = w
+    }
+
+    func detachOffscreen() {
+        hostWindow?.orderOut(nil)
+        hostWindow?.contentView = nil
+        hostWindow = nil
+    }
+
     var site: String { HiddenElements.site(currentURL?.host) }
 
     // MARK: hidden elements
@@ -83,16 +101,23 @@ final class WebController: NSObject, WKScriptMessageHandler {
 
     // MARK: reader
 
-    struct Article: Equatable { var title: String; var html: String; var text: String; var byline: String? }
+    /// A paragraph-level block of the article: h1…h4, p, li, quote, pre, caption
+    struct Block: Equatable, Codable { var kind: String; var text: String }
+
+    struct Article: Equatable { var title: String; var html: String; var text: String; var byline: String?; var blocks: [Block] = [] }
 
     /// Runs Readability on the page that is already open (your own login, nothing fetched again)
     func readArticle() async -> Article? {
-        let js = "(function(){\(ReadabilityJS.source)\n;try{var a=new Readability(document.cloneNode(true)).parse();" +
-            "return a?JSON.stringify({title:a.title||'',html:a.content||'',text:a.textContent||'',byline:a.byline||''}):null}catch(e){return null}})()"
-        guard let result = try? await webView.evaluateJavaScript(js) as? String,
-              let obj = try? JSONSerialization.jsonObject(with: Data(result.utf8)) as? [String: String],
-              let html = obj["html"], let text = obj["text"], text.count > 200 else { return nil }
-        return Article(title: obj["title"] ?? "", html: html, text: text, byline: obj["byline"].flatMap { $0.isEmpty ? nil : $0 })
+        guard let result = try? await webView.evaluateJavaScript(Scripts.readability) as? String,
+              let data = result.data(using: .utf8),
+              let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let html = obj["html"] as? String, let text = obj["text"] as? String, text.count > 200 else { return nil }
+        let blocks = (obj["blocks"] as? [[String: String]] ?? []).compactMap { b -> Block? in
+            guard let k = b["k"], let x = b["x"], !x.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
+            return Block(kind: k, text: Highlights.normalized(x))
+        }
+        let byline = (obj["byline"] as? String).flatMap { $0.isEmpty ? nil : $0 }
+        return Article(title: obj["title"] as? String ?? "", html: html, text: text, byline: byline, blocks: blocks)
     }
 
     // MARK: messages from the page

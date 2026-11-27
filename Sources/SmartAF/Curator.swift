@@ -8,7 +8,16 @@ import FoundationModels
 /// topic, learning value and a grouping key per item. It never writes anything that the app shows –
 /// the UI only uses its answers to order, filter and group original titles and teasers.
 enum Curator {
-    static var isAvailable: Bool {
+    /// Checked once per minute at most (the system call is not free and lists ask often)
+    @MainActor static var isAvailable: Bool {
+        if let c = cached, Date().timeIntervalSince(c.at) < 60 { return c.value }
+        let v = checkAvailability()
+        cached = (v, Date())
+        return v
+    }
+    @MainActor private static var cached: (value: Bool, at: Date)?
+
+    private static func checkAvailability() -> Bool {
         #if canImport(FoundationModels)
         if #available(macOS 26, *) { return SystemLanguageModel.default.availability == .available }
         #endif
@@ -19,7 +28,7 @@ enum Curator {
     /// source's topic, so they are not processed again.
     static func label(_ items: [FeedItem], fallbackTopic: @escaping (FeedItem) -> String) async -> [String: ItemLabel] {
         #if canImport(FoundationModels)
-        if #available(macOS 26, *), isAvailable {
+        if #available(macOS 26, *), checkAvailability() {
             return await ModelCurator.label(items, fallbackTopic: fallbackTopic)
         }
         #endif
@@ -30,7 +39,7 @@ enum Curator {
     /// and a question title. Shown as suggestions that you accept or edit one by one.
     static func suggestCard(quote: String, note: String) async -> (gaps: [String], question: String?) {
         #if canImport(FoundationModels)
-        if #available(macOS 26, *), isAvailable {
+        if #available(macOS 26, *), checkAvailability() {
             return await ModelCurator.suggestCard(quote: quote, note: note)
         }
         #endif

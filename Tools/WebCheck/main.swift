@@ -28,7 +28,13 @@ func wait(_ s: Double) async { try? await Task.sleep(for: .seconds(s)) }
 
 Task { @MainActor in
     let mode = CommandLine.arguments[1]
-    if mode == "mark" {
+    if mode == "blocks" {
+        let w = makeWeb()
+        w.load(URLRequest(url: URL(string: CommandLine.arguments[2])!))
+        await wait(8)
+        let r = try? await w.evaluateJavaScript(Scripts.readability) as? String
+        print("BLOCKS:", r.map { String($0.count) + " " + String($0.suffix(300)) } ?? "nil")
+    } else if mode == "mark" {
         let w = makeWeb()
         w.loadHTMLString("<html><body><p>The printing press changed Europe. It spread ideas fast.</p><p>Second paragraph here.</p><script>\(Scripts.readerSelection)</script></body></html>", baseURL: nil)
         await wait(2)

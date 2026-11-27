@@ -156,17 +156,19 @@ struct Jump {
                 return
             }
         case .video:
-            openWindow(id: "video", value: VideoTarget(link: item.url, title: item.title, chapters: [], start: item.progress > 5 ? item.progress : nil))
+            model.openVideo(item, feed: model.feedItems.values.joined().first { $0.id == item.id })
             return
         default: break
         }
-        LinkOpener(model: model, openWindow: openWindow, openURL: openURL).open(item.url, title: item.title, paid: item.paid, doneID: item.id)
+        model.openReader(item, feed: model.feedItems.values.joined().first { $0.id == item.id })
     }
 
     func highlight(_ h: Highlight) {
         switch h.format {
         case .video:
-            openWindow(id: "video", value: VideoTarget(link: h.url, title: h.itemTitle, chapters: [], start: h.timestamp))
+            let it = model.progress.items[h.itemId] ?? LearnItem(id: h.itemId, title: h.itemTitle, source: h.source, sourceKind: "youtube",
+                                                                  format: .video, url: h.url, addedAt: h.created)
+            model.openVideo(it, feed: model.feedItems.values.joined().first { $0.id == h.itemId }, start: h.timestamp)
         case .podcast:
             if let ep = model.feedItems.values.joined().first(where: { $0.id == h.itemId }), ep.isPodcast {
                 model.player.play(ep)

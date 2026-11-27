@@ -2,6 +2,27 @@ import Foundation
 
 /// The scripts injected into pages
 enum Scripts {
+    /// Readability on the open page; also returns the article as paragraph blocks for the native reader
+    static let readability = "(function(){" + ReadabilityJS.source + """
+
+    ;try{
+      var a = new Readability(document.cloneNode(true)).parse();
+      if (!a) return null;
+      var d = document.createElement('div'); d.innerHTML = a.content || '';
+      var sel = 'h1,h2,h3,h4,p,li,blockquote,pre,figcaption';
+      var blocks = [];
+      d.querySelectorAll(sel).forEach(function(el){
+        if (el.querySelector(sel)) return;               // only the innermost blocks
+        var k = el.tagName.toLowerCase();
+        if (el.closest('blockquote')) k = 'blockquote';
+        var x = (el.textContent || '').replace(/\\s+/g, ' ').trim();
+        if (x) blocks.push({k: k, x: x});
+      });
+      return JSON.stringify({title: a.title || '', html: a.content || '', text: a.textContent || '', byline: a.byline || '', blocks: blocks});
+    } catch(e) { return null; }
+    })()
+    """
+
     static func jsonArray(_ list: [String]) -> String {
         (try? String(data: JSONSerialization.data(withJSONObject: list), encoding: .utf8)) ?? "[]"
     }
@@ -111,7 +132,7 @@ enum Scripts {
       if(of){ window.fetch=function(i,o){ var u=(typeof i==='string')?i:(i&&i.url); return of.apply(this,arguments).then(function(r){ try{ if(u&&String(u).indexOf('timedtext')>=0) r.clone().text().then(function(t){check(u,t);}); }catch(e){} return r; }); }; }
       var oo=XMLHttpRequest.prototype.open; XMLHttpRequest.prototype.open=function(m,u){ this.__smartafURL=u; return oo.apply(this,arguments); };
       var os=XMLHttpRequest.prototype.send; XMLHttpRequest.prototype.send=function(){ var x=this; x.addEventListener('load',function(){ try{ if(x.responseType===''||x.responseType==='text') check(x.__smartafURL,x.responseText); }catch(e){} }); return os.apply(this,arguments); };
-      setInterval(function(){ var v=document.querySelector('video'); if(v) send({type:'time',t:v.currentTime,paused:v.paused}); },1000);
+      setInterval(function(){ var v=document.querySelector('video'); if(v) send({type:'time',t:v.currentTime,paused:v.paused,d:v.duration||0}); },1000);
       window.addEventListener('message',function(e){ var d=e.data; if(d && d.smartafSeek!==undefined){ var v=document.querySelector('video'); if(v){ v.currentTime=d.smartafSeek; v.play(); } } });
     })();
     """

@@ -148,11 +148,8 @@ struct QueueRow: View {
         let learn = model.learnItem(item)
         model.started(learn)
         if item.isPodcast { model.player.play(item); return }
-        if item.isVideo && model.shouldOpenInApp(paid: false) {
-            openWindow(id: "video", value: VideoTarget(link: item.link, title: item.title, chapters: item.chapters ?? []))
-            return
-        }
-        LinkOpener(model: model, openWindow: openWindow, openURL: openURL).open(item.link, title: item.title, paid: item.isPaid, doneID: item.id)
+        if item.isVideo { model.openVideo(learn, feed: item); return }
+        model.openReader(learn, feed: item)
     }
 
     /// One sentence of the original teaser

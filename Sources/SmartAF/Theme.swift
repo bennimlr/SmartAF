@@ -3,6 +3,29 @@ import AppKit
 
 /// Design tokens from docs/ui-spec.md (editorial minimalism). Light/dark follow the system appearance.
 enum Theme {
+    static func dynamicNS(_ light: UInt32, _ dark: UInt32, alpha: CGFloat = 1, darkAlpha: CGFloat? = nil) -> NSColor {
+        NSColor(name: nil) { appearance in
+            let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            return NSColor(hex: isDark ? dark : light, alpha: isDark ? (darkAlpha ?? alpha) : alpha)
+        }
+    }
+
+    /// AppKit versions for the native reader text view
+    enum NS {
+        static let bg = Theme.dynamicNS(0xFAF9F6, 0x121212)
+        static let fg = Theme.dynamicNS(0x1D1C1A, 0xE8E5DF)
+        static let mute = Theme.dynamicNS(0x76716A, 0x8D8981)
+        static let accent = Theme.dynamicNS(0x2E56C9, 0x7E9CFF)
+        static let amberSoft = Theme.dynamicNS(0xE8AA28, 0xF0B43C, alpha: 0.28, darkAlpha: 0.26)
+        static let selection = Theme.dynamicNS(0x2E56C9, 0x7E9CFF, alpha: 0.18, darkAlpha: 0.28)
+
+        static func serif(_ size: CGFloat, weight: NSFont.Weight = .regular, italic: Bool = false) -> NSFont {
+            var d = NSFont.systemFont(ofSize: size, weight: weight).fontDescriptor.withDesign(.serif) ?? NSFont.systemFont(ofSize: size).fontDescriptor
+            if italic { d = d.withSymbolicTraits(.italic) }
+            return NSFont(descriptor: d, size: size) ?? .systemFont(ofSize: size)
+        }
+    }
+
     static func dynamic(_ light: UInt32, _ dark: UInt32, alpha: CGFloat = 1, darkAlpha: CGFloat? = nil) -> Color {
         Color(nsColor: NSColor(name: nil) { appearance in
             let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua

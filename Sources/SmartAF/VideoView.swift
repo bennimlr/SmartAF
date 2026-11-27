@@ -19,6 +19,7 @@ final class VideoController: NSObject, WKScriptMessageHandler {
     let webView: WKWebView
     var transcript: [TranscriptLine] = []
     var time: Double = 0
+    var duration: Double = 0
     var paused = true
     var onCaptions: (([TranscriptLine]) -> Void)?
 
@@ -53,12 +54,14 @@ final class VideoController: NSObject, WKScriptMessageHandler {
         guard let body = message.body as? [String: Any], let type = body["type"] as? String else { return }
         let t = (body["t"] as? NSNumber)?.doubleValue
         let paused = body["paused"] as? Bool
+        let d = (body["d"] as? NSNumber)?.doubleValue
         let captions = body["body"] as? String
         MainActor.assumeIsolated {
             switch type {
             case "time":
                 if let t { self.time = t }
                 if let paused { self.paused = paused }
+                if let d, d.isFinite, d > 0 { self.duration = d }
             case "captions":
                 guard self.transcript.isEmpty, let captions else { return }
                 let lines = Transcript.parse(Data(captions.utf8))

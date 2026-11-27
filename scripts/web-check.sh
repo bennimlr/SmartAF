@@ -6,4 +6,4 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 OUT="${TMPDIR:-/tmp}/smartaf-webcheck"
 swiftc -O -o "$OUT" Tools/WebCheck/main.swift Sources/SmartAF/WebScripts.swift Sources/SmartAF/ReadabilityJS.swift -framework WebKit
-"$OUT" "$@" 2>&1 | grep -E "^(MARKED|READER|HIDDEN|PICKED|SELECTOR|TIME|after seek|CAPTIONS)" | cut -c1-200
+"$OUT" "$@" 2>&1 | grep -E "^(BLOCKS|MARKED|READER|HIDDEN|PICKED|SELECTOR|TIME|after seek|CAPTIONS)" | cut -c1-200

@@ -114,6 +114,9 @@ struct CenterColumn: View {
             case .allCards: AllCardsView()
             case .myList: MyListView()
             case .highlights: HighlightsPage()
+            case .glossary: GlossaryPage()
+            case .reader: if let o = model.open { ReaderPage(target: o).id(o.item.id) }
+            case .video: if let o = model.open { VideoPage(target: o).id(o.item.id) }
             }
         }
         .padding(.top, 28)   // room for the window buttons (hidden title bar)
@@ -170,6 +173,22 @@ struct LeftNav: View {
                     NavRow(icon: "tray", title: "Inbox", page: .inbox, count: model.inboxItems().count)
                     NavRow(icon: "newspaper", title: "News", page: .news,
                            badge: model.expiringNewsCount > 0 ? "\(model.expiringNewsCount) laufen ab" : nil)
+                    NavRow(icon: "character.book.closed", title: "Glossar", page: .glossary, count: Glossary.visible(model.progress.glossary).count)
+
+                    if model.page == .video, let o = model.open, !o.chapters.isEmpty {
+                        NavGroup("Kapitel")
+                        ForEach(o.chapters, id: \.self) { ch in
+                            Button { model.seekRequest = Double(ch.seconds) } label: {
+                                HStack(spacing: 8) {
+                                    Text(Transcript.clock(Double(ch.seconds))).font(Theme.mono(10.5)).foregroundStyle(Theme.faint).frame(width: 40, alignment: .trailing)
+                                    Text(ch.title).font(Theme.sans(12)).lineLimit(2)
+                                    Spacer(minLength: 0)
+                                }
+                                .padding(.horizontal, 14).padding(.vertical, 3).contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
 
                     NavGroup("Themen")
                     ForEach(Topics.all) { t in

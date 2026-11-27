@@ -245,8 +245,7 @@ struct ArticleCard: View {
             }
             HStack {
                 Button {
-                    model.started(model.learnItem(article, topic: topic))
-                    LinkOpener(model: model, openWindow: openWindow, openURL: openURL).open(article.url, title: article.displayTitle, paid: false, doneID: id)
+                    model.openReader(model.learnItem(article, topic: topic))
                 } label: { Label("Ganzen Artikel lesen", systemImage: "safari") }
                 ItemActions(item: model.learnItem(article, topic: topic))
                 if model.isConnected {
