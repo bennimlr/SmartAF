@@ -718,3 +718,53 @@ final class HighlightTests: XCTestCase {
         XCTAssertNotNil(p["5"])
     }
 }
+
+final class CardDraftTests: XCTestCase {
+    let h = Highlight(id: "h1", itemId: "https://bbc.example/a", itemTitle: "Printing \"press\"", source: "BBC News",
+                      url: "https://bbc.example/a", format: .article, quote: "Der Buchdruck veränderte Europa, schnell und billig.",
+                      note: "Wissen wurde billig → Reformation möglich", topicId: "history", created: "2026-11-27")
+
+    func testClozeGapsKeepPunctuationOutside() {
+        // words: 0 Der 1 Buchdruck 2 veränderte 3 Europa, 4 schnell 5 und 6 billig.
+        let t = CardDraft.clozeText(h.quote, gaps: [1, 3, 6])
+        XCTAssertEqual(t, "Der {{Buchdruck}} veränderte {{Europa}}, schnell und {{billig}}.")
+        XCTAssertEqual(Cloze.parse(t).answers, ["Buchdruck", "Europa", "billig"])
+    }
+
+    func testSuggestedGapsMustBeWordsOfTheQuote() {
+        XCTAssertEqual(CardDraft.gapIndexes(for: ["buchdruck", "Europa", "Gutenberg"], in: h.quote), [1, 3])
+        XCTAssertEqual(CardDraft.gapIndexes(for: ["schnell und billig"], in: h.quote), [4, 5, 6])
+        XCTAssertTrue(CardDraft.gapIndexes(for: ["", "veränderte die Welt"], in: h.quote).isEmpty)
+    }
+
+    func testCardFromHighlight() {
+        let fact = CardDraft.card(from: h, type: .fact, title: "Was bewirkte der Buchdruck?", gaps: [], today: "2026-11-27", id: "abc")
+        XCTAssertEqual(fact.id, "abc")
+        XCTAssertEqual(fact.category, "history")
+        XCTAssertEqual(fact.created, "2026-11-27")
+        XCTAssertTrue(fact.text.hasPrefix("Wissen wurde billig"))
+        XCTAssertTrue(fact.text.contains("„Der Buchdruck veränderte Europa, schnell und billig.“ — BBC News"))
+        XCTAssertTrue(fact.url.hasPrefix("https://bbc.example/a#:~:text="))
+        XCTAssertNil(fact.review)
+        let cloze = CardDraft.card(from: h, type: .cloze, title: "", gaps: [1], today: "d")
+        XCTAssertEqual(cloze.type, .cloze)
+        XCTAssertEqual(cloze.autoTitle, true)
+        XCTAssertEqual(Cloze.parse(cloze.text).answers, ["Buchdruck"])
+        XCTAssertEqual(CardDraft.category(forTopic: "body"), "health")
+        XCTAssertEqual(CardDraft.category(forTopic: "news"), "other")
+        XCTAssertEqual(CardDraft.category(forTopic: nil), "other")
+    }
+
+    func testMarkdownExport() {
+        var v = h; v.id = "h2"; v.format = .video; v.url = "https://www.youtube.com/watch?v=x"; v.timestamp = 125; v.quote = ""; v.note = "Gute Erklärung"
+        let md = MarkdownExport.document([h, v], exported: "2026-11-28")
+        XCTAssertTrue(md.hasPrefix("---\ntitle: \"Printing \\\"press\\\"\"\n"))
+        XCTAssertTrue(md.contains("tags: [smartaf, history]"))
+        XCTAssertTrue(md.contains("> Der Buchdruck veränderte Europa, schnell und billig."))
+        XCTAssertTrue(md.contains("[Zur Stelle](https://bbc.example/a#:~:text="))
+        XCTAssertTrue(md.contains("[Zur Stelle](https://www.youtube.com/watch?v=x&t=125s) · 2:05"))
+        XCTAssertTrue(md.contains("Wissen wurde billig → Reformation möglich"))
+        XCTAssertEqual(MarkdownExport.fileName("A/B: \"Rom\" #1?"), "A B Rom 1.md")
+        XCTAssertEqual(MarkdownExport.fileName("   "), "Highlights.md")
+    }
+}

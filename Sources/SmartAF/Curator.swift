@@ -25,9 +25,29 @@ enum Curator {
         #endif
         return [:]
     }
+
+    /// Optional suggestions for a card from a highlight: gap words (only kept if they are words of the quote)
+    /// and a question title. Shown as suggestions that you accept or edit one by one.
+    static func suggestCard(quote: String, note: String) async -> (gaps: [String], question: String?) {
+        #if canImport(FoundationModels)
+        if #available(macOS 26, *), isAvailable {
+            return await ModelCurator.suggestCard(quote: quote, note: note)
+        }
+        #endif
+        return ([], nil)
+    }
 }
 
 #if canImport(FoundationModels)
+@available(macOS 26, *)
+@Generable
+struct CardSuggestion {
+    @Guide(description: "1 to 3 key words or short phrases copied exactly from the quote, good to blank out for a cloze card")
+    var gapWords: [String]
+    @Guide(description: "A short question in the language of the quote whose answer is in the quote")
+    var question: String
+}
+
 @available(macOS 26, *)
 @Generable
 struct CuratedItem {
@@ -82,6 +102,17 @@ enum ModelCurator {
     Topic ids:
     \(topicHelp)
     """
+
+    static func suggestCard(quote: String, note: String) async -> (gaps: [String], question: String?) {
+        do {
+            let session = LanguageModelSession(instructions: "You help turn a quote into a flashcard. Only use words that appear in the quote.")
+            let r = try await session.respond(to: "Quote: \(quote.prefix(800))\nLearner's note: \(note.prefix(300))", generating: CardSuggestion.self)
+            let q = r.content.question.trimmingCharacters(in: .whitespacesAndNewlines)
+            return (r.content.gapWords, q.isEmpty ? nil : q)
+        } catch {
+            return ([], nil)
+        }
+    }
 
     static func label(_ items: [FeedItem], fallbackTopic: @escaping (FeedItem) -> String) async -> [String: ItemLabel] {
         guard !items.isEmpty else { return [:] }

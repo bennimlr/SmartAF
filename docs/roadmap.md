@@ -74,11 +74,14 @@ Ground rules for every phase:
 
 ## Phase E – into the review system
 
-- [ ] "Als Karte": creates a Schicht Habits card (`users/{uid}/cards/{id}`, type fact / cloze, own note + quote,
+- [x] "Als Karte": creates a Schicht Habits card (`users/{uid}/cards/{id}`, type fact / cloze, own note + quote,
       source link with text fragment or timestamp, category from the topic)
-- [ ] Optional on-device suggestions (cloze gaps inside the verbatim quote, a question title) that must be accepted
+- [x] Optional on-device suggestions (cloze gaps inside the verbatim quote, a question title) that must be accepted
       or edited one by one – nothing automatic
-- [ ] Markdown export of highlights (one .md per item, Obsidian-friendly) via save panel
+- [x] Markdown export of highlights (one .md per item, Obsidian-friendly) via save panel
+- Notes: cards are written to `users/{uid}/cards/{id}` (queued in `pendingcards.json` while offline); category from
+  the topic (history, geography, politics, science, health, tech, art, philosophy, everyday, else other). Suggested gap
+  words are only kept if they are words of the quote; nothing is saved without "Karte anlegen".
 
 ## Phase F – resurfacing
 

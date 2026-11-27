@@ -58,6 +58,8 @@ struct HighlightsPage: View {
     @Environment(\.openURL) private var openURL
     @State private var search = ""
     @State private var editing: Highlight?
+    @State private var carding: Highlight?
+    @State private var exportNote: String?
 
     var body: some View {
         let all = Highlights.visible(model.progress.highlights, search: search)
@@ -65,7 +67,17 @@ struct HighlightsPage: View {
         let order = all.reduce(into: [String]()) { if !$0.contains($1.itemId) { $0.append($1.itemId) } }
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                Text("Highlights").font(.largeTitle.bold())
+                HStack {
+                    Text("Highlights").font(.largeTitle.bold())
+                    Spacer()
+                    if let exportNote { Text(exportNote).font(.caption).foregroundStyle(.secondary) }
+                    Button("Alle als Markdown …", systemImage: "square.and.arrow.down") {
+                        if let n = HighlightExport.exportAll(Highlights.visible(model.progress.highlights), today: model.today) {
+                            exportNote = "\(n) Datei\(n == 1 ? "" : "en") gespeichert"
+                        }
+                    }
+                    .disabled(all.isEmpty)
+                }
                 if all.isEmpty {
                     Text(search.isEmpty
                          ? "Noch keine Highlights. Markiere im Lesemodus Text, im Transkript eine Zeile oder im Player eine Stelle – immer mit eigener Notiz."
@@ -81,6 +93,8 @@ struct HighlightsPage: View {
                                 Text(first.itemTitle).font(.headline).lineLimit(2)
                                 Spacer()
                                 Text(first.source).font(.caption).foregroundStyle(.secondary)
+                                Button { HighlightExport.exportItem(list, today: model.today) } label: { Image(systemName: "square.and.arrow.down") }
+                                    .buttonStyle(.borderless).help("Als Markdown speichern")
                             }
                             ForEach(list.sorted { ($0.timestamp ?? 0) < ($1.timestamp ?? 0) }) { h in row(h) }
                         }
@@ -96,6 +110,7 @@ struct HighlightsPage: View {
         .searchable(text: $search, prompt: "Highlights durchsuchen")
         .navigationTitle("Highlights")
         .sheet(item: $editing) { NoteEditor(highlight: $0) }
+        .sheet(item: $carding) { CardFromHighlight(highlight: $0) }
     }
 
     @ViewBuilder func row(_ h: Highlight) -> some View {
@@ -111,6 +126,8 @@ struct HighlightsPage: View {
                 Text(h.created).font(.caption).foregroundStyle(.tertiary)
                 Spacer()
                 Button("Zur Stelle", systemImage: "arrow.uturn.backward") { jump(h) }
+                Button("Als Karte", systemImage: "rectangle.stack.badge.plus") { carding = h }
+                    .help("Schicht-Habits-Karte aus deiner Notiz und dem Zitat")
                 Button("Notiz bearbeiten", systemImage: "pencil") { editing = h }
                 Button(role: .destructive) { model.deleteHighlight(h) } label: { Image(systemName: "trash") }.help("Löschen")
             }

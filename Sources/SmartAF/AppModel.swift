@@ -82,6 +82,8 @@ final class AppModel {
     var settings = LocalSettings()
     var syncState: SyncState = .offline
     var pending: [PendingGrade] = []
+    /// New cards (from highlights) waiting for Firestore while offline
+    var pendingCards: [Card] = []
     var featured: FeaturedDay?
     var feedItems: [String: [FeedItem]] = [:]          // source id → items
     var discoveries: [String: ArticleSummary] = [:]    // topic id → current article
@@ -109,6 +111,7 @@ final class AppModel {
         cards = DiskStore.load([Card].self, "cards") ?? []
         progress = DiskStore.load(LearnProgress.self, "progress") ?? LearnProgress()
         pending = DiskStore.load([PendingGrade].self, "pending") ?? []
+        pendingCards = DiskStore.load([Card].self, "pendingcards") ?? []
         vitalCache = (DiskStore.load([String: [String]].self, "vital") ?? [:]).filter { $0.value.count >= 20 }
         channelIDs = Topics.knownChannelIDs.merging(DiskStore.load([String: String].self, "channels") ?? [:]) { _, saved in saved }
         labels = DiskStore.load([String: ItemLabel].self, "curation") ?? [:]
@@ -172,7 +175,14 @@ final class AppModel {
     }
 
     private func flushPending() async throws {
-        guard let client, !pending.isEmpty else { return }
+        guard let client else { return }
+        while let card = pendingCards.first {
+            guard let fields = FirestoreValue.plain(card) as? [String: Any] else { pendingCards.removeFirst(); continue }
+            try await client.commit([.set(path: "cards/\(card.id)", fields: fields)])
+            pendingCards.removeFirst()
+            DiskStore.save(pendingCards, "pendingcards")
+        }
+        guard !pending.isEmpty else { return }
         while let first = pending.first {
             try await client.commit(first.writes)
             pending.removeFirst()
@@ -360,6 +370,17 @@ final class AppModel {
         }
         pushProgressSoon()
         return nil
+    }
+
+    /// Creates a Schicht Habits card right away (queued while offline)
+    func createCard(_ card: Card) {
+        cards.append(card)
+        DiskStore.save(cards, "cards")
+        pendingCards.append(card)
+        DiskStore.save(pendingCards, "pendingcards")
+        Task {
+            do { try await flushPending() } catch { syncState = .error("Offline – die Karte wird später übertragen.") }
+        }
     }
 
     func updateHighlightNote(_ h: Highlight, _ note: String) {
