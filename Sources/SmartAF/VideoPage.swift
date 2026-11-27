@@ -84,7 +84,7 @@ struct VideoPage: View {
                                     dim: !query.isEmpty && !hitIDs.contains(line.id), hit: hitIDs.contains(line.id))
                                     .id(line.id)
                             }
-                            EndOfItem(item: item).padding(.top, 20)
+                            EndOfItem(item: item, paragraphs: target.feed.map { [$0.summary] } ?? [], chapters: target.chapters).padding(.top, 20)
                         }
                         .padding(.horizontal, 32).padding(.bottom, 24)
                         .frame(maxWidth: 760 + 64, alignment: .leading).frame(maxWidth: .infinity)

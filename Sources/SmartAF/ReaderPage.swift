@@ -200,7 +200,7 @@ struct ReaderPage: View {
                         handle(action, text)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    EndOfItem(item: item)
+                    EndOfItem(item: item, paragraphs: blocks.filter { $0.kind == "p" }.map(\.text))
                         .padding(.top, 24)
                 }
             }
@@ -306,14 +306,119 @@ struct ScrollFraction: PreferenceKey {
     static func reduce(value: inout [CGFloat], nextValue: () -> [CGFloat]) { let n = nextValue(); if !n.isEmpty { value = n } }
 }
 
-/// End of an article / video. UI-4 turns this into the Feynman card.
+/// End of an article / video: the Feynman gatekeeper (your summary in ≤ 3 sentences, checked against key points
+/// taken from the source) and 1–5 stars for the source. Replaces the plain "Gelernt".
 struct EndOfItem: View {
     @Environment(AppModel.self) private var model
     let item: LearnItem
+    var paragraphs: [String] = []
+    var chapters: [Chapter] = []
+    @State private var summary = ""
+    @State private var result: Feynman.Result?
+    @FocusState private var focused: Bool
+
+    var points: [KeyPoint] {
+        Feynman.keyPoints(paragraphs: paragraphs, highlights: model.highlights(for: item.id).map(\.quote).filter { !$0.isEmpty }, chapters: chapters)
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
+        let count = Feynman.sentences(summary).count
+        let done = model.status(item.id) == .done
+        VStack(alignment: .leading, spacing: 12) {
             Rectangle().fill(Theme.line).frame(height: 1)
+            HStack(alignment: .firstTextBaseline) {
+                Text("Kernaussage in höchstens 3 Sätzen, ohne Fachbegriffe").font(Theme.sans(13, weight: .semibold))
+                Spacer()
+                Text("\(count) / \(Feynman.maxSentences) Sätze").font(Theme.mono(11))
+                    .foregroundStyle(count > Feynman.maxSentences ? Theme.amber : Theme.mute)
+            }
+            TextEditor(text: $summary)
+                .font(Theme.serif(15))
+                .scrollContentBackground(.hidden)
+                .frame(minHeight: 84)
+                .padding(8)
+                .background(Theme.raise, in: RoundedRectangle(cornerRadius: 8))
+                .hairline(8)
+                .focused($focused)
+            HStack {
+                Button { check() } label: { HStack(spacing: 6) { Text("Prüfen"); KeyChip(text: "⌘↵") } }
+                    .keyboardShortcut(.return, modifiers: .command)
+                    .disabled(count == 0 || count > Feynman.maxSentences)
+                Spacer()
+                if !done {
+                    Button("Ohne Zusammenfassung abschließen") { model.setStatus(item, .done) }
+                        .buttonStyle(.plain).font(Theme.sans(11.5)).foregroundStyle(Theme.faint)
+                }
+            }
+
+            if let r = result {
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(r.covered) { p in
+                        row("✓", p.text, p.origin, color: Theme.good, bg: Theme.goodSoft)
+                    }
+                    ForEach(r.missed) { p in
+                        row("!", "Ausgelassen: \(p.text)", p.origin, color: Theme.amber, bg: Theme.amberSoft.opacity(0.5))
+                    }
+                    if points.isEmpty {
+                        Text("Für diesen Inhalt gibt es noch keine Kernpunkte aus der Quelle (keine Einleitung, Kapitel oder Highlights).")
+                            .font(Theme.sans(12)).foregroundStyle(Theme.mute)
+                    }
+                }
+                .transition(.opacity)
+            }
+
+            if done || result != nil {
+                StarRating(item: item)
+            }
             HStack { ItemActions(item: item) }.controlSize(.small)
+        }
+        .animation(Motion.fade, value: result)
+    }
+
+    func row(_ mark: String, _ text: String, _ origin: String, color: Color, bg: Color) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text(mark).font(Theme.sans(12, weight: .bold)).foregroundStyle(color).frame(width: 14)
+            Text(text).font(Theme.serif(13.5)).fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 4)
+            Text(origin).font(Theme.sans(10.5)).foregroundStyle(Theme.mute)
+        }
+        .padding(.horizontal, 10).padding(.vertical, 6)
+        .background(bg, in: RoundedRectangle(cornerRadius: 6))
+    }
+
+    func check() {
+        let s = summary.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !s.isEmpty, Feynman.sentences(s).count <= Feynman.maxSentences else { return }
+        result = model.feynmanCheck(summary: s, points: points)
+        TextCache.save(s, id: item.id, kind: "feynman")
+        if model.status(item.id) != .done { model.setStatus(item, .done) }
+    }
+}
+
+/// "Wie viel hat dir die Quelle gebracht?" – 1–5 stars, feeds the signal score of the source
+struct StarRating: View {
+    @Environment(AppModel.self) private var model
+    let item: LearnItem
+    @State private var hover = 0
+
+    var body: some View {
+        let mine = model.progress.ratings[item.id]?.stars ?? 0
+        let avg = Ratings.average(model.progress.ratings, source: item.source)
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Wie viel hat dir die Quelle gebracht?").font(Theme.sans(12.5, weight: .semibold))
+            HStack(spacing: 2) {
+                ForEach(1...5, id: \.self) { n in
+                    Image(systemName: n <= (hover > 0 ? hover : mine) ? "star.fill" : "star")
+                        .foregroundStyle(n <= (hover > 0 ? hover : mine) ? Theme.amber : Theme.faint)
+                        .font(.system(size: 16))
+                        .onHover { hover = $0 ? n : 0 }
+                        .onTapGesture { withAnimation(Motion.fade) { model.rate(item, stars: n) } }
+                }
+                if let avg {
+                    Text("\(item.source) · bisher Ø \(Signal.label(avg.average)) aus \(avg.count) Bewertung\(avg.count == 1 ? "" : "en")")
+                        .font(Theme.sans(11.5)).foregroundStyle(Theme.mute).padding(.leading, 8)
+                }
+            }
         }
     }
 }

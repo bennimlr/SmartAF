@@ -880,3 +880,37 @@ final class InspectorLogicTests: XCTestCase {
         XCTAssertEqual(r.map(\.0), ["a", "c"])
     }
 }
+
+final class FeynmanTests: XCTestCase {
+    func testKeyPointsComeFromTheSource() {
+        let paras = ["The printing press spread across Europe within fifty years and made books cheap. Later more.",
+                     "Short.",
+                     "Literacy rose sharply in cities where presses were set up early, historians found. More text."]
+        let pts = Feynman.keyPoints(paragraphs: paras, highlights: ["cheap books changed religion"], chapters: [Chapter(seconds: 194, title: "Luther and the pamphlets")])
+        XCTAssertEqual(pts.map(\.origin), ["Absatz 1", "Absatz 3", "Dein Highlight", "Kapitel 3:14"])
+        XCTAssertTrue(pts[0].text.hasPrefix("The printing press spread across Europe"))
+    }
+
+    func testSentenceCountAndCoverage() {
+        XCTAssertEqual(Feynman.sentences("Eins zwei. Drei vier! Fünf sechs? x").count, 3)
+        let points = [KeyPoint(text: "The printing press spread across Europe and made books cheap.", origin: "Absatz 1"),
+                      KeyPoint(text: "Literacy rose in cities with early presses.", origin: "Absatz 3")]
+        let r = Feynman.check(summary: "Printing presses spread quickly across Europe, books became cheap.", points: points)
+        XCTAssertEqual(r.covered.map(\.origin), ["Absatz 1"])
+        XCTAssertEqual(r.missed.map(\.origin), ["Absatz 3"])
+    }
+
+    func testRatings() throws {
+        var p = LearnProgress()
+        p.ratings["a"] = SourceRating(source: "BBC", stars: 5, day: "d", updatedAt: 1)
+        p.ratings["b"] = SourceRating(source: "BBC", stars: 3, day: "d", updatedAt: 1)
+        p.ratings["c"] = SourceRating(source: "ZDF", stars: 9, day: "d", updatedAt: 1)
+        XCTAssertEqual(Ratings.average(p.ratings, source: "BBC")?.average, 4)
+        XCTAssertEqual(Ratings.average(p.ratings, source: "BBC")?.count, 2)
+        XCTAssertEqual(p.ratings["c"]?.stars, 5)
+        XCTAssertNil(Ratings.average(p.ratings, source: "NYT"))
+        var q = LearnProgress(); q.ratings["a"] = SourceRating(source: "BBC", stars: 1, day: "d", updatedAt: 2)
+        XCTAssertEqual(p.merged(with: q).ratings["a"]?.stars, 1)
+        XCTAssertEqual(try JSONDecoder().decode(LearnProgress.self, from: JSONEncoder().encode(p)).ratings, p.ratings)
+    }
+}

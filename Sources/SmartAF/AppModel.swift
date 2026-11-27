@@ -456,11 +456,33 @@ final class AppModel {
         UserDefaults.standard.set(quickFilters.map(\.rawValue), forKey: "quickFilters")
     }
 
-    /// Average of your star ratings for a source (UI-4 adds the ratings)
-    func sourceStars(_ sourceID: String?) -> Double? { nil }
+    /// Average of your star ratings for a source (by name)
+    func sourceStars(_ sourceName: String) -> Double? { Ratings.average(progress.ratings, source: sourceName)?.average }
+
+    func rate(_ item: LearnItem, stars: Int) {
+        progress.ratings[item.id] = SourceRating(source: item.source, stars: stars, day: today)
+        progress.updatedAt = Date().timeIntervalSince1970 * 1000
+        queueCache = nil
+        pushProgressSoon()
+    }
+
+    /// On-device check of your summary: keyword coverage, plus sentence similarity for points it misses
+    func feynmanCheck(summary: String, points: [KeyPoint]) -> Feynman.Result {
+        var r = Feynman.check(summary: summary, points: points)
+        let sentences = Feynman.sentences(summary)
+        guard !sentences.isEmpty else { return r }
+        var stillMissed: [KeyPoint] = []
+        for p in r.missed {
+            let near = SemanticIndex.shared.nearest(to: p.text, queryKey: "kp:\(p.id)", candidates: sentences.enumerated().map { ("s\($0.offset):\($0.element)", $0.element) },
+                                                    limit: 1, maxDistance: 0.95)
+            if near.isEmpty { stillMissed.append(p) } else { r.covered.append(p) }
+        }
+        r.missed = stillMissed
+        return r
+    }
 
     func signal(_ f: FeedItem) -> Double? {
-        Signal.score(sourceStars: sourceStars(f.sourceID), aiValue: aiActive ? labels[f.id].map { $0.value - ($0.offLevel ? 1 : 0) } : nil)
+        Signal.score(sourceStars: sourceStars(f.sourceName), aiValue: aiActive ? labels[f.id].map { $0.value - ($0.offLevel ? 1 : 0) } : nil)
     }
 
     func passesQuickFilters(_ f: FeedItem) -> Bool {

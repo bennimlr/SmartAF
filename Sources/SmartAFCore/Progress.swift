@@ -19,6 +19,8 @@ public struct LearnProgress: Codable, Equatable, Sendable {
     public var items: [String: LearnItem] = [:]
     /// Highlights with your own notes: id → highlight (deleted ones stay as tombstones)
     public var highlights: [String: Highlight] = [:]
+    /// Your star ratings per item (source name inside): item id → rating
+    public var ratings: [String: SourceRating] = [:]
     /// Your glossary: id → term (deleted ones stay as tombstones)
     public var glossary: [String: GlossaryTerm] = [:]
     /// "Wiederentdecken": "h:<highlight>" / "i:<item>" → stage and next day
@@ -35,7 +37,7 @@ public struct LearnProgress: Codable, Equatable, Sendable {
 
     public init() {}
 
-    enum CodingKeys: String, CodingKey { case seen, done, perDay, addedSources, hiddenSources, enabledSources, items, hiddenSelectors, topicOverrides, highlights, resurface, glossary, updatedAt }
+    enum CodingKeys: String, CodingKey { case seen, done, perDay, addedSources, hiddenSources, enabledSources, items, hiddenSelectors, topicOverrides, highlights, resurface, glossary, ratings, updatedAt }
 
     /// Every field is optional in the stored JSON, so copies written by older versions still load
     public init(from decoder: Decoder) throws {
@@ -52,6 +54,7 @@ public struct LearnProgress: Codable, Equatable, Sendable {
         highlights = (try? c.decodeIfPresent([String: Highlight].self, forKey: .highlights)) ?? [:]
         resurface = (try? c.decodeIfPresent([String: Resurface].self, forKey: .resurface)) ?? [:]
         glossary = (try? c.decodeIfPresent([String: GlossaryTerm].self, forKey: .glossary)) ?? [:]
+        ratings = (try? c.decodeIfPresent([String: SourceRating].self, forKey: .ratings)) ?? [:]
         updatedAt = try c.decodeIfPresent(Double.self, forKey: .updatedAt) ?? 0
     }
 
@@ -71,6 +74,7 @@ public struct LearnProgress: Codable, Equatable, Sendable {
         m.items.merge(other.items) { a, b in b.updatedAt > a.updatedAt ? b : a }
         m.resurface = Resurfacing.merged(m.resurface, other.resurface)
         m.glossary = Glossary.merged(m.glossary, other.glossary)
+        m.ratings = Ratings.merged(m.ratings, other.ratings)
         m.highlights = Highlights.pruned(m.highlights.merging(other.highlights) { a, b in b.updatedAt > a.updatedAt ? b : a })
         m.pruneItems()
         m.updatedAt = max(updatedAt, other.updatedAt)
