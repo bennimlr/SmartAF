@@ -157,3 +157,27 @@ final class FeedTests: XCTestCase {
         XCTAssertEqual(m.streak(today: "2026-11-27"), 2)
     }
 }
+
+final class WikipediaTests: XCTestCase {
+    func testVitalPrefixesUseCurrentNamingFirst() {
+        XCTAssertEqual(Wikipedia.vitalPrefixes(level: 5, section: "History"),
+                       ["Vital articles/Level 5/History", "Vital articles/Level/5/History"])
+    }
+
+    func testSectionPagesKeepsSubpagesButNotSiblingSections() {
+        let found = ["Wikipedia:Vital articles/Level 5/History",
+                     "Wikipedia:Vital articles/Level 5/History/Europe",
+                     "Wikipedia:Vital articles/Level 5/History and geography"]
+        XCTAssertEqual(Wikipedia.sectionPages(found, prefix: "Vital articles/Level 5/History"),
+                       ["Wikipedia:Vital articles/Level 5/History", "Wikipedia:Vital articles/Level 5/History/Europe"])
+    }
+
+    /// Hits the real Wikipedia API; run with SMARTAF_LIVE=1 swift test
+    func testLiveVitalArticles() async throws {
+        try XCTSkipUnless(ProcessInfo.processInfo.environment["SMARTAF_LIVE"] == "1", "live test")
+        let titles = try await Wikipedia.vitalArticles(level: 4, section: "History")
+        XCTAssertGreaterThan(titles.count, 100)
+        let s = try await Wikipedia.summary(title: titles.randomElement()!, lang: "en")
+        XCTAssertGreaterThan(s.extract.count, 0)
+    }
+}

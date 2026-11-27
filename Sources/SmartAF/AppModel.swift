@@ -48,7 +48,7 @@ final class AppModel {
         cards = DiskStore.load([Card].self, "cards") ?? []
         progress = DiskStore.load(LearnProgress.self, "progress") ?? LearnProgress()
         pending = DiskStore.load([PendingGrade].self, "pending") ?? []
-        vitalCache = DiskStore.load([String: [String]].self, "vital") ?? [:]
+        vitalCache = (DiskStore.load([String: [String]].self, "vital") ?? [:]).filter { $0.value.count >= 20 }
         channelIDs = DiskStore.load([String: String].self, "channels") ?? [:]
         feedItems = DiskStore.load([String: [FeedItem]].self, "feeds") ?? [:]
         if let token = Keychain.load() { makeClient(token: token, uid: settings.uid) }
@@ -216,9 +216,15 @@ final class AppModel {
             for level in levels {
                 for section in topic.vitalPages {
                     let key = "\(level)/\(section)"
-                    if vitalCache[key] == nil || vitalCache[key]!.isEmpty {
-                        vitalCache[key] = try await Wikipedia.vitalArticles(level: level, section: section)
-                        DiskStore.save(vitalCache, "vital")
+                    // A real section has hundreds of articles; an empty or tiny list means a failed fetch.
+                    if (vitalCache[key]?.count ?? 0) < 20 {
+                        let titles = try await Wikipedia.vitalArticles(level: level, section: section)
+                        if titles.isEmpty {
+                            vitalCache[key] = nil
+                        } else {
+                            vitalCache[key] = titles
+                            DiskStore.save(vitalCache, "vital")
+                        }
                     }
                     pool += vitalCache[key] ?? []
                 }

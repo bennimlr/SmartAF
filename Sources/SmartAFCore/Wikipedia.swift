@@ -48,26 +48,33 @@ public enum Wikipedia {
     }
 
     /// All article titles of a "Vital articles" section, e.g. level 5 "History". Sections can be split
-    /// into subpages; those are found via their common prefix.
+    /// into subpages; those are found via their common prefix. Wikipedia moved the lists from
+    /// "Vital articles/Level/5/…" to "Vital articles/Level 5/…" (the old names are only redirects now),
+    /// so the current name is tried first and the old one is kept as a fallback.
     public static func vitalArticles(level: Int, section: String, session: URLSession = .shared) async throws -> [String] {
-        let prefix = "Vital articles/Level/\(level)/\(section)"
         var pages: [String] = []
-        var cont: String?
-        repeat {
-            var p = ["action": "query", "list": "allpages", "apnamespace": "4", "apprefix": prefix, "aplimit": "max"]
-            if let cont { p["apcontinue"] = cont }
-            let json = try await get(api("en", p), session: session) as? [String: Any]
-            let list = ((json?["query"] as? [String: Any])?["allpages"] as? [[String: Any]]) ?? []
-            pages += list.compactMap { $0["title"] as? String }
-            cont = (json?["continue"] as? [String: Any])?["apcontinue"] as? String
-        } while cont != nil
-        if pages.isEmpty { pages = ["Wikipedia:" + prefix] }
+        for prefix in vitalPrefixes(level: level, section: section) {
+            var found: [String] = []
+            var cont: String?
+            repeat {
+                var p = ["action": "query", "list": "allpages", "apnamespace": "4", "apprefix": prefix,
+                         "apfilterredir": "nonredirects", "aplimit": "max"]
+                if let cont { p["apcontinue"] = cont }
+                let json = try await get(api("en", p), session: session) as? [String: Any]
+                let list = ((json?["query"] as? [String: Any])?["allpages"] as? [[String: Any]]) ?? []
+                found += list.compactMap { $0["title"] as? String }
+                cont = (json?["continue"] as? [String: Any])?["apcontinue"] as? String
+            } while cont != nil
+            pages = sectionPages(found, prefix: prefix)
+            if !pages.isEmpty { break }
+        }
+        if pages.isEmpty { pages = ["Wikipedia:" + vitalPrefixes(level: level, section: section)[0]] }
 
         var titles = Set<String>()
         for page in pages.prefix(40) {
             var plcont: String?
             repeat {
-                var p = ["action": "query", "prop": "links", "titles": page, "plnamespace": "0", "pllimit": "max"]
+                var p = ["action": "query", "prop": "links", "titles": page, "redirects": "1", "plnamespace": "0", "pllimit": "max"]
                 if let plcont { p["plcontinue"] = plcont }
                 let json = try await get(api("en", p), session: session) as? [String: Any]
                 let qp = ((json?["query"] as? [String: Any])?["pages"] as? [[String: Any]]) ?? []
@@ -76,6 +83,18 @@ public enum Wikipedia {
             } while plcont != nil
         }
         return titles.sorted()
+    }
+
+    /// Page-name prefixes of a vital articles section: current naming first, then the old one
+    static func vitalPrefixes(level: Int, section: String) -> [String] {
+        ["Vital articles/Level \(level)/\(section)", "Vital articles/Level/\(level)/\(section)"]
+    }
+
+    /// Keeps the section page itself and its subpages, but not other sections that merely start with
+    /// the same words (e.g. "History and geography" when looking for "History").
+    static func sectionPages(_ titles: [String], prefix: String) -> [String] {
+        let base = "Wikipedia:" + prefix
+        return titles.filter { $0 == base || $0.hasPrefix(base + "/") }
     }
 
     /// German title of an English article, if there is one
