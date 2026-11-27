@@ -387,3 +387,82 @@ final class CurationTests: XCTestCase {
         XCTAssertFalse(picks.contains { $0.title == "history0" })
     }
 }
+
+final class LearnItemTests: XCTestCase {
+    func testMappingFromFeedPodcastAndWiki() {
+        var pod = FeedItem(title: "Folge", link: "https://p/1", summary: "", published: nil, imageURL: nil, sourceName: "BR radioWissen", isVideo: false)
+        pod.audioURL = "https://p/1.mp3"; pod.duration = 1500
+        let p = LearnItem.from(pod, topicId: "science", day: "2026-11-27")
+        XCTAssertEqual(p.format, .podcast)
+        XCTAssertEqual(p.durationMinutes, 25)
+        XCTAssertEqual(p.sourceKind, "podcast")
+        XCTAssertEqual(p.status, .new)
+
+        let v = LearnItem.from(FeedItem(title: "V", link: "https://yt/v", summary: "", published: nil, imageURL: nil, sourceName: "Kurzgesagt", isVideo: true), topicId: nil, day: "d")
+        XCTAssertEqual(v.format, .video)
+
+        let a = ArticleSummary(title: "Rom", displayTitle: "Rom", description: nil, extract: String(repeating: "wort ", count: 400),
+                               thumbnail: nil, url: "https://de.wikipedia.org/wiki/Rom", lang: "de", enTitle: "Rome")
+        let w = LearnItem.from(a, topicId: "history", day: "d")
+        XCTAssertEqual(w.id, "wiki:Rome")
+        XCTAssertEqual(w.format, .wiki)
+        XCTAssertEqual(w.durationMinutes, 2)
+    }
+
+    func testReadingTimeAndCap() {
+        XCTAssertEqual(ReadingTime.minutes(words: 0), 1)
+        XCTAssertEqual(ReadingTime.minutes(words: 1000), 5)
+        XCTAssertEqual(ReadingTime.minutes(seconds: 89), 1)
+        XCTAssertEqual(ReadingTime.minutes(seconds: 3600), 60)
+        XCTAssertFalse(DailyCap.reached(learnedToday: 4, cap: 5))
+        XCTAssertTrue(DailyCap.reached(learnedToday: 5, cap: 5))
+        XCTAssertFalse(DailyCap.reached(learnedToday: 50, cap: 0))
+        XCTAssertEqual(DailyCap.remaining(learnedToday: 2, cap: 5), 3)
+    }
+
+    func testStatusChangesAndDoneCounts() {
+        var p = LearnProgress()
+        let item = LearnItem(id: "x", title: "X", source: "S", sourceKind: "feed", format: .article, url: "https://x", addedAt: "")
+        p.setStatus(item, .queued, day: "2026-11-27", now: 1)
+        XCTAssertEqual(p.status("x"), .queued)
+        XCTAssertEqual(p.items["x"]?.addedAt, "2026-11-27")
+        p.setStatus(item, .done, day: "2026-11-27", now: 2)
+        XCTAssertEqual(p.status("x"), .done)
+        XCTAssertEqual(p.perDay["2026-11-27"], 1)
+        // marking done again does not count twice
+        p.markDone("x", day: "2026-11-27")
+        XCTAssertEqual(p.perDay["2026-11-27"], 1)
+        // items done before the list existed
+        p.done["old"] = "2026-11-01"
+        XCTAssertEqual(p.status("old"), .done)
+        XCTAssertEqual(p.status("unknown"), .new)
+    }
+
+    func testMergeNewestItemWins() {
+        let base = LearnItem(id: "x", title: "X", source: "S", sourceKind: "feed", format: .article, url: "u", addedAt: "d")
+        var a = LearnProgress(); var b = LearnProgress()
+        var ia = base; ia.status = .queued; ia.updatedAt = 10; a.items["x"] = ia
+        var ib = base; ib.status = .archived; ib.updatedAt = 20; b.items["x"] = ib
+        var only = base; only.id = "y"; only.status = .inProgress; only.progress = 0.4; only.updatedAt = 5; a.items["y"] = only
+        let m = a.merged(with: b)
+        XCTAssertEqual(m.items["x"]?.status, .archived)
+        XCTAssertEqual(m.items["y"]?.progress, 0.4)
+        XCTAssertEqual(b.merged(with: a).items["x"]?.status, .archived)
+    }
+
+    func testProgressRoundTripAndPruning() throws {
+        var p = LearnProgress()
+        for i in 0..<(LearnProgress.maxItems + 10) {
+            let it = LearnItem(id: "i\(i)", title: "", source: "", sourceKind: "feed", format: .article, url: "", addedAt: "d")
+            p.setStatus(it, i < 5 ? .queued : .done, day: "d", now: Double(i))
+        }
+        XCTAssertEqual(p.items.count, LearnProgress.maxItems)
+        XCTAssertEqual(p.items["i0"]?.status, .queued, "open items are never pruned")
+        let back = try JSONDecoder().decode(LearnProgress.self, from: JSONEncoder().encode(p))
+        XCTAssertEqual(back.items.count, p.items.count)
+        let unknown = #"{"items":{"z":{"id":"z","status":"someday","format":"hologram"}}}"#
+        let u = try JSONDecoder().decode(LearnProgress.self, from: Data(unknown.utf8))
+        XCTAssertEqual(u.items["z"]?.status, .new)
+        XCTAssertEqual(u.items["z"]?.format, .article)
+    }
+}

@@ -50,6 +50,8 @@ struct SettingsView: View {
                     Text("Wichtigste 50.000 Artikel (mehr Neues)").tag(5)
                 }
                 Stepper("Neue Karten pro Tag: \(model.settings.newPerDay)", value: $model.settings.newPerDay, in: 0...50)
+                Stepper(model.settings.dailyCap == 0 ? "Neues pro Tag: kein Limit" : "Neues pro Tag: \(model.settings.dailyCap) – dann „Heute reicht's“",
+                        value: $model.settings.dailyCap, in: 0...30)
                 Text("Der Tageswechsel (\(model.settings.dayStart):00 Uhr) kommt aus Schicht Habits.").font(.caption).foregroundStyle(.secondary)
             }
 

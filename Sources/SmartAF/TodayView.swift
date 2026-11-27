@@ -3,6 +3,8 @@ import SmartAFCore
 
 struct TodayView: View {
     @Environment(AppModel.self) private var model
+    /// "Trotzdem weiter" after the daily cap, only for that day
+    @AppStorage("continueDay") private var continueDay = ""
 
     var body: some View {
         let topic = Topics.ofDay(model.today)
@@ -11,6 +13,9 @@ struct TodayView: View {
             VStack(alignment: .leading, spacing: 20) {
                 header(q: q)
 
+                if model.capReached && continueDay != model.today {
+                    EnoughForToday(learned: model.learnedToday, onContinue: { continueDay = model.today })
+                } else {
                 SectionTitle("Entdeckung des Tages", subtitle: "\(topic.emoji) Heute: \(topic.name)")
                 DiscoveryCard(topic: topic)
 
@@ -24,6 +29,7 @@ struct TodayView: View {
                         }
                     }
                     if model.aiActive { CuratorNote() }
+                }
                 }
 
                 if let f = model.featured {
@@ -90,6 +96,26 @@ struct TodayView: View {
     }
 }
 
+/// Shown on Heute once the daily cap is reached
+struct EnoughForToday: View {
+    let learned: Int
+    let onContinue: () -> Void
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Heute reicht's 🎉").font(.title2.bold())
+            Text("Du hast heute schon \(learned) neue Dinge gelernt. Lieber wenig und behalten als viel und vergessen – deine Karten und „Meine Liste“ warten trotzdem.")
+                .foregroundStyle(.secondary)
+            HStack {
+                Button("Trotzdem weiter", action: onContinue)
+                SettingsLink { Text("Tageslimit ändern") }
+            }
+        }
+        .padding(18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.green.opacity(0.1), in: RoundedRectangle(cornerRadius: 14))
+    }
+}
+
 struct SectionTitle: View {
     let title: String
     let subtitle: String?
@@ -111,7 +137,7 @@ struct DiscoveryCard: View {
     var body: some View {
         Group {
             if let a = model.discoveries[topic.id] {
-                ArticleCard(article: a, onNext: { Task { await model.discover(topic) } })
+                ArticleCard(article: a, topic: topic, onNext: { Task { await model.discover(topic) } })
             } else if model.loadingDiscovery.contains(topic.id) {
                 HStack { ProgressView(); Text("Suche einen Artikel, den du noch nicht kennst …").foregroundStyle(.secondary) }
                     .frame(maxWidth: .infinity, minHeight: 120)
@@ -131,6 +157,7 @@ struct ArticleCard: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.openWindow) private var openWindow
     let article: ArticleSummary
+    var topic: Topic? = nil
     var onNext: (() -> Void)? = nil
     @State private var saved = false
 
@@ -151,12 +178,10 @@ struct ArticleCard: View {
             }
             HStack {
                 Button {
+                    model.started(model.learnItem(article, topic: topic))
                     LinkOpener(model: model, openWindow: openWindow, openURL: openURL).open(article.url, title: article.displayTitle, paid: false, doneID: id)
                 } label: { Label("Ganzen Artikel lesen", systemImage: "safari") }
-                Button { model.markDone(id) } label: {
-                    Label(model.isDone(id) ? "Gelernt" : "Gelernt ✓", systemImage: model.isDone(id) ? "checkmark.circle.fill" : "checkmark.circle")
-                }
-                .disabled(model.isDone(id))
+                ItemActions(item: model.learnItem(article, topic: topic))
                 if model.isConnected {
                     Button {
                         Task {

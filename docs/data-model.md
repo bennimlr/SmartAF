@@ -27,10 +27,45 @@ Simplified SM-2, grades 0–3 (see `SRS.nextReview`):
   "seen": { "wiki:Treaty of Westphalia": "2026-11-27" },
   "done": { "https://www.youtube.com/watch?v=…": "2026-11-27" },
   "perDay": { "2026-11-27": 3 },
-  "addedSources": { "history": [{ "kind": "youtube", "value": "handle", "name": "…", "language": "en" }] },
+  "addedSources": { "history": [{ "kind": "podcast", "value": "https://…/feed.xml", "name": "…", "language": "de" }] },
   "hiddenSources": ["feed:https://…"],
+  "enabledSources": ["feed:https://www.ft.com/world?format=rss"],
+  "items": { "https://…": { "id": "https://…", "title": "…", "source": "BBC News", "sourceKind": "feed",
+             "format": "article", "url": "https://…", "durationMinutes": 6, "topicId": "science",
+             "status": "queued", "addedAt": "2026-11-27", "progress": 0.4, "paid": false, "updatedAt": 1795000000000 } },
   "updatedAt": 1795000000000
 }
 ```
 
-Merging two copies: union of `seen`/`done` (earliest day wins), max of `perDay`, sources from the newer copy.
+Every field is optional when reading (older copies still load; unknown enum values fall back to a default).
+
+Merging two copies: union of `seen`/`done` (earliest day wins), max of `perDay`, sources (`addedSources`,
+`hiddenSources`, `enabledSources`) from the newer copy, `items` per id by the newer `updatedAt`.
+`items` keeps at most 1500 entries; open ones (queued / inProgress) are never dropped, the oldest finished go first.
+
+### ContentSource
+
+`kind` youtube / feed / podcast (unknown → feed), `value` (handle or URL), `name`, `language`,
+`paid` (subscription, only RSS headlines and teasers are shown), `optional` (built-in source that is off until
+switched on). `paid` / `optional` are only written when true.
+
+### LearnItem
+
+One shape for everything you can learn from (`Sources/SmartAFCore/LearnItem.swift`):
+
+| Field | Meaning |
+|---|---|
+| `id` | feed / video / episode link, or `wiki:<English title>` |
+| `format` | article, video, podcast, wiki, pdf |
+| `sourceKind` | youtube, feed, podcast, wikipedia |
+| `durationMinutes` | video / podcast length, or reading time ≈ words / 200 (at least 1) |
+| `status` | new → queued ("Später") → inProgress (opened) → done; or archived / dropped (hidden from lists) |
+| `progress` | 0…1 scroll position for text, seconds for video / podcast |
+
+Full text and transcripts are only cached locally, never synced.
+
+## Local cache (`~/Library/Application Support/SmartAF`)
+
+`cards.json`, `progress.json`, `pending.json` (grades waiting for Firestore), `settings.json`, `feeds.json`
+(items per source id), `channels.json` (YouTube handle → channel id), `vital.json` (Wikipedia lists, never empty),
+`curation.json` (on-device labels per item id: topic, value 0–3, offLevel, subject – used only for sorting).

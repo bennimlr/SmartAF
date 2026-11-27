@@ -62,6 +62,11 @@ struct ContentView: View {
                             .tag(Page.topic(topic.id))
                     }
                 }
+                Section("Lernen") {
+                    Label("Meine Liste", systemImage: "list.bullet.rectangle")
+                        .badge(model.listItems([.queued, .inProgress]).count)
+                        .tag(Page.myList)
+                }
                 Section("Karten") {
                     Label("Alle Karten", systemImage: "square.grid.2x2").tag(Page.allCards)
                 }
@@ -75,6 +80,7 @@ struct ContentView: View {
                 case .review: ReviewView(categories: nil, title: "Alle fälligen Karten")
                 case .topic(let id): if let t = Topics.byID(id) { TopicView(topic: t).id(t.id) }
                 case .allCards: AllCardsView()
+                case .myList: MyListView()
                 }
             }
             .safeAreaInset(edge: .bottom, spacing: 0) { MiniPlayer() }

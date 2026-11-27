@@ -1,0 +1,66 @@
+# Roadmap
+
+Ground rules for every phase:
+
+- Displayed knowledge stays human-made. An LLM step only uses Apple's on-device Foundation Models, is optional
+  (setting) and the app works without it.
+- Anything extracted is a **verbatim quote** that the app checks against the source text, with a link to the
+  passage (`#:~:text=`) or the timestamp (`&t=123s`).
+- Reader mode only cleans up pages that are already open in the in-app browser with your own login. No paywall is
+  bypassed and no paywalled text is fetched any other way.
+- Offline first: everything is cached in `~/Library/Application Support/SmartAF`, writes wait while offline.
+
+## Done before the roadmap
+
+- [x] More free sources, news page, subscriptions (FT, Economist, NYT …) with "Abo" badge and filter
+- [x] In-app browser with persistent logins, "In Safari öffnen", "Gelernt ✓"
+- [x] Podcasts: tab, player, iTunes search, "Auf Spotify öffnen"
+- [x] Apple Intelligence curator: topic, learning value, duplicates, "Dein Tag"
+- [x] Clean YouTube previews (no sponsor reads)
+
+## Phase A – one item model and states
+
+- [x] `LearnItem` in Core: id, title, source, sourceKind, format (article/video/podcast/wiki/pdf), url,
+      durationMinutes (video/podcast length; reading time ≈ words / 200), topicId, status
+      (new/queued/inProgress/done/archived/dropped), addedAt, progress; rawText/transcript only in the local cache
+- [x] Mapping from Wikipedia, RSS, YouTube and podcasts
+- [x] Synced via `tracker/smartaf`: `LearnProgress.items[id] = {status, progress, updatedAt, …}`, newest wins
+- [x] "Meine Liste" page: Queue / In Arbeit / Erledigt / Archiv
+- [x] Done / Archive / Drop (and "Später") buttons everywhere
+- [x] Daily cap (default 5 new things a day) with a "Heute reicht's" state on Heute
+- [x] Tests: mapping, merge, reading time, cap
+
+## Phase B – time budget and topic filter
+
+- [ ] "Ich habe … Zeit" (5 / 15 / 30 / 60+ min) on Heute and in lists, filters by durationMinutes
+- [ ] Combined with a topic filter in "Meine Liste"
+
+## Phase C – reader mode, transcripts, distractions
+
+- [ ] Reader view in the in-app browser (Mozilla Readability.js bundled with its license, run on the loaded page),
+      adjustable font size
+- [ ] YouTube: chapters from description timestamps, transcript from the public caption track if there is one,
+      shown next to the youtube-nocookie embed; click a line to seek; searchable
+- [ ] Podcasts: chapters if the feed has them
+- [ ] "Ablenkungen ausblenden": pick mode (hover outline, click hides, Esc ends), stable CSS selector, saved per
+      site (synced, max 100 per site), injected at document start and for SPA navigation;
+      "Ausgeblendete zurückholen". Never automatic paywall / consent removal.
+
+## Phase D – highlights
+
+- [ ] Select text in reader / transcript → highlight with a required note "Warum relevant? / In eigenen Worten"
+- [ ] Video / podcast highlights keep the timestamp
+- [ ] Stored per item, synced (capped, size-limited); "Highlights" page with search and jump back
+
+## Phase E – into the review system
+
+- [ ] "Als Karte": creates a Schicht Habits card (`users/{uid}/cards/{id}`, type fact / cloze, own note + quote,
+      source link with text fragment or timestamp, category from the topic)
+- [ ] Optional on-device suggestions (cloze gaps inside the verbatim quote, a question title) that must be accepted
+      or edited one by one – nothing automatic
+- [ ] Markdown export of highlights (one .md per item, Obsidian-friendly) via save panel
+
+## Phase F – resurfacing
+
+- [ ] Highlights and unfinished items come back on Heute after 3, 10 and 30 days as "Wiederentdecken",
+      with Behalten / Archivieren

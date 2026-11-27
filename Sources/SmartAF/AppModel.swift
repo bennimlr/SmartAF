@@ -3,7 +3,7 @@ import Observation
 import SmartAFCore
 
 enum Page: Hashable {
-    case today, review, topic(String), allCards
+    case today, review, topic(String), allCards, myList
 }
 
 enum SyncState: Equatable {
@@ -24,12 +24,14 @@ struct LocalSettings: Codable, Equatable {
     var openInApp = OpenInApp.paidOnly
     /// "Nur Lohnendes" in lists
     var onlyWorthwhile = false
+    /// New things a day before Heute says "Heute reicht's" (0 = no limit)
+    var dailyCap = DailyCap.defaultCap
 
     enum OpenInApp: String, Codable, CaseIterable { case paidOnly, always, never }
 
     init() {}
 
-    enum CodingKeys: String, CodingKey { case preferGerman, depth, newPerDay, dayStart, uid, useAI, openInApp, onlyWorthwhile }
+    enum CodingKeys: String, CodingKey { case preferGerman, depth, newPerDay, dayStart, uid, useAI, openInApp, onlyWorthwhile, dailyCap }
 
     /// Lenient, so settings saved by an older version keep their values
     init(from decoder: Decoder) throws {
@@ -43,6 +45,7 @@ struct LocalSettings: Codable, Equatable {
         useAI = try c.decodeIfPresent(Bool.self, forKey: .useAI) ?? d.useAI
         openInApp = (try? c.decodeIfPresent(OpenInApp.self, forKey: .openInApp)) ?? d.openInApp
         onlyWorthwhile = try c.decodeIfPresent(Bool.self, forKey: .onlyWorthwhile) ?? d.onlyWorthwhile
+        dailyCap = try c.decodeIfPresent(Int.self, forKey: .dailyCap) ?? d.dailyCap
     }
 }
 
@@ -213,6 +216,44 @@ final class AppModel {
 
     func isDone(_ id: String) -> Bool { progress.done[id] != nil }
 
+    // MARK: items and states (Meine Liste)
+
+    func status(_ id: String) -> ItemStatus { progress.status(id) }
+
+    func learnItem(_ f: FeedItem) -> LearnItem {
+        progress.items[f.id] ?? LearnItem.from(f, topicId: topicOf(f)?.id, day: today)
+    }
+
+    func learnItem(_ a: ArticleSummary, topic: Topic?) -> LearnItem {
+        progress.items["wiki:\(a.enTitle)"] ?? LearnItem.from(a, topicId: topic?.id, day: today)
+    }
+
+    func setStatus(_ item: LearnItem, _ status: ItemStatus) {
+        progress.setStatus(item, status, day: today)
+        pushProgressSoon()
+    }
+
+    /// Opening something puts it "in Arbeit" (unless it is already done)
+    func started(_ item: LearnItem) {
+        let s = status(item.id)
+        guard s != .done && s != .inProgress else { return }
+        setStatus(item, .inProgress)
+    }
+
+    func setProgress(_ id: String, _ value: Double) {
+        progress.setProgress(id, value)
+        progressDirty = true
+        DiskStore.save(progress, "progress")
+    }
+
+    var learnedToday: Int { progress.perDay[today] ?? 0 }
+    var capReached: Bool { DailyCap.reached(learnedToday: learnedToday, cap: settings.dailyCap) }
+
+    /// Items of "Meine Liste" with one of the given states, newest change first
+    func listItems(_ states: Set<ItemStatus>) -> [LearnItem] {
+        progress.items.values.filter { states.contains($0.status) }.sorted { $0.updatedAt > $1.updatedAt }
+    }
+
     /// Sources that are switched on for a topic
     func sources(for topic: Topic) -> [ContentSource] {
         allSources(for: topic).filter { isEnabled($0) }
@@ -374,7 +415,7 @@ final class AppModel {
                 list += (feedItems[s.id] ?? []).filter { labels[$0.id].map { $0.topic == topic.id && $0.value >= 1 } ?? false }
             }
         }
-        list = list.filter { !YouTube.isShort($0) }
+        list = list.filter { !YouTube.isShort($0) && !progress.status($0.id).isHidden }
         switch paid {
         case .all: break
         case .free: list = list.filter { !$0.isPaid }
@@ -450,7 +491,7 @@ final class AppModel {
             }
         }
         let covered = Set(progress.done.filter { $0.value == today }.keys.compactMap { topicOfItem[$0] })
-        return Curation.dailyPicks(candidates, coveredToday: covered, isSeen: { self.progress.done[$0] != nil }, count: count)
+        return Curation.dailyPicks(candidates, coveredToday: covered, isSeen: { self.progress.status($0) != .new }, count: count)
     }
 
     nonisolated static func resolveChannel(_ handle: String) async -> String? {

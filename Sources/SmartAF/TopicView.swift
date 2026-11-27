@@ -132,6 +132,7 @@ struct FeedRow: View {
 
     var body: some View {
         let done = model.isDone(item.id)
+        let learn = model.learnItem(item)
         let opener = LinkOpener(model: model, openWindow: openWindow, openURL: openURL)
         HStack(alignment: .top, spacing: 14) {
             if let img = item.imageURL, let url = URL(string: img) {
@@ -157,18 +158,18 @@ struct FeedRow: View {
                     if item.isPodcast {
                         let playing = model.player.episode?.id == item.id && model.player.isPlaying
                         Button(playing ? "Pause" : "Abspielen", systemImage: playing ? "pause.fill" : "play.fill") {
-                            if model.player.episode?.id == item.id { model.player.toggle() } else { model.player.play(item) }
+                            if model.player.episode?.id == item.id { model.player.toggle() } else { model.player.play(item); model.started(learn) }
                         }
                         Button("Auf Spotify öffnen", systemImage: "music.note") {
                             if let u = Self.spotifySearch(podcast: item.sourceName, episode: item.title) { openURL(u) }
                         }
                     } else {
                         Button(item.isVideo ? "Ansehen" : "Lesen", systemImage: item.isVideo ? "play.rectangle" : "safari") {
+                            model.started(learn)
                             opener.open(item.link, title: item.title, paid: item.isPaid, doneID: item.id)
                         }
                     }
-                    Button(done ? "Gelernt" : "Gelernt ✓", systemImage: done ? "checkmark.circle.fill" : "checkmark.circle") { model.markDone(item.id) }
-                        .disabled(done)
+                    ItemActions(item: learn)
                     if model.isConnected {
                         Button(saved ? "In der Inbox" : "Merken", systemImage: saved ? "tray.full.fill" : "tray.and.arrow.down") {
                             Task { saved = await model.saveToInbox(text: item.title, url: item.link, isVideo: item.isVideo) }

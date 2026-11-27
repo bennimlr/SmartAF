@@ -15,12 +15,17 @@ public struct LearnProgress: Codable, Equatable, Sendable {
     public var hiddenSources: Set<String> = []
     /// Ids of optional built-in sources (e.g. subscriptions like the FT) the user switched on
     public var enabledSources: Set<String> = []
+    /// Things you acted on (Später / started / done / archived / dropped): id → item with status and progress
+    public var items: [String: LearnItem] = [:]
     /// Milliseconds since 1970 (portable)
     public var updatedAt: Double = 0
 
+    /// Synced copy stays small: older finished items are dropped beyond this
+    public static let maxItems = 1500
+
     public init() {}
 
-    enum CodingKeys: String, CodingKey { case seen, done, perDay, addedSources, hiddenSources, enabledSources, updatedAt }
+    enum CodingKeys: String, CodingKey { case seen, done, perDay, addedSources, hiddenSources, enabledSources, items, updatedAt }
 
     /// Every field is optional in the stored JSON, so copies written by older versions still load
     public init(from decoder: Decoder) throws {
@@ -31,6 +36,7 @@ public struct LearnProgress: Codable, Equatable, Sendable {
         addedSources = try c.decodeIfPresent([String: [ContentSource]].self, forKey: .addedSources) ?? [:]
         hiddenSources = try c.decodeIfPresent(Set<String>.self, forKey: .hiddenSources) ?? []
         enabledSources = try c.decodeIfPresent(Set<String>.self, forKey: .enabledSources) ?? []
+        items = (try? c.decodeIfPresent([String: LearnItem].self, forKey: .items)) ?? [:]
         updatedAt = try c.decodeIfPresent(Double.self, forKey: .updatedAt) ?? 0
     }
 
@@ -44,6 +50,9 @@ public struct LearnProgress: Codable, Equatable, Sendable {
         m.addedSources = newer.addedSources
         m.hiddenSources = newer.hiddenSources
         m.enabledSources = newer.enabledSources
+        // per item: the newer change wins
+        m.items.merge(other.items) { a, b in b.updatedAt > a.updatedAt ? b : a }
+        m.pruneItems()
         m.updatedAt = max(updatedAt, other.updatedAt)
         return m
     }
@@ -54,11 +63,54 @@ public struct LearnProgress: Codable, Equatable, Sendable {
     }
 
     public mutating func markDone(_ id: String, day: String) {
+        if var item = items[id], item.status != .done {
+            item.status = .done
+            item.updatedAt = Date().timeIntervalSince1970 * 1000
+            items[id] = item
+        }
         guard done[id] == nil else { return }
         done[id] = day
         seen[id] = seen[id] ?? day
         perDay[day, default: 0] += 1
         updatedAt = Date().timeIntervalSince1970 * 1000
+    }
+
+    /// Status of an item (from the list, or `done` from before items existed)
+    public func status(_ id: String) -> ItemStatus {
+        if let s = items[id]?.status { return s }
+        return done[id] != nil ? .done : .new
+    }
+
+    /// Store an item with a new status; done also counts for the day and the streak
+    public mutating func setStatus(_ item: LearnItem, _ status: ItemStatus, day: String, now: Double = Date().timeIntervalSince1970 * 1000) {
+        var it = items[item.id] ?? item
+        if it.addedAt.isEmpty { it.addedAt = day }
+        it.status = status
+        it.updatedAt = now
+        items[item.id] = it
+        updatedAt = now
+        if status == .done { markDone(item.id, day: day) }
+        pruneItems()
+    }
+
+    public mutating func setProgress(_ id: String, _ progress: Double, now: Double = Date().timeIntervalSince1970 * 1000) {
+        guard var it = items[id] else { return }
+        it.progress = progress
+        if it.status == .new || it.status == .queued { it.status = .inProgress }
+        it.updatedAt = now
+        items[id] = it
+        updatedAt = now
+    }
+
+    /// Keeps the synced list under `maxItems`: open items stay, the oldest finished ones go first
+    public mutating func pruneItems() {
+        guard items.count > Self.maxItems else { return }
+        let rank: (ItemStatus) -> Int = { s in
+            switch s { case .new: 0; case .dropped: 1; case .done: 2; case .archived: 3; case .queued, .inProgress: 9 }
+        }
+        let removable = items.values.filter { rank($0.status) < 9 }
+            .sorted { (rank($0.status), $0.updatedAt) < (rank($1.status), $1.updatedAt) }
+        for it in removable.prefix(items.count - Self.maxItems) { items[it.id] = nil }
     }
 
     /// Days in a row (up to today) with at least one thing learned
