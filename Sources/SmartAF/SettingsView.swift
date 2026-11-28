@@ -64,6 +64,7 @@ struct HabitsSettings: View {
 
 struct GeneralSettings: View {
     @Environment(AppModel.self) private var model
+    @AppStorage("showMenuBar") private var showMenuBar = true
 
     var body: some View {
         @Bindable var model = model
@@ -90,6 +91,18 @@ struct GeneralSettings: View {
                     .font(.caption).foregroundStyle(.secondary)
             }
 
+            Section("Erinnerung & Menüleiste") {
+                Toggle("Tägliche Erinnerung", isOn: $model.settings.reminderOn)
+                if model.settings.reminderOn {
+                    Picker("Uhrzeit", selection: $model.settings.reminderHour) {
+                        ForEach(6..<23) { Text("\($0):00 Uhr").tag($0) }
+                    }
+                }
+                Text("Höchstens einmal am Tag und nur, wenn Karten fällig sind oder „Dein Tag“ etwas für dich hat.")
+                    .font(.caption).foregroundStyle(.secondary)
+                Toggle("Symbol in der Menüleiste (fällige Karten, Link für später)", isOn: $showMenuBar)
+            }
+
             Section("Apple Intelligence") {
                 Toggle("KI zum Sortieren verwenden", isOn: $model.settings.useAI)
                     .disabled(!Curator.isAvailable)
@@ -104,5 +117,7 @@ struct GeneralSettings: View {
         .frame(maxWidth: 640)
         .onChange(of: model.settings) { model.saveSettings() }
         .onChange(of: model.settings.useAI) { if model.settings.useAI { model.curateInBackground() } }
+        .onChange(of: model.settings.reminderOn) { Reminder.update(model) }
+        .onChange(of: model.settings.reminderHour) { Reminder.update(model) }
     }
 }

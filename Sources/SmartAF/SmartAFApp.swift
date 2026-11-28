@@ -5,6 +5,7 @@ import SmartAFCore
 @main
 struct SmartAFApp: App {
     @State private var model = AppModel()
+    @AppStorage("showMenuBar") private var showMenuBar = true
 
     init() {
         // needed when started as a bare executable (swift run); harmless inside the .app bundle
@@ -31,19 +32,12 @@ struct SmartAFApp: App {
         }
         .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 1380, height: 860)
-        .commands {
-            CommandGroup(replacing: .appSettings) {
-                Button("Einstellungen …") { model.openSettings() }.keyboardShortcut(",")
-            }
-            CommandMenu("Lernen") {
-                Button("Suchen / Befehl …") { model.showPalette = true }.keyboardShortcut("k")
-                Button("Kontrast-Modus") { model.showContrast.toggle() }.keyboardShortcut("k", modifiers: [.command, .shift])
-                Button("Audio-Briefing") { model.startBriefing() }.keyboardShortcut("a", modifiers: [.command, .shift])
-                Button("Heute") { model.page = .today }.keyboardShortcut("1")
-                Button("Wiederholen") { model.page = .review }.keyboardShortcut("2")
-                Button("Synchronisieren") { Task { await model.sync() } }.keyboardShortcut("r")
-            }
+        .commands { SmartAFCommands(model: model) }
+
+        MenuBarExtra("SmartAF", systemImage: "brain", isInserted: $showMenuBar) {
+            MenuBarContent().environment(model)
         }
+        .menuBarExtraStyle(.window)
 
         WindowGroup("Browser", id: "browser", for: BrowserTarget.self) { $target in
             if let target {
@@ -149,6 +143,24 @@ enum Snapshot {
             view.cacheDisplay(in: view.bounds, to: rep)
             try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
             NSApp.terminate(nil)
+        }
+    }
+}
+
+/// Menu commands (kept in their own type: one big inline closure made the scene type too deep)
+struct SmartAFCommands: Commands {
+    let model: AppModel
+    var body: some Commands {
+        CommandGroup(replacing: .appSettings) {
+            Button("Einstellungen …") { model.openSettings() }.keyboardShortcut(",")
+        }
+        CommandMenu("Lernen") {
+            Button("Suchen / Befehl …") { model.showPalette = true }.keyboardShortcut("k")
+            Button("Kontrast-Modus") { model.showContrast.toggle() }.keyboardShortcut("k", modifiers: [.command, .shift])
+            Button("Audio-Briefing") { model.startBriefing() }.keyboardShortcut("a", modifiers: [.command, .shift])
+            Button("Heute") { model.page = .today }.keyboardShortcut("1")
+            Button("Wiederholen") { model.page = .review }.keyboardShortcut("2")
+            Button("Synchronisieren") { Task { await model.sync() } }.keyboardShortcut("r")
         }
     }
 }

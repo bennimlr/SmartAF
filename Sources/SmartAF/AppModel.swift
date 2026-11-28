@@ -60,12 +60,17 @@ struct LocalSettings: Codable, Equatable {
     var dailyCap = DailyCap.defaultCap
     /// "Ich habe … Zeit"
     var timeBudget = TimeBudget.any
+    /// Daily reminder (off by default) and its hour
+    var reminderOn = false
+    var reminderHour = 18
+    /// Symbol in the menu bar
+    var menuBar = true
 
     enum OpenInApp: String, Codable, CaseIterable { case paidOnly, always, never }
 
     init() {}
 
-    enum CodingKeys: String, CodingKey { case preferGerman, depth, newPerDay, dayStart, uid, useAI, openInApp, onlyWorthwhile, dailyCap, timeBudget }
+    enum CodingKeys: String, CodingKey { case preferGerman, depth, newPerDay, dayStart, uid, useAI, openInApp, onlyWorthwhile, dailyCap, timeBudget, reminderOn, reminderHour, menuBar }
 
     /// Lenient, so settings saved by an older version keep their values
     init(from decoder: Decoder) throws {
@@ -81,6 +86,9 @@ struct LocalSettings: Codable, Equatable {
         onlyWorthwhile = try c.decodeIfPresent(Bool.self, forKey: .onlyWorthwhile) ?? d.onlyWorthwhile
         dailyCap = try c.decodeIfPresent(Int.self, forKey: .dailyCap) ?? d.dailyCap
         timeBudget = (try? c.decodeIfPresent(TimeBudget.self, forKey: .timeBudget)) ?? d.timeBudget
+        reminderOn = try c.decodeIfPresent(Bool.self, forKey: .reminderOn) ?? d.reminderOn
+        reminderHour = try c.decodeIfPresent(Int.self, forKey: .reminderHour) ?? d.reminderHour
+        menuBar = try c.decodeIfPresent(Bool.self, forKey: .menuBar) ?? d.menuBar
     }
 }
 
@@ -211,6 +219,7 @@ final class AppModel {
             }
             try await syncProgress()
             syncState = .synced(Date())
+            Reminder.update(self)
         } catch {
             syncState = .error(error.localizedDescription)
         }
