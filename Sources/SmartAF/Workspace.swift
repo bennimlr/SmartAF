@@ -116,6 +116,8 @@ struct CenterColumn: View {
             case .highlights: HighlightsPage()
             case .glossary: GlossaryPage()
             case .settings: SettingsView()
+            case .briefing: BriefingPage()
+            case .graph: GraphPage()
             case .reader: if let o = model.open { ReaderPage(target: o).id(o.item.id) }
             case .video: if let o = model.open { VideoPage(target: o).id(o.item.id) }
             }
@@ -173,6 +175,9 @@ struct LeftNav: View {
                     NavRow(icon: "tray", title: "Inbox", page: .inbox, count: model.inboxItems().count)
                     NavRow(icon: "newspaper", title: "News", page: .news,
                            badge: model.expiringNewsCount > 0 ? "\(model.expiringNewsCount) laufen ab" : nil)
+                    NavRow(icon: "waveform", title: "Audio-Briefing", page: .briefing,
+                           badge: model.briefing.isSpeaking ? "läuft" : nil)
+                    NavRow(icon: "point.3.connected.trianglepath.dotted", title: "Wissens-Graph", page: .graph)
                     NavRow(icon: "character.book.closed", title: "Glossar", page: .glossary, count: Glossary.visible(model.progress.glossary).count)
 
                     if model.page == .video, let o = model.open, !o.chapters.isEmpty {

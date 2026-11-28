@@ -938,3 +938,31 @@ final class TenMinutesTests: XCTestCase {
         XCTAssertEqual(TenMinutes.countdown(-3), "noch 0:00")
     }
 }
+
+final class GraphAndBriefingTests: XCTestCase {
+    func testGraphNodesEdgesAndLayout() {
+        let a = LearnItem(id: "a", title: "Inflation erklärt", source: "S", sourceKind: "feed", format: .article, url: "u", status: .done, addedAt: "d")
+        let b = LearnItem(id: "b", title: "Weimarer Republik", source: "S", sourceKind: "feed", format: .article, url: "u", status: .inProgress, addedAt: "d")
+        let c = LearnItem(id: "c", title: "Unberührt", source: "S", sourceKind: "feed", format: .article, url: "u", status: .queued, addedAt: "d")
+        let h = Highlight(id: "h1", itemId: "b", itemTitle: "W", source: "S", url: "u", format: .article, quote: "Hyperinflation 1923", note: "n", created: "d")
+        let t = GlossaryTerm(id: "t1", term: "Inflation", definition: "Geld verliert Wert", created: "d")
+        let g = KnowledgeGraph.build(items: [a, b, c], highlights: [h], terms: [t]) { id in id == "a" ? "Was ist Inflation?" : "" }
+        XCTAssertEqual(Set(g.nodes.map(\.id)), ["i:a", "i:b", "h:h1", "t:t1"])
+        XCTAssertTrue(g.edges.contains(.init(a: "h:h1", b: "i:b")))
+        XCTAssertTrue(g.edges.contains(.init(a: "t:t1", b: "i:a")))
+        let pos = KnowledgeGraph.layout(g.nodes, g.edges)
+        XCTAssertEqual(pos.count, 4)
+        XCTAssertTrue(pos.values.allSatisfy { (0...1).contains($0.x) && (0...1).contains($0.y) })
+        XCTAssertEqual(pos["i:a"]!.x, KnowledgeGraph.layout(g.nodes, g.edges)["i:a"]!.x, "deterministic")
+    }
+
+    func testBriefingUsesOnlyYourText() {
+        let h = Highlight(id: "h", itemId: "i", itemTitle: "Rom", source: "S", url: "u", format: .article, quote: "Der Senat tagte", note: "Machtzentrum", created: "2026-11-20")
+        let old = Highlight(id: "o", itemId: "i", itemTitle: "Alt", source: "S", url: "u", format: .article, quote: "x", note: "y", created: "2026-01-01")
+        let p = Briefing.parts([h, old], today: "2026-11-28")
+        XCTAssertEqual(p.map(\.highlightID), ["h"])
+        XCTAssertEqual(p[0].text, "Aus „Rom“. Zitat: Der Senat tagte. Deine Notiz: Machtzentrum")
+        XCTAssertEqual(Briefing.minutes(p), 1)
+        XCTAssertEqual(Briefing.minutes([]), 0)
+    }
+}

@@ -38,6 +38,7 @@ struct SmartAFApp: App {
             CommandMenu("Lernen") {
                 Button("Suchen / Befehl …") { model.showPalette = true }.keyboardShortcut("k")
                 Button("Kontrast-Modus") { model.showContrast.toggle() }.keyboardShortcut("k", modifiers: [.command, .shift])
+                Button("Audio-Briefing") { model.startBriefing() }.keyboardShortcut("a", modifiers: [.command, .shift])
                 Button("Heute") { model.page = .today }.keyboardShortcut("1")
                 Button("Wiederholen") { model.page = .review }.keyboardShortcut("2")
                 Button("Synchronisieren") { Task { await model.sync() } }.keyboardShortcut("r")

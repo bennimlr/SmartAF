@@ -285,12 +285,15 @@ struct ContrastBox: View {
     }
 }
 
-/// ⌘K: paste a URL to save it, or jump anywhere (semantic search comes with UI-6)
+/// ⌘K: semantic search in your archive, commands, and "paste a URL to save it"
 struct CommandPalette: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openWindow) private var openWindow
+    @Environment(\.openURL) private var openURL
     @State private var query = ""
     @State private var index = 0
+    @State private var results: [Passage] = []
     @FocusState private var focused: Bool
 
     struct Command: Identifiable { let id = UUID(); let title: String; let hint: String; let run: () -> Void }
@@ -299,28 +302,52 @@ struct CommandPalette: View {
         var list: [Command] = []
         let q = query.trimmingCharacters(in: .whitespaces)
         if let url = URL(string: q), url.scheme?.hasPrefix("http") == true, url.host != nil {
-            list.append(Command(title: "Link speichern: \(url.host ?? q)", hint: "landet in Meine Liste") { model.saveURL(url) })
+            list.append(Command(title: "Link speichern: \(url.host ?? q)", hint: "im Hintergrund → Meine Liste") { model.saveURL(url) })
+            return list
         }
-        let nav: [(String, Page)] = [("Heute", .today), ("Inbox", .inbox), ("News", .news), ("Wiederholen", .review),
-                                     ("Meine Liste", .myList), ("Highlights", .highlights), ("Karten", .allCards)]
-            + Topics.all.map { ("\($0.emoji) \($0.name)", Page.topic($0.id)) }
+        list.append(Command(title: "Audio-Briefing starten", hint: "⌘⇧A") { model.startBriefing() })
+        list.append(Command(title: "Kontrast-Ansicht öffnen", hint: "⌘⇧K") { model.openContrast() })
+        list.append(Command(title: "Ich habe 10 Minuten", hint: "Session") { model.startTenMinutes() })
+        let nav: [(String, Page)] = [("Heute", .today), ("Inbox", .inbox), ("News", .news), ("Wiederholen", .review), ("Meine Liste", .myList),
+                                     ("Highlights", .highlights), ("Glossar", .glossary), ("Wissens-Graph", .graph), ("Karten", .allCards),
+                                     ("Einstellungen", .settings)] + Topics.all.map { ("\($0.emoji) \($0.name)", Page.topic($0.id)) }
         for (title, page) in nav { list.append(Command(title: title, hint: "öffnen") { model.page = page }) }
         list.append(Command(title: "Synchronisieren", hint: "⌘R") { Task { await model.sync() } })
-        guard !q.isEmpty, list.first?.title.hasPrefix("Link") != true else { return list }
+        guard !q.isEmpty else { return list }
         return list.filter { $0.title.localizedCaseInsensitiveContains(q) }
     }
 
     var body: some View {
-        let list = commands
+        let cmds = commands
+        let total = results.count + cmds.count
         VStack(spacing: 0) {
             TextField("Suchen, Befehl oder URL einfügen", text: $query)
                 .textFieldStyle(.plain).font(Theme.sans(18)).padding(16).focused($focused)
-                .onSubmit { run(list) }
+                .onSubmit { run(cmds) }
             Rectangle().fill(Theme.line).frame(height: 1)
             ScrollView {
                 VStack(alignment: .leading, spacing: 1) {
-                    Text("BEFEHLE").font(Theme.sans(10.5, weight: .semibold)).foregroundStyle(Theme.faint).padding(.horizontal, 16).padding(.top, 10)
-                    ForEach(Array(list.enumerated()), id: \.element.id) { i, c in
+                    if !results.isEmpty {
+                        section("In deinem Archiv")
+                        ForEach(Array(results.enumerated()), id: \.element.id) { i, p in
+                            HStack(alignment: .top, spacing: 10) {
+                                SourceChip(text: SourceChip.abbreviation(source: p.source, isVideo: p.format == .video, isPodcast: p.format == .podcast))
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("\(p.title) · \(p.section)").font(Theme.sans(12.5, weight: .semibold)).lineLimit(1)
+                                    Text(ArchiveSearch.snippet(p, query: query)).font(Theme.serif(13)).foregroundStyle(Theme.mute).lineLimit(2)
+                                }
+                                Spacer()
+                                Text(kind(p)).font(Theme.sans(10.5)).foregroundStyle(Theme.faint)
+                            }
+                            .padding(.horizontal, 16).padding(.vertical, 7)
+                            .background(i == index ? Theme.accentSoft : .clear)
+                            .contentShape(Rectangle())
+                            .onTapGesture { index = i; run(cmds) }
+                        }
+                    }
+                    section("Befehle")
+                    ForEach(Array(cmds.enumerated()), id: \.element.id) { j, c in
+                        let i = results.count + j
                         HStack {
                             Text(c.title).font(Theme.sans(13.5))
                             Spacer()
@@ -329,26 +356,51 @@ struct CommandPalette: View {
                         .padding(.horizontal, 16).padding(.vertical, 7)
                         .background(i == index ? Theme.accentSoft : .clear)
                         .contentShape(Rectangle())
-                        .onTapGesture { index = i; run(list) }
+                        .onTapGesture { index = i; run(cmds) }
                     }
                 }
             }
-            .frame(height: 320)
+            .frame(height: 380)
             Rectangle().fill(Theme.line).frame(height: 1)
             Text("↵ öffnen · ↑↓ auswählen · esc schließen").font(Theme.mono(10.5)).foregroundStyle(Theme.faint).padding(9)
         }
-        .frame(width: 620)
+        .frame(width: 680)
         .background(Theme.raise)
-        .onAppear { focused = true }
-        .onChange(of: query) { index = 0 }
-        .onKeyPress(.downArrow) { index = min(index + 1, max(0, list.count - 1)); return .handled }
+        .onAppear { focused = true; ArchiveSearch.shared.build(model) }
+        .task(id: query) {
+            index = 0
+            try? await Task.sleep(for: .milliseconds(250))   // debounce
+            if Task.isCancelled { return }
+            let q = query
+            results = URL(string: q)?.scheme?.hasPrefix("http") == true ? [] : ArchiveSearch.shared.search(q)
+        }
+        .onKeyPress(.downArrow) { index = min(index + 1, max(0, total - 1)); return .handled }
         .onKeyPress(.upArrow) { index = max(0, index - 1); return .handled }
         .onExitCommand { dismiss() }
     }
 
-    func run(_ list: [Command]) {
-        guard list.indices.contains(index) else { return }
-        list[index].run()
+    func section(_ t: String) -> some View {
+        Text(t.uppercased()).font(Theme.sans(10.5, weight: .semibold)).foregroundStyle(Theme.faint).padding(.horizontal, 16).padding(.top, 10)
+    }
+
+    func kind(_ p: Passage) -> String {
+        switch p.kind { case .highlight: "Highlight"; case .paragraph: p.section; case .transcript: p.section }
+    }
+
+    func run(_ cmds: [Command]) {
+        if results.indices.contains(index) {
+            open(results[index])
+        } else if cmds.indices.contains(index - results.count) {
+            cmds[index - results.count].run()
+        }
         dismiss()
+    }
+
+    func open(_ p: Passage) {
+        let jump = Jump(model: model, openWindow: openWindow, openURL: openURL)
+        if let h = p.highlight { jump.highlight(h); return }
+        let item = model.progress.items[p.itemId] ?? LearnItem(id: p.itemId, title: p.title, source: p.source, sourceKind: "feed",
+                                                                format: p.format, url: p.url, addedAt: model.today)
+        if p.format == .video { model.openVideo(item, start: p.timestamp) } else { model.openReader(item) }
     }
 }

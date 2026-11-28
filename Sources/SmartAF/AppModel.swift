@@ -3,7 +3,7 @@ import Observation
 import SmartAFCore
 
 enum Page: Hashable {
-    case today, review, topic(String), allCards, myList, highlights, inbox, news, reader, video, glossary, settings
+    case today, review, topic(String), allCards, myList, highlights, inbox, news, reader, video, glossary, settings, briefing, graph
 
     init?(launchArgument s: String) {
         switch s {
@@ -16,6 +16,8 @@ enum Page: Hashable {
         case "cards": self = .allCards
         case "glossary": self = .glossary
         case "settings": self = .settings
+        case "briefing": self = .briefing
+        case "graph": self = .graph
         default:
             guard s.hasPrefix("topic:") else { return nil }
             self = .topic(String(s.dropFirst(6)))
@@ -113,6 +115,7 @@ final class AppModel {
     var videoSeconds: [String: Int] = [:]
     private var fetchingDurations: Set<String> = []
     let player = PodcastPlayer()
+    let briefing = BriefingPlayer()
     /// The item the inspector shows
     var selected: LearnItem?
     var selectedFeed: FeedItem?
@@ -567,6 +570,13 @@ final class AppModel {
     }
 
     func endSession() { session = nil }
+
+    /// Audio-Briefing: reads your recent highlights and notes (⌘⇧A toggles)
+    func startBriefing() {
+        if briefing.isSpeaking { briefing.stop(); return }
+        page = .briefing
+        briefing.start(Briefing.parts(Array(progress.highlights.values), today: today))
+    }
 
     /// Saves a link from the palette: on your list right away, title fetched in the background
     func saveURL(_ url: URL) {
