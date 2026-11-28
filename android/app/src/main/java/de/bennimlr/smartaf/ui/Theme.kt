@@ -36,9 +36,9 @@ val LocalPalette = staticCompositionLocalOf { LightPalette }
 
 object T {
     val c: Palette @Composable get() = LocalPalette.current
-    fun serif(size: Int, weight: FontWeight = FontWeight.Normal) = TextStyle(fontFamily = FontFamily.Serif, fontSize = size.sp, fontWeight = weight, lineHeight = (size * 1.45).sp)
-    fun sans(size: Int, weight: FontWeight = FontWeight.Normal) = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = size.sp, fontWeight = weight, lineHeight = (size * 1.35).sp)
-    fun mono(size: Int) = TextStyle(fontFamily = FontFamily.Monospace, fontSize = size.sp)
+    fun serif(size: Number, weight: FontWeight = FontWeight.Normal) = TextStyle(fontFamily = FontFamily.Serif, fontSize = size.toFloat().sp, fontWeight = weight, lineHeight = (size.toFloat() * 1.45f).sp)
+    fun sans(size: Number, weight: FontWeight = FontWeight.Normal) = TextStyle(fontFamily = FontFamily.SansSerif, fontSize = size.toFloat().sp, fontWeight = weight, lineHeight = (size.toFloat() * 1.35f).sp)
+    fun mono(size: Number) = TextStyle(fontFamily = FontFamily.Monospace, fontSize = size.toFloat().sp)
 }
 
 @Composable

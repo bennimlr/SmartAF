@@ -153,7 +153,6 @@ fun ReaderScreen(item0: LearnItem) {
     var selection by remember { mutableStateOf("") }
     var highlighting by remember { mutableStateOf<String?>(null) }
     var showDone by remember { mutableStateOf(false) }
-    var showContrast by remember { mutableStateOf(false) }
     var scroll by remember { mutableDoubleStateOf(item.progress) }
     val main = remember { Handler(Looper.getMainLooper()) }
     val readability = remember { ctx.assets.open("readability.js").bufferedReader().use { it.readText() } }
@@ -244,7 +243,7 @@ fun ReaderScreen(item0: LearnItem) {
 
     Column(Modifier.fillMaxSize().background(T.c.bg)) {
         TopBar(item.source, onBack = { nav.pop() }) {
-            if (feed != null) IconButton(onClick = { showContrast = true }) { Text("◐", style = T.sans(18), color = T.c.amber) }
+            if (feed != null) IconButton(onClick = { nav.push(Screen.Kontrast(feed)) }) { Text("◐", style = T.sans(18), color = T.c.amber) }
             TextButton(onClick = { if (mode == Mode.READER) showOriginal() else article?.let { showReader(it) } }) {
                 Text(if (mode == Mode.READER) "Original" else "Lesemodus", style = T.sans(13))
             }
@@ -288,7 +287,6 @@ fun ReaderScreen(item0: LearnItem) {
         }
     }
     if (showDone) DoneDialog(item, feed, article?.blocks?.filter { it.first == "p" }?.map { it.second } ?: emptyList(), emptyList()) { showDone = false }
-    if (showContrast && feed != null) ContrastDialog(feed) { showContrast = false }
 }
 
 /** Save a passage (verbatim, checked) or a moment (timestamp) with your own words */
@@ -368,25 +366,4 @@ fun DoneDialog(item: LearnItem, feed: FeedItem?, paragraphs: List<String>, chapt
             }) { Text("Erledigt") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Noch nicht") } })
-}
-
-/** Kontrast-Modus: the same subject at other outlets – links only, nothing generated */
-@Composable
-fun ContrastDialog(feed: FeedItem, onDismiss: () -> Unit) {
-    val nav = LocalNav.current
-    val others = remember { Contrast.others(feed, AppModel.feeds.values.flatten().distinctBy { it.id }) }
-    AlertDialog(onDismissRequest = onDismiss,
-        title = { Text("Andere Perspektiven", style = T.serif(20, FontWeight.SemiBold)) },
-        text = {
-            if (others.isEmpty()) Text("Gerade berichtet keine andere deiner Quellen darüber.", style = T.sans(14), color = T.c.mute)
-            else LazyColumn {
-                items(others) { o ->
-                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable { onDismiss(); nav.open(AppModel.learnItem(o)) }.padding(vertical = 8.dp)) {
-                        Text(o.sourceName + (if (o.paid) " · Abo" else "") + " · " + o.language.uppercase(), style = T.sans(12, FontWeight.Medium), color = T.c.amber)
-                        Text(o.title, style = T.serif(16), color = T.c.fg)
-                    }
-                }
-            }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Schließen") } })
 }

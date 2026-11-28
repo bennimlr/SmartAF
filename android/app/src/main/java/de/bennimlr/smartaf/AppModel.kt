@@ -227,6 +227,31 @@ object AppModel {
         return feeds.filterKeys { it in on }.values.flatten().distinctBy { it.id }.sortedByDescending { it.published ?: 0 }
     }
 
+    /** Sources whose topic is "Nachrichten" (built-in or moved there) */
+    fun newsSourceIDs(): Set<String> = enabledSources().filter { it.topicId == "news" }.map { it.source.id }.toSet()
+
+    /** News: from news sources, at most 3 days old, not triaged yet (older ones disappear silently) */
+    fun newsItems(): List<FeedItem> {
+        val ids = newsSourceIDs()
+        val cutoff = System.currentTimeMillis() - 3L * 86_400_000
+        return feeds.filterKeys { it in ids }.values.flatten().distinctBy { it.id }
+            .filter { (it.published ?: System.currentTimeMillis()) >= cutoff && progress.status(it.id) == ItemStatus.NEW }
+            .sortedByDescending { it.published ?: 0 }
+    }
+
+    /** Inbox: new, not yet triaged items from your other sources (last 3 weeks), by signal (your stars) then newest */
+    fun inboxItems(): List<FeedItem> {
+        val news = newsSourceIDs()
+        val on = enabledSources().map { it.source.id }.toSet() - news
+        val cutoff = System.currentTimeMillis() - 21L * 86_400_000
+        val avg = progress.sourceAverages()
+        return feeds.filterKeys { it in on }.values.flatten().distinctBy { it.id }
+            .filter { (it.published ?: System.currentTimeMillis()) >= cutoff && progress.status(it.id) == ItemStatus.NEW }
+            .sortedWith(compareByDescending<FeedItem> { avg[it.sourceName] ?: 2.5 }.thenByDescending { it.published ?: 0 })
+    }
+
+    fun signal(f: FeedItem): Double? = progress.sourceAverages()[f.sourceName]
+
     fun feedItem(id: String): FeedItem? = feeds.values.asSequence().flatten().firstOrNull { it.id == id }
 
     fun refreshFeedsIfOld() { if (System.currentTimeMillis() - lastFetch > 30 * 60_000) refreshFeeds() }

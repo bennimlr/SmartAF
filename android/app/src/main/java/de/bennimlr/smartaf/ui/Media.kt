@@ -81,7 +81,6 @@ fun VideoScreen(item0: LearnItem, start: Double?) {
     var query by remember { mutableStateOf("") }
     var marking by remember { mutableStateOf<Pair<String, Double>?>(null) }
     var showDone by remember { mutableStateOf(false) }
-    var showContrast by remember { mutableStateOf(false) }
     val supported = remember { WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT) && WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER) }
     val lang = feed?.language ?: "de"
     val listState = rememberLazyListState()
@@ -129,7 +128,7 @@ fun VideoScreen(item0: LearnItem, start: Double?) {
 
     Column(Modifier.fillMaxSize().background(T.c.bg)) {
         TopBar(item.source, onBack = { nav.pop() }) {
-            if (feed != null) IconButton(onClick = { showContrast = true }) { Text("◐", style = T.sans(18), color = T.c.amber) }
+            if (feed != null) IconButton(onClick = { nav.push(Screen.Kontrast(feed)) }) { Text("◐", style = T.sans(18), color = T.c.amber) }
             IconButton(onClick = { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(item0.url + (if (time > 5) (if (item0.url.contains("?")) "&" else "?") + "t=${time.toInt()}s" else "")))) }) {
                 Icon(Icons.Filled.PlayArrow, "In YouTube öffnen", tint = T.c.mute)
             }
@@ -179,7 +178,6 @@ fun VideoScreen(item0: LearnItem, start: Double?) {
         HighlightDialog(item, q, t, transcript.joinToString(" ") { it.text }, onDismiss = { marking = null }) { marking = null }
     }
     if (showDone) DoneDialog(item, feed, emptyList(), feed?.chapters ?: emptyList()) { showDone = false }
-    if (showContrast && feed != null) ContrastDialog(feed) { showContrast = false }
 }
 
 @Composable
