@@ -74,18 +74,28 @@ struct ArticleTextView: NSViewRepresentable {
 
     func updateNSView(_ tv: NSTextView, context: Context) {
         context.coordinator.onAction = onAction
-        let key = "\(blocks.count)-\(blocks.first?.text.prefix(30) ?? "")-\(quotes.count)"
-        guard context.coordinator.rendered != key else { return }
-        context.coordinator.rendered = key
+        apply(tv, context.coordinator)
+    }
+
+    /// Sets the text if it changed – also called from sizeThatFits, so the height is always measured on the real text
+    /// (SwiftUI may ask for the size before updateNSView ran; measuring an empty view let the card below overlap)
+    private func apply(_ tv: NSTextView, _ c: Coordinator) {
+        let key = "\(blocks.count)-\(blocks.first?.text.prefix(30) ?? "")-\(blocks.last?.text.suffix(30) ?? "")-\(quotes.count)"
+        guard c.rendered != key else { return }
+        c.rendered = key
         tv.textStorage?.setAttributedString(Self.attributed(blocks, quotes: quotes))
     }
 
     func sizeThatFits(_ proposal: ProposedViewSize, nsView tv: NSTextView, context: Context) -> CGSize? {
+        apply(tv, context.coordinator)
         let w = min(proposal.width ?? Self.width, Self.width)
         guard let lm = tv.layoutManager, let tc = tv.textContainer else { return nil }
+        tc.widthTracksTextView = false
         tc.containerSize = NSSize(width: w, height: .greatestFiniteMagnitude)
         lm.ensureLayout(for: tc)
-        return CGSize(width: w, height: ceil(lm.usedRect(for: tc).height) + 8)
+        let h = ceil(lm.usedRect(for: tc).height) + 12
+        tv.setFrameSize(NSSize(width: w, height: h))
+        return CGSize(width: w, height: h)
     }
 
     func makeCoordinator() -> Coordinator { Coordinator() }
@@ -199,7 +209,7 @@ struct ReaderPage: View {
                     ArticleTextView(blocks: blocks, quotes: model.highlights(for: item.id).map(\.quote).filter { !$0.isEmpty }) { action, text in
                         handle(action, text)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
                     EndOfItem(item: item, paragraphs: blocks.filter { $0.kind == "p" }.map(\.text))
                         .padding(.top, 24)
                 }

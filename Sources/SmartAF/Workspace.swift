@@ -23,9 +23,15 @@ struct Workspace: View {
     @AppStorage("navCollapsed") private var navCollapsed = false
     @AppStorage("inspectorCollapsed") private var inspectorCollapsed = false
 
+    @State private var width: CGFloat = 1400
+
+    /// Too narrow for three columns: the inspector folds away first, then the nav (your [ ] choice is kept)
+    var showNav: Bool { !navCollapsed && width >= 820 }
+    var showInspector: Bool { !inspectorCollapsed && width >= 1180 }
+
     var body: some View {
         HStack(spacing: 0) {
-            if !navCollapsed {
+            if showNav {
                 LeftNav()
                     .frame(width: Theme.navWidth)
                     .background(Theme.side)
@@ -36,7 +42,7 @@ struct Workspace: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(Theme.bg)
                 .overlay(alignment: .top) { collapsedHints }
-            if !inspectorCollapsed {
+            if showInspector {
                 Rectangle().fill(Theme.line).frame(width: 1)
                 Inspector()
                     .frame(width: Theme.inspectorWidth)
@@ -45,6 +51,7 @@ struct Workspace: View {
             }
         }
         .foregroundStyle(Theme.fg)
+        .background(GeometryReader { g in Color.clear.onAppear { width = g.size.width }.onChange(of: g.size.width) { width = g.size.width } })
         .background(KeyMonitor { key in
             switch key {
             case "[": withAnimation(Motion.spring) { navCollapsed.toggle() }; return true
@@ -57,12 +64,12 @@ struct Workspace: View {
 
     @ViewBuilder var collapsedHints: some View {
         HStack {
-            if navCollapsed {
+            if !showNav {
                 Button("[ Navigation") { withAnimation(Motion.spring) { navCollapsed = false } }
                     .padding(.leading, 78)
             }
             Spacer()
-            if inspectorCollapsed {
+            if !showInspector {
                 Button("Co-Pilot ]") { withAnimation(Motion.spring) { inspectorCollapsed = false } }
                     .padding(.trailing, 14)
             }
@@ -125,6 +132,7 @@ struct CenterColumn: View {
         }
         .padding(.top, 28)   // room for the window buttons (hidden title bar)
         .scrollContentBackground(.hidden)
+        .safeAreaInset(edge: .bottom, spacing: 0) { NowPlayingBar() }
     }
 }
 
@@ -223,7 +231,6 @@ struct LeftNav: View {
 
             VStack(spacing: 0) {
                 Rectangle().fill(Theme.line).frame(height: 1)
-                NavMiniPlayer()
                 SyncBadge().padding(.horizontal, 12).padding(.vertical, 7)
             }
         }
@@ -386,6 +393,104 @@ struct InspectorSection<Content: View>: View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title).font(Theme.sans(12, weight: .semibold))
             content
+        }
+    }
+}
+
+/// Slim "now playing" bar at the bottom of the centre column (stays when the nav is collapsed)
+struct NowPlayingBar: View {
+    @Environment(AppModel.self) private var model
+    @State private var request: HighlightRequest?
+
+    var body: some View {
+        let p = model.player
+        if let ep = p.episode {
+            VStack(spacing: 6) {
+                ScrubLine(position: p.position, length: p.length) { p.seek(to: $0) }
+                HStack(spacing: 14) {
+                    if let img = ep.imageURL, let url = URL(string: img) {
+                        AsyncImage(url: url) { $0.resizable().scaledToFill() } placeholder: { Theme.line }
+                            .frame(width: 34, height: 34).clipShape(RoundedRectangle(cornerRadius: 6))
+                    }
+                    VStack(alignment: .leading, spacing: 1) {
+                        HStack(spacing: 6) {
+                            if p.isPlaying { Equalizer() }
+                            Text(ep.title).font(Theme.sans(12.5, weight: .semibold)).lineLimit(1)
+                        }
+                        Text("\(ep.sourceName) · \(PodcastPlayer.clock(p.position)) / \(PodcastPlayer.clock(p.length))")
+                            .font(Theme.mono(10.5)).foregroundStyle(Theme.mute)
+                    }
+                    Spacer(minLength: 8)
+                    Button { p.skip(-15) } label: { Image(systemName: "gobackward.15") }.help("15 s zurück")
+                    Button { p.toggle() } label: {
+                        Image(systemName: p.isPlaying ? "pause.fill" : "play.fill").frame(width: 30, height: 30)
+                            .background(Theme.fg, in: Circle()).foregroundStyle(Theme.bg)
+                    }
+                    .keyboardShortcut(.space, modifiers: [.option])
+                    Button { p.skip(15) } label: { Image(systemName: "goforward.15") }.help("15 s vor")
+                    Menu {
+                        ForEach([0.8, 1.0, 1.25, 1.5, 1.75, 2.0], id: \.self) { r in
+                            Button(String(format: "%.2g×", r)) { p.rate = Float(r) }
+                        }
+                    } label: { Text(String(format: "%.2g×", p.rate)).font(Theme.mono(11)) }
+                    .menuStyle(.borderlessButton).fixedSize().help("Geschwindigkeit")
+                    if !p.chapters.isEmpty {
+                        Menu {
+                            ForEach(p.chapters, id: \.self) { ch in
+                                Button("\(PodcastPlayer.clock(Double(ch.seconds)))  \(ch.title)") { p.seek(to: Double(ch.seconds)) }
+                            }
+                        } label: { Image(systemName: "list.bullet") }
+                        .menuStyle(.borderlessButton).fixedSize().help("Kapitel")
+                    }
+                    Button {
+                        request = HighlightRequest(itemId: ep.id, itemTitle: ep.title, source: ep.sourceName, url: ep.link,
+                                                   format: .podcast, quote: "", timestamp: p.position)
+                    } label: { Label("Stelle markieren", systemImage: "highlighter").font(Theme.sans(12)) }
+                    Button { p.stop() } label: { Image(systemName: "xmark") }.help("Beenden")
+                }
+                .buttonStyle(.plain)
+                .font(.system(size: 14))
+            }
+            .padding(.horizontal, 20).padding(.top, 4).padding(.bottom, 10)
+            .background(Theme.side)
+            .overlay(alignment: .top) { Rectangle().fill(Theme.line).frame(height: 1) }
+            .highlightSheet($request)
+            .transition(.move(edge: .bottom).combined(with: .opacity))
+        }
+    }
+}
+
+/// Seekable progress line
+struct ScrubLine: View {
+    let position: Double
+    let length: Double
+    let onSeek: (Double) -> Void
+    var body: some View {
+        GeometryReader { g in
+            ZStack(alignment: .leading) {
+                Capsule().fill(Theme.line).frame(height: 3)
+                Capsule().fill(Theme.accent).frame(width: length > 0 ? g.size.width * min(1, position / length) : 0, height: 3)
+            }
+            .frame(maxHeight: .infinity)
+            .contentShape(Rectangle())
+            .onTapGesture { p in if length > 0 { onSeek(length * Double(p.x / g.size.width)) } }
+        }
+        .frame(height: 10)
+    }
+}
+
+/// Small animated equalizer for "Läuft" (still when Reduce Motion is on)
+struct Equalizer: View {
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 0.15, paused: Motion.reduce)) { t in
+            let s = t.date.timeIntervalSinceReferenceDate
+            HStack(alignment: .bottom, spacing: 1.5) {
+                ForEach(0..<3) { i in
+                    Capsule().fill(Theme.accent)
+                        .frame(width: 2.5, height: Motion.reduce ? 6 : 3 + 7 * abs(sin(s * 4 + Double(i) * 1.3)))
+                }
+            }
+            .frame(width: 12, height: 11, alignment: .bottom)
         }
     }
 }

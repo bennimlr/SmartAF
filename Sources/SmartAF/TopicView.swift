@@ -174,7 +174,8 @@ struct FeedRow: View {
                 HStack {
                     if item.isPodcast {
                         let playing = model.player.episode?.id == item.id && model.player.isPlaying
-                        Button(playing ? "Pause" : "Abspielen", systemImage: playing ? "pause.fill" : "play.fill") {
+                        if playing { Equalizer() }
+                        Button(playing ? "Pause" : (model.player.episode?.id == item.id ? "Weiter" : "Abspielen"), systemImage: playing ? "pause.fill" : "play.fill") {
                             if model.player.episode?.id == item.id { model.player.toggle() } else { model.player.play(item); model.started(learn) }
                         }
                         Button("Auf Spotify öffnen", systemImage: "music.note") {

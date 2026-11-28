@@ -136,7 +136,11 @@ struct QueueRow: View {
     @ViewBuilder var actions: some View {
         let learn = model.learnItem(item)
         HStack(spacing: 10) {
-            Button(item.isPodcast ? "Abspielen" : (item.isVideo ? "Ansehen" : "Lesen")) { open() }
+            let playing = model.player.episode?.id == item.id && model.player.isPlaying
+            if playing { Equalizer() }
+            Button(item.isPodcast ? (playing ? "Pause" : "Abspielen") : (item.isVideo ? "Ansehen" : "Lesen")) {
+                if item.isPodcast && model.player.episode?.id == item.id { model.player.toggle() } else { open() }
+            }
                 .buttonStyle(.borderedProminent).tint(Theme.accent)
             ItemActions(item: learn)
         }

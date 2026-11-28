@@ -42,13 +42,19 @@ final class PodcastPlayer {
             }
         }
         p.play()
+        p.rate = rate
         isPlaying = true
     }
 
     func toggle() {
         guard let player else { return }
-        if isPlaying { player.pause() } else { player.play() }
+        if isPlaying { player.pause() } else { player.play(); player.rate = rate }
         isPlaying.toggle()
+    }
+
+    /// Playback speed (0.8 … 2×)
+    var rate: Float = 1 {
+        didSet { if isPlaying { player?.rate = rate } }
     }
 
     func skip(_ seconds: Double) {
