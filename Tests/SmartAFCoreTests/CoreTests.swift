@@ -919,3 +919,22 @@ final class FeynmanTests: XCTestCase {
         XCTAssertEqual(try JSONDecoder().decode(LearnProgress.self, from: JSONEncoder().encode(p)).ratings, p.ratings)
     }
 }
+
+final class TenMinutesTests: XCTestCase {
+    func h(_ id: String, _ created: String) -> Highlight {
+        Highlight(id: id, itemId: "i", itemTitle: "T", source: "S", url: "u", format: .article, quote: "q", note: "n", created: created)
+    }
+
+    func testPlan() {
+        let reads = [TenMinutes.ReadCandidate(id: "long", minutes: 12, isVideo: false, signal: 5),
+                     TenMinutes.ReadCandidate(id: "short", minutes: 3, isVideo: false, signal: 3),
+                     TenMinutes.ReadCandidate(id: "vid", minutes: 10, isVideo: true, signal: 5, chapterStart: 42)]
+        let steps = TenMinutes.plan(dueCards: ["c1", "c2", "c3", "c4"], highlights: [h("new", "2026-11-27"), h("old", "2026-11-01")],
+                                    reads: reads, today: "2026-11-28")
+        XCTAssertEqual(steps, [.card("c1"), .card("c2"), .card("c3"), .reflection("old"), .read("short")])
+        let noShort = TenMinutes.plan(dueCards: [], highlights: [], reads: Array(reads.filter { $0.id != "short" }), today: "2026-11-28")
+        XCTAssertEqual(noShort, [.clip("vid", 42, 132)])
+        XCTAssertEqual(TenMinutes.countdown(462), "noch 7:42")
+        XCTAssertEqual(TenMinutes.countdown(-3), "noch 0:00")
+    }
+}

@@ -554,11 +554,19 @@ final class AppModel {
         }
     }
 
-    /// "Ich habe 10 Minuten" (the full session comes with UI-5)
+    /// The running 10-minute session (full window)
+    var session: [TenMinutes.Step]?
+
+    /// "Ich habe 10 Minuten": 3 due cards, 1 reflection on an older highlight, 1 short read or a 90-second clip
     func startTenMinutes() {
-        settings.timeBudget = .fifteen
-        page = .today
+        let reads = inboxItems().filter { !$0.isPaid && !$0.isPodcast }.prefix(300).map { f in
+            TenMinutes.ReadCandidate(id: f.id, minutes: minutes(f)?.minutes, isVideo: f.isVideo, signal: signal(f) ?? 2.5,
+                                     chapterStart: f.chapters.flatMap { $0.count > 1 ? Double($0[1].seconds) : nil })
+        }
+        session = TenMinutes.plan(dueCards: queue().ids, highlights: Array(progress.highlights.values), reads: Array(reads), today: today)
     }
+
+    func endSession() { session = nil }
 
     /// Saves a link from the palette: on your list right away, title fetched in the background
     func saveURL(_ url: URL) {

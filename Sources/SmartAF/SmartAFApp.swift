@@ -67,11 +67,20 @@ struct ContentView: View {
     var body: some View {
         @Bindable var model = model
         Workspace()
+            .overlay {
+                if let steps = model.session {
+                    SessionView(steps: steps).transition(.opacity)
+                }
+            }
+            .animation(Motion.fade, value: model.session == nil)
             .sheet(isPresented: $model.showPalette) { CommandPalette() }
             .onAppear {
                 // for screenshots: open -a SmartAF --args -page inbox
                 if let p = UserDefaults.standard.string(forKey: "page").flatMap(Page.init(launchArgument:)) { model.page = p }
                 if UserDefaults.standard.bool(forKey: "contrast") { model.showContrast = true }
+                if UserDefaults.standard.bool(forKey: "session") {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 3) { model.startTenMinutes() }
+                }
                 for key in ["openReader", "openVideo"] {
                     guard let link = UserDefaults.standard.string(forKey: key) else { continue }
                     DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
