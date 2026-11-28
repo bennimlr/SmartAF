@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -28,3 +28,11 @@ jobs:
         with:
           name: smartaf-apk-unsigned
           path: android/app/build/outputs/apk/release/*.apk
+      # unsigned build as a pre-release, so it can be fetched and signed with the key kept outside the repo
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-build-${{ github.run_number }}
+          name: SmartAF Android build ${{ github.run_number }} (unsigned)
+          target_commitish: ${{ github.sha }}
+          prerelease: true
+          files: android/app/build/outputs/apk/release/app-release-unsigned.apk
