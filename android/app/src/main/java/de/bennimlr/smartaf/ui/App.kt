@@ -62,7 +62,14 @@ fun App() {
         val screen = nav.current
         Scaffold(
             containerColor = T.c.bg,
-            bottomBar = { if (nav.stack.isEmpty()) BottomBar(nav) },
+            bottomBar = {
+                Column {
+                    val playing = Audio.nowItem
+                    val onPodcast = (screen as? Screen.Open)?.item?.id == playing?.id
+                    if (playing != null && !onPodcast) MiniPlayer(playing) { nav.open(playing) }
+                    if (nav.stack.isEmpty()) BottomBar(nav)
+                }
+            },
         ) { pad ->
             Box(Modifier.fillMaxSize().padding(pad)) {
                 when (screen) {
@@ -87,6 +94,26 @@ fun App() {
             }
         }
         nav.sheet?.let { InspectorSheet(it) { nav.sheet = null } }
+    }
+}
+
+/** Mini player above the tabs while a podcast is loaded */
+@Composable
+private fun MiniPlayer(item: LearnItem, open: () -> Unit) {
+    var playing by remember { mutableStateOf(false) }
+    LaunchedEffect(item.id) { while (true) { playing = Audio.controller?.isPlaying == true; kotlinx.coroutines.delay(700) } }
+    Hairline()
+    Row(Modifier.fillMaxWidth().background(T.c.raise).clickable(onClick = open).padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        SourceChip(item.source, false, true)
+        Column(Modifier.weight(1f).padding(start = 10.dp)) {
+            Text(item.title, style = T.sans(13, FontWeight.SemiBold), color = T.c.fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(item.source, style = T.sans(11.5f), color = T.c.mute, maxLines = 1)
+        }
+        TextButton(onClick = { Audio.controller?.let { if (it.isPlaying) it.pause() else it.play() } }) {
+            Text(if (playing) "❚❚" else "▶", style = T.sans(16, FontWeight.Bold), color = T.c.fg)
+        }
+        IconButton(onClick = { Audio.stop() }) { Icon(Icons.Filled.Close, "Beenden", tint = T.c.faint) }
     }
 }
 
@@ -214,10 +241,17 @@ fun AboBadge() {
         modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(T.c.amberSoft).padding(horizontal = 5.dp, vertical = 1.dp))
 }
 
+/** German relative time, like the Mac: "vor 16 Stunden" */
 fun ago(millis: Long?): String {
     if (millis == null) return ""
     val m = (System.currentTimeMillis() - millis) / 60_000
-    return when { m < 60 -> "${maxOf(1, m)} Min"; m < 24 * 60 -> "${m / 60} Std"; m < 48 * 60 -> "gestern"; else -> "${m / 1440} T" }
+    return when {
+        m < 1 -> "gerade eben"
+        m < 60 -> if (m == 1L) "vor 1 Minute" else "vor $m Minuten"
+        m < 24 * 60 -> (m / 60).let { if (it == 1L) "vor 1 Stunde" else "vor $it Stunden" }
+        m < 48 * 60 -> "gestern"
+        else -> "vor ${m / 1440} Tagen"
+    }
 }
 
 fun firstSentence(s: String): String {
@@ -236,7 +270,24 @@ fun ItemRow(item: LearnItem, published: Long? = null, teaser: String? = null, al
     val nav = LocalNav.current
     val v = AppModel.version
     val status = remember(v, item.id) { AppModel.progress.status(item.id) }
-    Row(Modifier.fillMaxWidth().combinedClickable(onClick = { nav.open(item) }, onLongClick = { nav.sheet = item })
+    // swipe right = Später, swipe left = Archivieren (same as the Mac's mobile mapping)
+    val swipe = rememberSwipeToDismissBoxState(confirmValueChange = { value ->
+        val day = AppModel.today
+        when (value) {
+            SwipeToDismissBoxValue.StartToEnd -> AppModel.change { it.setStatus(item, ItemStatus.QUEUED, day) }
+            SwipeToDismissBoxValue.EndToStart -> AppModel.change { it.setStatus(item, ItemStatus.ARCHIVED, day) }
+            else -> {}
+        }
+        false
+    }, positionalThreshold = { it * 0.35f })
+    SwipeToDismissBox(swipe, backgroundContent = {
+        val toRight = swipe.dismissDirection == SwipeToDismissBoxValue.StartToEnd
+        Box(Modifier.fillMaxSize().background(if (toRight) T.c.accentSoft else T.c.side).padding(horizontal = 20.dp),
+            contentAlignment = if (toRight) Alignment.CenterStart else Alignment.CenterEnd) {
+            Text(if (toRight) "Später" else "Archivieren", style = T.sans(13, FontWeight.SemiBold), color = if (toRight) T.c.accent else T.c.mute)
+        }
+    }) {
+    Row(Modifier.fillMaxWidth().background(T.c.bg).combinedClickable(onClick = { nav.open(item) }, onLongClick = { nav.sheet = item })
         .padding(start = 16.dp, end = 4.dp, top = 12.dp, bottom = 12.dp)) {
         SourceChip(item.source, item.format == "video", item.format == "podcast")
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
@@ -261,6 +312,7 @@ fun ItemRow(item: LearnItem, published: Long? = null, teaser: String? = null, al
                 if (status == ItemStatus.QUEUED) "Von der Liste" else "Später", tint = if (status == ItemStatus.QUEUED) T.c.accent else T.c.faint,
                 modifier = Modifier.size(20.dp))
         }
+    }
     }
     Hairline()
 }

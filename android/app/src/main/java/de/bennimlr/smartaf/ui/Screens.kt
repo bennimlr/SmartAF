@@ -74,6 +74,9 @@ fun TodayScreen() {
                 Stat("$streak", if (streak == 1) "Tag in Folge" else "Tage in Folge")
                 Stat("${p.items().count { it.status == ItemStatus.QUEUED || it.status == ItemStatus.IN_PROGRESS }}", "auf der Liste")
             }
+            Row(Modifier.horizontalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 12.dp)) {
+                for (t in Catalog.topics) Pill(t.emoji + " " + t.name.substringBefore(" "), false) { nav.push(Screen.Topic(t.id)) }
+            }
             if (!AppModel.connected) {
                 Box(Modifier.padding(horizontal = 16.dp, vertical = 10.dp).clip(RoundedCornerShape(10.dp)).background(T.c.accentSoft)
                     .clickable { nav.tab = Screen.More }.padding(14.dp)) {

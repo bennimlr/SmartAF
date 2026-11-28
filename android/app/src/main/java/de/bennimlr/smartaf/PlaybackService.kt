@@ -3,6 +3,8 @@ package de.bennimlr.smartaf
 import android.content.ComponentName
 import android.content.Context
 import android.net.Uri
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
@@ -51,6 +53,15 @@ object Audio {
     /** Item id of what is loaded */
     var currentId: String? = null
         private set
+    /** What is loaded, for the mini player */
+    var nowItem by androidx.compose.runtime.mutableStateOf<LearnItem?>(null)
+        private set
+
+    fun stop() {
+        controller?.run { stop(); clearMediaItems() }
+        currentId = null
+        nowItem = null
+    }
 
     fun connect(ctx: Context, ready: (MediaController) -> Unit) {
         controller?.let { ready(it); return }
@@ -61,12 +72,14 @@ object Audio {
         }, ContextCompat.getMainExecutor(ctx))
     }
 
-    fun load(c: MediaController, id: String, url: String, title: String, artist: String, startSeconds: Double) {
+    fun load(c: MediaController, item: LearnItem, url: String, startSeconds: Double) {
+        nowItem = item
+        val id = item.id; val title = item.title; val artist = item.source
         if (currentId == id && c.mediaItemCount > 0) return
         currentId = id
-        val item = MediaItem.Builder().setUri(Uri.parse(url)).setMediaId(id)
+        val media = MediaItem.Builder().setUri(Uri.parse(url)).setMediaId(id)
             .setMediaMetadata(MediaMetadata.Builder().setTitle(title).setArtist(artist).build()).build()
-        c.setMediaItem(item, (startSeconds * 1000).toLong())
+        c.setMediaItem(media, (startSeconds * 1000).toLong())
         c.prepare()
     }
 }

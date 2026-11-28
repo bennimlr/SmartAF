@@ -199,7 +199,7 @@ fun PodcastScreen(item0: LearnItem, start: Double?) {
 
     LaunchedEffect(Unit) {
         Audio.connect(ctx) { c ->
-            Audio.load(c, item0.id, audioURL, item0.title, item0.source, start ?: item.progress)
+            Audio.load(c, item, audioURL, start ?: item.progress)
             if (start != null) c.seekTo((start * 1000).toLong())
             controller = c
             speed = c.playbackParameters.speed
@@ -241,7 +241,7 @@ fun PodcastScreen(item0: LearnItem, start: Double?) {
                 Box(Modifier.size(68.dp).clip(RoundedCornerShape(34.dp)).background(T.c.accent), contentAlignment = Alignment.Center) {
                     IconButton(onClick = {
                         val c = controller ?: return@IconButton
-                        if (Audio.currentId != item0.id) Audio.load(c, item0.id, audioURL, item0.title, item0.source, pos)
+                        if (Audio.currentId != item0.id) Audio.load(c, item, audioURL, pos)
                         if (c.isPlaying) c.pause() else { if (c.playbackState == Player.STATE_ENDED) c.seekTo(0); c.play() }
                     }) {
                         if (playing) Text("❚❚", style = T.sans(20, FontWeight.Bold), color = T.c.bg)
