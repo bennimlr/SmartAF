@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- An open book in warm off-white with one amber highlight line -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FAF9F6"
+        android:pathData="M30,38 Q42,34 53,39 L53,72 Q42,67 30,71 Z" />
+    <path android:fillColor="#E8E5DF"
+        android:pathData="M55,39 Q66,34 78,38 L78,71 Q66,67 55,72 Z" />
+    <path android:fillColor="#F0B43C"
+        android:pathData="M59,47 L74,45 L74,49 L59,51 Z" />
+    <path android:fillColor="#8D8981"
+        android:pathData="M59,55 L74,53 L74,55 L59,57 Z M59,61 L70,60 L70,62 L59,63 Z M34,46 L49,47 L49,49 L34,48 Z M34,53 L49,54 L49,56 L34,55 Z M34,60 L45,61 L45,63 L34,62 Z" />
+</vector>
