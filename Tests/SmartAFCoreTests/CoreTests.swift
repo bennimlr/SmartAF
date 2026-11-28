@@ -966,3 +966,28 @@ final class GraphAndBriefingTests: XCTestCase {
         XCTAssertEqual(Briefing.minutes([]), 0)
     }
 }
+
+final class ActivityTests: XCTestCase {
+    func testDailyHeatmapAndWeek() {
+        var p = LearnProgress()
+        p.perDay = ["2026-11-27": 2, "2026-11-10": 1]
+        p.highlights["h"] = Highlight(id: "h", itemId: "i", itemTitle: "T", source: "S", url: "u", format: .article, quote: "q", note: "n", created: "2026-11-27")
+        let card = Card(id: "c", review: Review(interval: 3, reps: 1, due: "2026-11-30", last: "2026-11-27", count: 1))
+        let d = Activity.daily(p, cards: [card])
+        XCTAssertEqual(d["2026-11-27"], 4)
+        XCTAssertEqual(Activity.level(0), 0); XCTAssertEqual(Activity.level(4), 2); XCTAssertEqual(Activity.level(20), 4)
+        let weeks = Activity.days(endingAt: "2026-11-28")
+        XCTAssertEqual(weeks.count, 53)
+        XCTAssertEqual(weeks.last?.first, "2026-11-23", "weeks start on Monday")
+        XCTAssertTrue(weeks.last!.contains("2026-11-28"))
+        XCTAssertEqual(DayKey.weekdayMondayFirst("2026-11-28"), 5)
+        var item = LearnItem(id: "x", title: "X", source: "S", sourceKind: "feed", format: .article, url: "u", status: .done, addedAt: "d")
+        p.items["x"] = item; p.done["x"] = "2026-11-26"
+        item.id = "y"; p.items["y"] = item; p.done["y"] = "2026-11-01"
+        let w = Activity.week(p, cards: [card], today: "2026-11-28")
+        XCTAssertEqual(w.done.map(\.id), ["x"])
+        XCTAssertEqual(w.learned, 2)
+        XCTAssertEqual(w.highlights.count, 1)
+        XCTAssertEqual(w.activeDays, 1)
+    }
+}

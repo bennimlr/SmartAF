@@ -118,6 +118,7 @@ struct CenterColumn: View {
             case .settings: SettingsView()
             case .briefing: BriefingPage()
             case .graph: GraphPage()
+            case .recap: RecapPage()
             case .reader: if let o = model.open { ReaderPage(target: o).id(o.item.id) }
             case .video: if let o = model.open { VideoPage(target: o).id(o.item.id) }
             }
@@ -203,6 +204,7 @@ struct LeftNav: View {
                     NavGroup("Lernen")
                     NavRow(icon: "list.bullet.rectangle", title: "Meine Liste", page: .myList, count: model.listItems([.queued, .inProgress]).count)
                     NavRow(icon: "highlighter", title: "Highlights", page: .highlights, count: Highlights.visible(model.progress.highlights).count)
+                    NavRow(icon: "calendar", title: "Rückblick", page: .recap)
                     NavRow(icon: "square.grid.2x2", title: "Karten", page: .allCards, count: model.cards.count)
                     Button { model.openSettings(tab: "sources", topic: "") } label: {
                         NavLabel(icon: "slider.horizontal.3", title: "Quellen verwalten", selected: false)

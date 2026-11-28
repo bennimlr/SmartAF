@@ -3,7 +3,7 @@ import Observation
 import SmartAFCore
 
 enum Page: Hashable {
-    case today, review, topic(String), allCards, myList, highlights, inbox, news, reader, video, glossary, settings, briefing, graph
+    case today, review, topic(String), allCards, myList, highlights, inbox, news, reader, video, glossary, settings, briefing, graph, recap
 
     init?(launchArgument s: String) {
         switch s {
@@ -18,6 +18,7 @@ enum Page: Hashable {
         case "settings": self = .settings
         case "briefing": self = .briefing
         case "graph": self = .graph
+        case "recap": self = .recap
         default:
             guard s.hasPrefix("topic:") else { return nil }
             self = .topic(String(s.dropFirst(6)))
