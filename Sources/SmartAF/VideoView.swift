@@ -21,7 +21,10 @@ final class VideoController: NSObject, WKScriptMessageHandler {
     var time: Double = 0
     var duration: Double = 0
     var paused = true
-    var onCaptions: (([TranscriptLine]) -> Void)?
+    var onCaptions: (([TranscriptLine], String) -> Void)?
+    /// Caption tracks the video has (nil = not known yet, [] = none)
+    var tracks: [(code: String, name: String, auto: Bool)]?
+    var trackLang = ""
 
     override init() {
         let config = WKWebViewConfiguration()
@@ -31,12 +34,21 @@ final class VideoController: NSObject, WKScriptMessageHandler {
         webView = WKWebView(frame: .zero, configuration: config)
         super.init()
         config.userContentController.add(WeakMessageHandler(self), name: "smartafVideo")
-        config.userContentController.addUserScript(WKUserScript(source: Scripts.videoHook, injectionTime: .atDocumentStart, forMainFrameOnly: false))
+    }
+
+    /// Choose another caption track (language picker)
+    func selectTrack(_ code: String) {
+        trackLang = code
+        transcript = []
+        webView.evaluateJavaScript("document.getElementById('p').contentWindow.postMessage({smartafTrack:'\(code)'},'*')")
     }
 
     func load(videoID: String, lang: String, start: Double? = nil) {
+        let ucc = webView.configuration.userContentController
+        ucc.removeAllUserScripts()
+        ucc.addUserScript(WKUserScript(source: Scripts.videoHook(lang: lang), injectionTime: .atDocumentStart, forMainFrameOnly: false))
         let startParam = start.map { "&start=\(Int($0))" } ?? ""
-        let src = "https://www.youtube-nocookie.com/embed/\(videoID)?cc_load_policy=1&cc_lang_pref=\(lang)&hl=\(lang)&rel=0&playsinline=1\(startParam)"
+        let src = "https://www.youtube-nocookie.com/embed/\(videoID)?cc_lang_pref=\(lang)&hl=\(lang)&rel=0&playsinline=1\(startParam)"
         let html = """
         <!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;height:100%;background:#000}iframe{border:0;width:100%;height:100%}</style></head>
         <body><iframe id="p" src="\(src)" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
@@ -56,6 +68,8 @@ final class VideoController: NSObject, WKScriptMessageHandler {
         let paused = body["paused"] as? Bool
         let d = (body["d"] as? NSNumber)?.doubleValue
         let captions = body["body"] as? String
+        let capLang = body["lang"] as? String ?? ""
+        let list = (body["list"] as? [[String: Any]])?.map { (code: $0["code"] as? String ?? "", name: $0["name"] as? String ?? "", auto: $0["auto"] as? Bool ?? false) }
         MainActor.assumeIsolated {
             switch type {
             case "time":
@@ -63,9 +77,15 @@ final class VideoController: NSObject, WKScriptMessageHandler {
                 if let paused { self.paused = paused }
                 if let d, d.isFinite, d > 0 { self.duration = d }
             case "captions":
-                guard self.transcript.isEmpty, let captions else { return }
+                guard let captions, self.transcript.isEmpty || (!capLang.isEmpty && capLang != self.trackLang) else { return }
                 let lines = Transcript.parse(Data(captions.utf8))
-                if !lines.isEmpty { self.transcript = lines; self.onCaptions?(lines) }
+                if !lines.isEmpty {
+                    self.transcript = lines
+                    if !capLang.isEmpty { self.trackLang = capLang }
+                    self.onCaptions?(lines, self.trackLang)
+                }
+            case "tracks":
+                self.tracks = list ?? []
             default: break
             }
         }
@@ -132,7 +152,7 @@ struct VideoView: View {
         }
         .onAppear {
             if let cached = TextCache.loadTranscript(id) { video.transcript = cached }
-            video.onCaptions = { lines in
+            video.onCaptions = { lines, _ in
                 TextCache.saveTranscript(lines, id: id)
                 model.saveText(lines.map(\.text).joined(separator: " "), for: id)
             }

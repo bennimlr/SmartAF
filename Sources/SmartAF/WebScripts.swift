@@ -123,17 +123,60 @@ enum Scripts {
 
     /// Runs inside the YouTube player frame: reads the caption file the player downloads, reports the playback time,
     /// and seeks when the app asks.
-    static let videoHook = """
-    (function(){
-      if(location.hostname.indexOf('youtube')<0) return;
-      function send(m){ try{ window.webkit.messageHandlers.smartafVideo.postMessage(m); }catch(e){} }
-      function check(u,t){ if(u && String(u).indexOf('timedtext')>=0 && t && t.length>20) send({type:'captions',body:t}); }
-      var of=window.fetch;
-      if(of){ window.fetch=function(i,o){ var u=(typeof i==='string')?i:(i&&i.url); return of.apply(this,arguments).then(function(r){ try{ if(u&&String(u).indexOf('timedtext')>=0) r.clone().text().then(function(t){check(u,t);}); }catch(e){} return r; }); }; }
-      var oo=XMLHttpRequest.prototype.open; XMLHttpRequest.prototype.open=function(m,u){ this.__smartafURL=u; return oo.apply(this,arguments); };
-      var os=XMLHttpRequest.prototype.send; XMLHttpRequest.prototype.send=function(){ var x=this; x.addEventListener('load',function(){ try{ if(x.responseType===''||x.responseType==='text') check(x.__smartafURL,x.responseText); }catch(e){} }); return os.apply(this,arguments); };
-      setInterval(function(){ var v=document.querySelector('video'); if(v) send({type:'time',t:v.currentTime,paused:v.paused,d:v.duration||0}); },1000);
-      window.addEventListener('message',function(e){ var d=e.data; if(d && d.smartafSeek!==undefined){ var v=document.querySelector('video'); if(v){ v.currentTime=d.smartafSeek; v.play(); } } });
-    })();
-    """
+    /// Runs inside the YouTube player frame: reads the caption file the player downloads, reports the playback time,
+    /// seeks when the app asks – and loads a caption track itself (preferred language, auto-captions allowed) with the
+    /// on-video subtitles hidden, so the transcript appears without switching subtitles on.
+    static func videoHook(lang: String) -> String {
+        """
+        (function(){
+          if(location.hostname.indexOf('youtube')<0) return;
+          var PREF = ['\(lang)', 'de', 'en'];
+          function send(m){ try{ window.webkit.messageHandlers.smartafVideo.postMessage(m); }catch(e){} }
+          function check(u,t){ if(u && String(u).indexOf('timedtext')>=0 && t && t.length>20) send({type:'captions',body:t,lang:(String(u).match(/[?&]lang=([^&]+)/)||[])[1]||''}); }
+          var of=window.fetch;
+          if(of){ window.fetch=function(i,o){ var u=(typeof i==='string')?i:(i&&i.url); return of.apply(this,arguments).then(function(r){ try{ if(u&&String(u).indexOf('timedtext')>=0) r.clone().text().then(function(t){check(u,t);}); }catch(e){} return r; }); }; }
+          var oo=XMLHttpRequest.prototype.open; XMLHttpRequest.prototype.open=function(m,u){ this.__smartafURL=u; return oo.apply(this,arguments); };
+          var os=XMLHttpRequest.prototype.send; XMLHttpRequest.prototype.send=function(){ var x=this; x.addEventListener('load',function(){ try{ if(x.responseType===''||x.responseType==='text') check(x.__smartafURL,x.responseText); }catch(e){} }); return os.apply(this,arguments); };
+
+          // hide the on-video subtitles unless you switch them on yourself (CC button)
+          var hide=document.createElement('style'); hide.textContent='.ytp-caption-window-container{display:none !important}';
+          var shown=false;
+          function applyHide(){ if(!shown && !hide.isConnected) (document.head||document.documentElement).appendChild(hide); if(shown && hide.isConnected) hide.remove(); }
+          document.addEventListener('click',function(e){ if(e.target.closest && e.target.closest('.ytp-subtitles-button')){ shown=!shown; applyHide(); } },true);
+
+          var tried=false, reported=false;
+          function pick(tracks, wanted){
+            var codes=tracks.map(function(t){ return t.languageCode; });
+            var order = wanted ? [wanted] : PREF;
+            for (var i=0;i<order.length;i++){ var j=codes.indexOf(order[i]); if(j>=0) return tracks[j]; }
+            return tracks[0];
+          }
+          function load(wanted){
+            var p=document.getElementById('movie_player');
+            if(!p || !p.loadModule || !p.getOption) return false;
+            try { p.loadModule('captions'); } catch(e) {}
+            var tracks=[]; try { tracks=p.getOption('captions','tracklist')||[]; } catch(e) {}
+            if(!tracks.length) return false;
+            if(!reported){ reported=true; send({type:'tracks', list:tracks.map(function(t){ return {code:t.languageCode, name:(t.displayName||t.languageName||t.languageCode), auto:(t.kind==='asr')}; })}); }
+            var t=pick(tracks, wanted);
+            try { p.setOption('captions','track',{languageCode:t.languageCode}); } catch(e) {}
+            applyHide();
+            return true;
+          }
+          var tries=0;
+          var timer=setInterval(function(){
+            tries++;
+            if(load()){ clearInterval(timer); }
+            else if(tries>40){ clearInterval(timer); if(!reported) send({type:'tracks', list:[]}); }
+          },500);
+
+          setInterval(function(){ var v=document.querySelector('video'); if(v) send({type:'time',t:v.currentTime,paused:v.paused,d:v.duration||0}); },1000);
+          window.addEventListener('message',function(e){
+            var d=e.data; if(!d) return;
+            if(d.smartafSeek!==undefined){ var v=document.querySelector('video'); if(v){ v.currentTime=d.smartafSeek; v.play(); } }
+            if(d.smartafTrack){ load(d.smartafTrack); }
+          });
+        })();
+        """
+    }
 }

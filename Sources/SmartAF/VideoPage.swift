@@ -46,6 +46,17 @@ struct VideoPage: View {
                     TextField("Im Transkript suchen", text: $query).textFieldStyle(.plain)
                         .onSubmit { jump(hits, by: 1) }
                     if !query.isEmpty { Text("\(hits.count) Treffer · ↑↓").font(Theme.mono(11)).foregroundStyle(Theme.mute) }
+                    if let tracks = video.tracks, tracks.count > 1 {
+                        Menu {
+                            ForEach(tracks, id: \.code) { t in
+                                Button(t.name + (t.auto ? " (automatisch)" : "")) {
+                                    if let cached = TextCache.loadTranscript(item.id + "#" + t.code) { video.trackLang = t.code; video.transcript = cached }
+                                    else { video.selectTrack(t.code) }
+                                }
+                            }
+                        } label: { Text(video.trackLang.isEmpty ? "Sprache" : video.trackLang.uppercased()).font(Theme.mono(11)) }
+                        .menuStyle(.borderlessButton).fixedSize().help("Sprache des Transkripts")
+                    }
                 }
                 .padding(.horizontal, 10).padding(.vertical, 6)
                 .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(query.isEmpty ? Theme.line : Theme.accent))
@@ -71,7 +82,7 @@ struct VideoPage: View {
             .frame(maxWidth: 760 + 64, alignment: .leading).frame(maxWidth: .infinity)
 
             if lines.isEmpty {
-                Text("Das Transkript erscheint, sobald das Video läuft – wenn der Kanal Untertitel anbietet.")
+                Text(video.tracks?.isEmpty == true ? "Keine Untertitel für dieses Video." : "Transkript wird geladen …")
                     .font(Theme.serif(14)).foregroundStyle(Theme.mute).padding(.horizontal, 32)
                     .frame(maxWidth: 760 + 64, alignment: .leading).frame(maxWidth: .infinity)
                 Spacer()
@@ -104,8 +115,9 @@ struct VideoPage: View {
             if let f = target.feed { model.selectedFeed = f }
             let id = item.id
             if let cached = TextCache.loadTranscript(id) { video.transcript = cached }
-            video.onCaptions = { lines in
+            video.onCaptions = { lines, lang in
                 TextCache.saveTranscript(lines, id: id)
+                if !lang.isEmpty { TextCache.saveTranscript(lines, id: id + "#" + lang) }
                 model.saveText(lines.map(\.text).joined(separator: " "), for: id)
             }
             if let vid = Transcript.youtubeID(item.url) {

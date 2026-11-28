@@ -17,7 +17,7 @@ func makeWeb(hide: [String: [String]] = [:]) -> WKWebView {
     cfg.userContentController.add(h, name: "smartaf")
     cfg.userContentController.add(h, name: "smartafVideo")
     cfg.userContentController.addUserScript(WKUserScript(source: Scripts.hiddenStyle(hide), injectionTime: .atDocumentStart, forMainFrameOnly: true))
-    cfg.userContentController.addUserScript(WKUserScript(source: Scripts.videoHook, injectionTime: .atDocumentStart, forMainFrameOnly: false))
+    cfg.userContentController.addUserScript(WKUserScript(source: Scripts.videoHook(lang: "de"), injectionTime: .atDocumentStart, forMainFrameOnly: false))
     let w = WKWebView(frame: NSRect(x: 0, y: 0, width: 1200, height: 800), configuration: cfg)
     let win = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1200, height: 800), styleMask: [.borderless], backing: .buffered, defer: false)
     win.contentView = w
@@ -61,7 +61,7 @@ Task { @MainActor in
     } else {
         let w = makeWeb()
         let vid = CommandLine.arguments[2]
-        let src = "https://www.youtube-nocookie.com/embed/\(vid)?cc_load_policy=1&cc_lang_pref=en&hl=en&rel=0&playsinline=1&autoplay=1&mute=1"
+        let src = "https://www.youtube-nocookie.com/embed/\(vid)?hl=de&rel=0&playsinline=1&autoplay=1&mute=1"
         let html = "<!doctype html><html><body style='margin:0'><iframe id='p' src='\(src)' style='width:1000px;height:560px;border:0' allow='autoplay; encrypted-media' referrerpolicy='strict-origin-when-cross-origin'></iframe><script>function smartafSeek(t){document.getElementById('p').contentWindow.postMessage({smartafSeek:t},'*');}</script></body></html>"
         w.loadHTMLString(html, baseURL: URL(string: "https://smartaf.local/"))
         await wait(15)
@@ -71,7 +71,8 @@ Task { @MainActor in
         await wait(3)
         print("after seek:", h.messages.filter { ($0["type"] as? String) == "time" }.last ?? [:])
         let caps = h.messages.filter { ($0["type"] as? String) == "captions" }
-        print("CAPTIONS:", caps.count, (caps.first?["body"] as? String)?.prefix(200) ?? "")
+        print("CAPTIONS:", caps.count, caps.first?["lang"] ?? "", (caps.first?["body"] as? String)?.prefix(80) ?? "")
+        print("TRACKS:", h.messages.filter { ($0["type"] as? String) == "tracks" }.first?["list"] ?? "none")
     }
     exit(0)
 }
