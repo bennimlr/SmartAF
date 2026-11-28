@@ -224,7 +224,7 @@ object AppModel {
     /** Everything loaded from switched-on sources, newest first */
     fun pool(): List<FeedItem> {
         val on = enabledSources().map { it.source.id }.toSet()
-        return feeds.filterKeys { it in on }.values.flatten().sortedByDescending { it.published ?: 0 }
+        return feeds.filterKeys { it in on }.values.flatten().distinctBy { it.id }.sortedByDescending { it.published ?: 0 }
     }
 
     fun feedItem(id: String): FeedItem? = feeds.values.asSequence().flatten().firstOrNull { it.id == id }

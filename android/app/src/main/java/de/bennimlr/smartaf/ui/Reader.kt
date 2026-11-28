@@ -374,7 +374,7 @@ fun DoneDialog(item: LearnItem, feed: FeedItem?, paragraphs: List<String>, chapt
 @Composable
 fun ContrastDialog(feed: FeedItem, onDismiss: () -> Unit) {
     val nav = LocalNav.current
-    val others = remember { Contrast.others(feed, AppModel.feeds.values.flatten()) }
+    val others = remember { Contrast.others(feed, AppModel.feeds.values.flatten().distinctBy { it.id }) }
     AlertDialog(onDismissRequest = onDismiss,
         title = { Text("Andere Perspektiven", style = T.serif(20, FontWeight.SemiBold)) },
         text = {

@@ -188,7 +188,7 @@ class Progress(val json: JSONObject = JSONObject()) {
 
     fun items(): List<LearnItem> {
         val m = json.optJSONObject("items") ?: return emptyList()
-        return m.keys().asSequence().mapNotNull { m.optJSONObject(it)?.let(LearnItem::from) }.toList()
+        return m.keys().asSequence().mapNotNull { k -> m.optJSONObject(k)?.let { LearnItem.from(it) } }.toList()
     }
 
     fun status(id: String): ItemStatus = item(id)?.status ?: if (json.optJSONObject("done")?.has(id) == true) ItemStatus.DONE else ItemStatus.NEW
