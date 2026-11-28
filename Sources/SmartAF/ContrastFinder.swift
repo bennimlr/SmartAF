@@ -9,10 +9,13 @@ enum ContrastFinder {
 
     struct Result {
         var other: [FeedItem] = []          // "andere Sicht" (on-device classification) or all, without AI
-        var complementary: [FeedItem] = []  // "ergänzend" / "gleiche Sicht"
+        var complementary: [FeedItem] = []  // "ergänzend"
+        var same: [FeedItem] = []           // "gleiche Meldung, andere Quelle" (same story / "gleiche Sicht")
+        var entities: [String] = []         // names found in the item (chips on the Kontrast page)
         var wiki: [WikiLink] = []
         var labeled = false
-        var isEmpty: Bool { other.isEmpty && complementary.isEmpty && wiki.isEmpty }
+        var isEmpty: Bool { other.isEmpty && complementary.isEmpty && same.isEmpty && wiki.isEmpty }
+        var count: Int { other.count + complementary.count + same.count }
     }
 
     /// Names, places and organisations in a text (NLTagger)
@@ -34,10 +37,13 @@ enum ContrastFinder {
         return out.filter { !$0.isPerson } + out.filter(\.isPerson)
     }
 
-    static func find(_ model: AppModel, item: LearnItem, query: String?, classify: Bool = false) async -> Result {
+    /// `onlyEntities`: restrict matching to these names (the chips you left switched on); nil = all found
+    static func find(_ model: AppModel, item: LearnItem, query: String?, classify: Bool = false, onlyEntities: Set<String>? = nil,
+                     limit: Int = 6) async -> Result {
         let feed = model.selectedFeed?.id == item.id ? model.selectedFeed : model.feedItems.values.joined().first { $0.id == item.id }
         let base = query ?? [item.title, feed?.summary, TextCache.load(item.id).map { String($0.prefix(400)) }].compactMap { $0 }.joined(separator: ". ")
-        let ents = entities(base)
+        let allEnts = entities(base)
+        let ents = onlyEntities.map { only in allEnts.filter { only.contains($0) } } ?? allEnts
         let lowEnts = ents.map { $0.lowercased() }
         let keywords = Contrast.keywords(base)
         let myOutlet = ContrastRanking.outlet(item.source)
@@ -75,20 +81,36 @@ enum ContrastFinder {
             guard (e >= 1 && v >= 0.2) || (kw >= 2 && v >= 0.2) || e >= 2 || v >= 0.75 else { return nil }
             return .init(item: f, similarity: s, sharedEntities: e, language: s > 0 ? lang : index.language(of: f.title).rawValue)
         }
-        let ranked = ContrastRanking.rank(candidates, context: .init(source: item.source, language: lang, paid: item.paid)).map(\.item)
+        let ranked = ContrastRanking.rank(candidates, context: .init(source: item.source, language: lang, paid: item.paid), limit: limit).map(\.item)
 
         var result = Result()
+        result.entities = allEnts
+        // the same story elsewhere (curator subject / clearly overlapping headline) goes to its own group
+        let mineWords = Contrast.keywords(item.title)
+        let mySubject = model.labels[item.id].map { Curation.subjectKey($0.subject) } ?? ""
+        func sameStory(_ f: FeedItem) -> Bool {
+            if !mySubject.isEmpty, mySubject.split(separator: " ").count >= 2, model.labels[f.id].map({ Curation.subjectKey($0.subject) }) == mySubject { return true }
+            let w = Contrast.keywords(f.title)
+            return Contrast.similarity(mineWords, w) >= 0.3 && mineWords.intersection(w).count >= 2
+        }
         // optional: on-device classification into fixed labels (never shown as text)
         if classify, model.aiActive, !ranked.isEmpty {
             let labels = await Curator.perspectives(current: base, candidates: ranked.map { $0.title + " — " + $0.summary.prefix(160) })
             if !labels.isEmpty {
                 result.labeled = true
                 for (i, f) in ranked.enumerated() {
-                    if labels[i] == "andere Sicht" { result.other.append(f) } else { result.complementary.append(f) }
+                    switch labels[i] {
+                    case "andere Sicht": result.other.append(f)
+                    case "gleiche Sicht": result.same.append(f)
+                    default: if sameStory(f) { result.same.append(f) } else { result.complementary.append(f) }
+                    }
                 }
             }
         }
-        if !result.labeled { result.other = ranked }
+        if !result.labeled {
+            result.same = ranked.filter(sameStory)
+            result.other = ranked.filter { !sameStory($0) }
+        }
         let ordered = taggedEntities(base).map(\.name)
         result.wiki = await wikipedia(entities: ordered, german: index.language(of: base) == .german)
         return result

@@ -115,7 +115,7 @@ struct CenterColumn: View {
             switch model.page {
             case .today: TodayView()
             case .inbox: QueuePage(kind: .inbox)
-            case .news: QueuePage(kind: .news)
+            case .news: NewsPage()
             case .review: ReviewView(categories: nil, title: "Alle fälligen Karten")
             case .topic(let id): if let t = Topics.byID(id) { TopicView(topic: t).id(t.id) }
             case .allCards: AllCardsView()
@@ -126,6 +126,7 @@ struct CenterColumn: View {
             case .briefing: BriefingPage()
             case .graph: GraphPage()
             case .recap: RecapPage()
+            case .contrast: if let it = model.contrastItem { ContrastPage(item: it).id(it.id) }
             case .reader: if let o = model.open { ReaderPage(target: o).id(o.item.id) }
             case .video: if let o = model.open { VideoPage(target: o).id(o.item.id) }
             }
@@ -182,8 +183,7 @@ struct LeftNav: View {
 
                     NavGroup("Smart-Views")
                     NavRow(icon: "tray", title: "Inbox", page: .inbox, count: model.inboxItems().count)
-                    NavRow(icon: "newspaper", title: "News", page: .news,
-                           badge: model.expiringNewsCount > 0 ? "\(model.expiringNewsCount) laufen ab" : nil)
+                    NavRow(icon: "newspaper", title: "News", page: .news, count: model.newTopStories)
                     NavRow(icon: "waveform", title: "Audio-Briefing", page: .briefing,
                            badge: model.briefing.isSpeaking ? "läuft" : nil)
                     NavRow(icon: "point.3.connected.trianglepath.dotted", title: "Wissens-Graph", page: .graph)

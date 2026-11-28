@@ -101,3 +101,8 @@ struct Motion {
     static var spring: Animation? { reduce ? nil : .spring(response: 0.32, dampingFraction: 0.86) }
     static var fade: Animation? { reduce ? nil : .easeOut(duration: 0.18) }
 }
+
+extension Locale {
+    /// Dates and relative times in German everywhere ("vor 16 Stunden")
+    static let de = Locale(identifier: "de_DE")
+}

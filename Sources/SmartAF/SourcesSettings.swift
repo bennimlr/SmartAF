@@ -115,7 +115,7 @@ struct SourcesSettings: View {
             if let err = st.error {
                 Label(err, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange).font(.caption).lineLimit(1)
             } else if let d = st.lastLoaded {
-                Text("\(st.count) · \(d.formatted(.relative(presentation: .numeric)))").font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                Text("\(st.count) · \(d.formatted(.relative(presentation: .numeric).locale(.de)))").font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
         } else if e.enabled {
             Text("noch nicht geladen").font(.caption).foregroundStyle(.tertiary)

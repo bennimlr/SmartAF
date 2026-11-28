@@ -1019,3 +1019,43 @@ final class ContrastRankingTests: XCTestCase {
         XCTAssertFalse(ContrastRanking.isCriticismSection("Geschichte"))
     }
 }
+
+final class NewsDeskTests: XCTestCase {
+    func item(_ t: String, _ s: String, hoursAgo: Double = 1) -> FeedItem {
+        FeedItem(title: t, link: "https://x/\(t.hashValue)\(s.hashValue)", summary: "", published: Date(timeIntervalSinceNow: -hoursAgo * 3600), imageURL: nil, sourceName: s, isVideo: false)
+    }
+
+    func testOutletsAndRessorts() {
+        XCTAssertEqual(Outlets.info("ORF News")?.country, "AT")
+        XCTAssertEqual(Outlets.info("The Guardian – World")?.flag, "🇬🇧")
+        XCTAssertNil(Outlets.info("Unknown Blog"))
+        XCTAssertEqual(Ressort.of(source: "BBC – Business", language: "en", topic: nil), .wirtschaft)
+        XCTAssertEqual(Ressort.of(source: "tagesschau – Ausland", language: "de", topic: nil), .welt)
+        XCTAssertEqual(Ressort.of(source: "tagesschau", language: "de", topic: "news"), .dach)
+        XCTAssertEqual(Ressort.of(source: "BBC News", language: "en", topic: "body"), .gesundheit)
+        XCTAssertEqual(Ressort.of(source: "The Economist – Europe", language: "en", topic: nil), .europa)
+        XCTAssertEqual(Ressort.of(source: "BBC News", language: "en", topic: nil), .welt)
+    }
+
+    func testClustersRankByOutlets() {
+        let items = [item("Russia Ukraine ceasefire talks in Geneva", "BBC News"),
+                     item("Ukraine ceasefire talks Geneva begin", "The Guardian – World", hoursAgo: 2),
+                     item("Geneva talks: Russia Ukraine ceasefire", "DW (English)", hoursAgo: 3),
+                     item("Geneva ceasefire talks Ukraine", "BBC – World", hoursAgo: 4),
+                     item("Bundesliga results", "ZDFheute"),
+                     item("Pension reform Germany debate", "tagesschau"), item("Germany pension reform debate", "ZEIT")]
+        let c = StoryClusters.build(items, labels: [:])
+        XCTAssertEqual(c.count, 2)
+        XCTAssertEqual(c[0].outlets.count, 3, "BBC News and BBC – World are one outlet")
+        XCTAssertEqual(c[0].items.count, 4)
+        XCTAssertEqual(c[1].outlets.count, 2)
+    }
+
+    func testDayBuckets() {
+        let now = Date()
+        XCTAssertEqual(DayBucket.of(now, now: now), .heute)
+        XCTAssertEqual(DayBucket.of(now.addingTimeInterval(-86400), now: now), .gestern)
+        XCTAssertEqual(DayBucket.of(now.addingTimeInterval(-3 * 86400), now: now), .aelter)
+        XCTAssertEqual(DayBucket.of(nil), .aelter)
+    }
+}

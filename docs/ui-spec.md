@@ -52,3 +52,63 @@ D. Command palette ⌘K
 - Kontrast-Modus: other sources on the same subject (same duplicate group / topic, different outlet), clearly as links – no generated counter-arguments.
 - Audio-Briefing: reads Benni's recent highlights and notes aloud with AVSpeechSynthesizer (human text only).
 - Wissens-Graph: items, highlights and glossary terms as nodes, links from shared terms/topics.
+
+## Final layouts (implemented, 28 Nov 2026)
+
+### News page
+- Header: serif title "News", "n Meldungen · m Top-Themen", segmented toggle **Nach Thema / Nach Zeit**.
+- Row of controls: **Nur Lohnendes** (on by default for News; hides learning value 0 = sport results, weather, crime
+  briefs) with a quiet "x ausgeblendet · zeigen" link, and "Ich habe … Zeit" on the right.
+- **Top-Themen** (topic view): up to 6 story clusters (same curator subject or clearly overlapping headlines, compared
+  with the lead headline), ranked by number of outlets. Card = headline, one-line original teaser, "8 Quellen" + outlet
+  chips, freshest time; right: "Kontrast" and "n Artikel" (expands to the compact rows).
+- **Ressorts** below: Welt, Europa, Österreich & Deutschland, Wirtschaft, Wissenschaft & Tech, Gesundheit, Kultur –
+  from the source section, then the curator topic, then the outlet's home country. Collapsible header with count,
+  newest 5 visible, "alle n anzeigen".
+- **Time view**: Heute / Gestern / Älter with compact rows.
+- **Compact row**: 30×22 outlet chip, title (1 line), teaser (1 line, serif), right: Abo badge, length, time; on hover
+  Lesen / Später / Kontrast; double click opens.
+- Sidebar badge = new top stories you have not opened (no expiry count). Expired news (3 days) disappear quietly.
+
+### Kontrast page (centre column)
+- "← Zurück", serif title "Kontrast", optional "Zu: „selected sentence“".
+- **Ausgangsbeitrag** card: outlet chip, title (serif), original teaser, outlet · relative date.
+- **Name chips** (people, places, organisations from NLTagger) – tap to switch a name off and refine the matching.
+- Filters: Sprache (Alle/DE/EN), Land, Alle/Gratis/Abo, Zeitraum (24 Std / 7 Tage / Alle).
+- Sections with counts: **Andere Sicht** (or "Andere Redaktionen" without Apple Intelligence), **Ergänzend**,
+  **Gleiche Meldung, andere Quelle**, **Hintergrund (Wikipedia, inkl. Kritik/Debatte)**.
+- Result card: outlet chip, outlet name, flag + country, Gratis/Abo, relative date, title, original teaser; actions
+  Lesen (in-app), Später, **Gegenüberstellen** (sheet with both texts side by side – reader text if cached, else
+  title + teaser – shared names marked in accent; original text only).
+- Empty state: honest sentence + "Auf Wikipedia suchen". The inspector keeps a teaser box "4 andere Perspektiven →".
+
+## Mobile mapping (for the Schicht Habits Android redesign)
+
+The phone app should feel like the same product: same tokens, same type, same components – rearranged for one column.
+
+| Mac | Phone |
+|---|---|
+| Left nav (220 px): Heute, Smart-Views, Themen, Lernen | **Bottom tabs** (max 5): Heute · News · Lernen (Wiederholen/Karten) · Archiv (Meine Liste, Highlights, Glossar) · Mehr. Themen as a horizontal chip row at the top of Heute/News |
+| Search field + ⌘K palette | Search icon in the top app bar → full-screen search sheet with the same sections ("In deinem Archiv", "Befehle") |
+| "◷ Ich habe 10 Minuten" button | Prominent filled button on Heute (full width, fg on bg = dark pill in light mode) |
+| Centre column (focus) | The screen itself; reading column = screen width minus 20 dp padding, max 65ch on tablets |
+| Right inspector "Co-Pilot" | **Bottom sheet** (peek height with "4 andere Perspektiven →", drag up for archive links, glossary terms, highlights) |
+| Kontrast page | Full screen pushed from the item; sections as on Mac; Gegenüberstellen = two tabs (left/right) instead of two columns |
+| Filter pills (< 5 Min, Deep Dive, ★ 4+) | Horizontal scrolling chip row under the app bar |
+| Queue / news rows | Same anatomy: chip · title · one-line serif teaser · meta; swipe right = Später, swipe left = Archivieren; long press = actions |
+| Top-Themen cards | Same cards, full width; "n Quellen" chips wrap; tap expands inline |
+| Hybrid reader + floating selection bar | Native text view with the same serif; selection opens a bottom action bar (Highlight · Notiz · Begriff · Gegenargument) |
+| Video workspace | Player pinned at top, transcript below, chapters in a sheet; scrubber with amber ticks |
+| Now-playing bar (bottom of centre) | Mini player above the bottom tabs; tap opens a full player sheet (speed, chapters, Stelle markieren) |
+| Feynman card at the end | Same card at the end of the reader; "Prüfen" button instead of ⌘↵ |
+| 10-minute session (chrome hidden) | Full-screen modal, swipe/tap instead of Space and 1–4 (four grade buttons at the bottom) |
+| Menu bar extra | Home-screen widget (due cards, discovery of the day) and a share target "Zu SmartAF hinzufügen" |
+
+**Tokens** – identical to the table at the top (bg, side, line, fg, mute, faint, accent, amber, good, raise; light and
+dark). Amber only for highlights and the contrast mode; one accent for active elements.
+**Type** – reading text serif (New York on Apple; on Android Source Serif 4, OFL, or Noto Serif) at 17 sp / 1.6; UI
+sans (system: Roboto/Inter) 13–15 sp; mono (JetBrains Mono / Roboto Mono) for times and counts.
+**Shape** – 1 dp hairlines instead of elevation; cards with 10 dp corners and the `raise` surface; chips 7 dp corners.
+**Motion** – short fades and springs (≤ 200 ms), none when "Animationen entfernen" is on.
+**Rules** – same as on the Mac: displayed knowledge is human-made, AI only on-device for sorting/matching, no paywall
+bypass, logins only in the app's own web view.

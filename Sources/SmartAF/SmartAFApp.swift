@@ -91,6 +91,7 @@ struct ContentView: View {
                         let list = model.page == .news ? model.newsItems() : model.inboxItems()
                         let want = UserDefaults.standard.string(forKey: "selectTitle")
                         if let f = model.bySignal(list).first(where: { want == nil || $0.title.localizedCaseInsensitiveContains(want!) }) { model.select(f) }
+                        if UserDefaults.standard.bool(forKey: "contrastPage") { model.openContrast() }
                     }
                 }
                 if UserDefaults.standard.bool(forKey: "noInspector") == false, UserDefaults.standard.string(forKey: "snapshot") != nil {
@@ -157,7 +158,7 @@ struct SmartAFCommands: Commands {
         }
         CommandMenu("Lernen") {
             Button("Suchen / Befehl …") { model.showPalette = true }.keyboardShortcut("k")
-            Button("Kontrast-Modus") { model.showContrast.toggle() }.keyboardShortcut("k", modifiers: [.command, .shift])
+            Button("Kontrast-Modus") { model.contrastQuery = nil; model.openContrast() }.keyboardShortcut("k", modifiers: [.command, .shift])
             Button("Audio-Briefing") { model.startBriefing() }.keyboardShortcut("a", modifiers: [.command, .shift])
             Button("Heute") { model.page = .today }.keyboardShortcut("1")
             Button("Wiederholen") { model.page = .review }.keyboardShortcut("2")

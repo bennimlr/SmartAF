@@ -163,7 +163,7 @@ struct FeedRow: View {
                 }
                 HStack(spacing: 6) {
                     Text(item.sourceName)
-                    if let d = item.published { Text("· \(d.formatted(.relative(presentation: .named)))") }
+                    if let d = item.published { Text("· \(d.formatted(.relative(presentation: .named).locale(.de)))") }
                     if let m = model.minutes(item) { Text("· \(m.estimated ? "≈ " : "")\(Self.length(m.minutes * 60))") }
                 }
                 .font(.caption).foregroundStyle(.secondary)

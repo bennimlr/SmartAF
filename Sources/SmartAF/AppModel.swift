@@ -3,7 +3,7 @@ import Observation
 import SmartAFCore
 
 enum Page: Hashable {
-    case today, review, topic(String), allCards, myList, highlights, inbox, news, reader, video, glossary, settings, briefing, graph, recap
+    case today, review, topic(String), allCards, myList, highlights, inbox, news, reader, video, glossary, settings, briefing, graph, recap, contrast
 
     init?(launchArgument s: String) {
         switch s {
@@ -515,7 +515,7 @@ final class AppModel {
         newsSourceIDs.contains(f.sourceID ?? "") || (aiActive && labels[f.id]?.topic == "news")
     }
 
-    private var queueCache: (key: String, inbox: [FeedItem], news: [FeedItem])?
+    @ObservationIgnored private var queueCache: (key: String, inbox: [FeedItem], news: [FeedItem])?
 
     /// Lists change only when feeds, labels, states or sources change
     private var queueKey: String {
@@ -543,6 +543,32 @@ final class AppModel {
             .filter { Expiry.daysLeft(published: $0.published) != nil && progress.status($0.id) == .new && !YouTube.isShort($0) }
             .sorted { ($0.published ?? .distantPast) > ($1.published ?? .distantPast) }
     }
+
+    /// Pure noise for the News page: learning value 0 (sport results, weather, crime briefs …)
+    func isNoise(_ f: FeedItem) -> Bool { labels[f.id].map { $0.value == 0 } ?? false }
+
+    func ressort(_ f: FeedItem) -> Ressort {
+        let lang = sourceLanguage[f.sourceID ?? ""] ?? "de"
+        return Ressort.of(source: f.sourceName, language: lang, topic: aiActive ? labels[f.id]?.topic : nil)
+    }
+
+    private var sourceLanguage: [String: String] {
+        Dictionary(sourceEntries.map { ($0.id, $0.source.language) }, uniquingKeysWith: { a, _ in a })
+    }
+
+    func topStories(_ items: [FeedItem]) -> [StoryClusters.Cluster] {
+        StoryClusters.build(items, labels: aiActive ? labels : [:], limit: 6)
+    }
+
+    /// Sidebar badge: new top stories you have not opened yet (instead of a count of expiring items)
+    var newTopStories: Int {
+        let key = queueKey
+        if let c = topStoriesCache, c.key == key { return c.count }
+        let n = topStories(newsItems().filter { !isNoise($0) }).filter { progress.status($0.main.id) == .new }.count
+        topStoriesCache = (key, n)
+        return n
+    }
+    @ObservationIgnored private var topStoriesCache: (key: String, count: Int)?
 
     var expiringNewsCount: Int { newsItems().filter { (Expiry.daysLeft(published: $0.published) ?? 9) <= 1 }.count }
 
@@ -636,14 +662,21 @@ final class AppModel {
     }
 
     func closeOpen() {
+        if page == .contrast { page = pageBeforeContrast; contrastQuery = nil; return }
         page = previousPage
         open = nil
     }
 
-    /// "Gegenargument prüfen": show the inspector with the Kontrast-Modus open
+    /// The item the Kontrast page is about
+    var contrastItem: LearnItem?
+    private var pageBeforeContrast: Page = .today
+
+    /// Kontrast page in the centre column for the selected / open item
     func openContrast() {
-        UserDefaults.standard.set(false, forKey: "inspectorCollapsed")
-        showContrast = true
+        guard let it = selected ?? open?.item else { return }
+        contrastItem = it
+        if page != .contrast { pageBeforeContrast = page }
+        page = .contrast
     }
 
     func addTerm(_ term: String, definition: String, draft: GlossaryDraft) {
