@@ -131,6 +131,8 @@ final class AppModel {
     var showPalette = false
     /// Kontrast-Modus open in the inspector (⌘⇧K)
     var showContrast = false
+    /// Sentence selected with "Gegenargument prüfen" (query for the Kontrast-Modus)
+    var contrastQuery: String?
     /// What the reader / video workspace shows
     var open: OpenTarget?
     var previousPage: Page = .today
@@ -488,7 +490,7 @@ final class AppModel {
         var stillMissed: [KeyPoint] = []
         for p in r.missed {
             let near = SemanticIndex.shared.nearest(to: p.text, queryKey: "kp:\(p.id)", candidates: sentences.enumerated().map { ("s\($0.offset):\($0.element)", $0.element) },
-                                                    limit: 1, maxDistance: 0.95)
+                                                    limit: 1, maxDistance: 0.4)
             if near.isEmpty { stillMissed.append(p) } else { r.covered.append(p) }
         }
         r.missed = stillMissed
@@ -708,7 +710,12 @@ final class AppModel {
             byKey[k] = ArchiveLink(id: k, title: it.title, quote: nil, when: "\(ago(it.updatedAt).prefix(1).uppercased() + ago(it.updatedAt).dropFirst()) gespeichert", item: it)
         }
         guard !candidates.isEmpty else { return [] }
-        return SemanticIndex.shared.nearest(to: query, queryKey: "q:\(item.id)", candidates: candidates).compactMap { byKey[$0.0] }
+        let qk = Contrast.keywords(query)
+        let text = Dictionary(candidates, uniquingKeysWith: { a, _ in a })
+        // a link needs a shared keyword or a very close meaning (short titles embed coarsely)
+        return SemanticIndex.shared.nearest(to: query, queryKey: "q:\(item.id)", candidates: candidates)
+            .filter { $0.1 < 0.33 || qk.intersection(Contrast.keywords(text[$0.0] ?? "")).count >= 2 }
+            .compactMap { byKey[$0.0] }
     }
 
     func glossaryTerms(for item: LearnItem) -> [GlossaryTerm] {

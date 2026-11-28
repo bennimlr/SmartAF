@@ -991,3 +991,31 @@ final class ActivityTests: XCTestCase {
         XCTAssertEqual(w.activeDays, 1)
     }
 }
+
+final class ContrastRankingTests: XCTestCase {
+    func item(_ title: String, _ source: String, paid: Bool = false) -> FeedItem {
+        FeedItem(title: title, link: "https://x/\(title.hashValue)", summary: "", published: nil, imageURL: nil, sourceName: source, isVideo: false, paid: paid)
+    }
+
+    func testOtherOutletsDiversityAndOnePerOutlet() {
+        let ctx = ContrastRanking.Context(source: "BBC – World", language: "en", paid: false)
+        let cands: [ContrastRanking.Candidate] = [
+            .init(item: item("Same outlet", "BBC News"), similarity: 0.9, sharedEntities: 2, language: "en"),
+            .init(item: item("Guardian take", "The Guardian – World"), similarity: 0.6, sharedEntities: 1, language: "en"),
+            .init(item: item("Guardian second", "The Guardian"), similarity: 0.55, sharedEntities: 1, language: "en"),
+            .init(item: item("tagesschau Sicht", "tagesschau – Ausland"), similarity: 0, sharedEntities: 3, language: "de"),
+            .init(item: item("FT view", "Financial Times – World", paid: true), similarity: 0.58, sharedEntities: 1, language: "en"),
+            .init(item: item("Unrelated", "ZDFheute"), similarity: 0.1, sharedEntities: 0, language: "de"),
+        ]
+        let r = ContrastRanking.rank(cands, context: ctx)
+        XCTAssertEqual(r.map(\.item.title), ["tagesschau Sicht", "FT view", "Guardian take"])
+        XCTAssertFalse(r.contains { $0.item.sourceName.hasPrefix("BBC") })
+        XCTAssertEqual(ContrastRanking.outlet("The Guardian – World"), "the guardian")
+        XCTAssertEqual(ContrastRanking.outlet("BBC News"), ContrastRanking.outlet("BBC – World"))
+        XCTAssertEqual(ContrastRanking.outlet("DW (English)"), ContrastRanking.outlet("Deutsche Welle"))
+        XCTAssertEqual(ContrastRanking.outlet("DER SPIEGEL"), ContrastRanking.outlet("SPIEGEL – Ausland"))
+        XCTAssertTrue(ContrastRanking.isCriticismSection("Kritik und Kontroversen"))
+        XCTAssertTrue(ContrastRanking.isCriticismSection("Criticism"))
+        XCTAssertFalse(ContrastRanking.isCriticismSection("Geschichte"))
+    }
+}

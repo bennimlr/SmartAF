@@ -34,7 +34,7 @@ final class SemanticIndex {
     }
 
     /// Nearest candidates to a query text (all embedded with the query's language model)
-    func nearest<ID: Hashable>(to query: String, queryKey: String, candidates: [(ID, String)], limit: Int = 3, maxDistance: Double = 1.1) -> [(ID, Double)] {
+    func nearest<ID: Hashable>(to query: String, queryKey: String, candidates: [(ID, String)], limit: Int = 3, maxDistance: Double = 0.42) -> [(ID, Double)] {
         let lang = language(of: query)
         guard let q = vector(query, key: queryKey, lang: lang) else { return [] }
         // only texts in the same language: cross-language vectors from one model are noise

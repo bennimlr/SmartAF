@@ -306,6 +306,7 @@ struct ReaderPage: View {
             termDraft = GlossaryDraft(term: text.count < 60 ? text : String(text.prefix(60)), context: sentence.trimmingCharacters(in: .whitespaces),
                                       sourceTitle: item.title, sourceURL: Highlights.link(url: item.url, quote: text, timestamp: nil, format: .article))
         case .counter:
+            model.contrastQuery = text
             model.openContrast()
         }
     }
@@ -354,6 +355,8 @@ struct EndOfItem: View {
                 Button { check() } label: { HStack(spacing: 6) { Text("Prüfen"); KeyChip(text: "⌘↵") } }
                     .keyboardShortcut(.return, modifiers: .command)
                     .disabled(count == 0 || count > Feynman.maxSentences)
+                Button { model.contrastQuery = nil; model.openContrast() } label: { Text("Gegenansicht prüfen").font(Theme.sans(12)) }
+                    .buttonStyle(.plain).foregroundStyle(Theme.amber)
                 Spacer()
                 if !done {
                     Button("Ohne Zusammenfassung abschließen") { model.setStatus(item, .done) }

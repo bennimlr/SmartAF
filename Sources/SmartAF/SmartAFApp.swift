@@ -89,7 +89,8 @@ struct ContentView: View {
                 if UserDefaults.standard.bool(forKey: "selectFirst") {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
                         let list = model.page == .news ? model.newsItems() : model.inboxItems()
-                        if let f = model.bySignal(list).first { model.select(f) }
+                        let want = UserDefaults.standard.string(forKey: "selectTitle")
+                        if let f = model.bySignal(list).first(where: { want == nil || $0.title.localizedCaseInsensitiveContains(want!) }) { model.select(f) }
                     }
                 }
                 if UserDefaults.standard.bool(forKey: "noInspector") == false, UserDefaults.standard.string(forKey: "snapshot") != nil {

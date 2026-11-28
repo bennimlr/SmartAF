@@ -35,6 +35,16 @@ enum Curator {
         return [:]
     }
 
+    /// Kontrast-Modus: fixed labels per candidate ("andere Sicht" / "ergänzend" / "gleiche Sicht"); empty if unavailable
+    static func perspectives(current: String, candidates: [String]) async -> [Int: String] {
+        #if canImport(FoundationModels)
+        if #available(macOS 26, *), checkAvailability() {
+            return await ModelCurator.perspectives(current: current, candidates: candidates)
+        }
+        #endif
+        return [:]
+    }
+
     /// Optional suggestions for a card from a highlight: gap words (only kept if they are words of the quote)
     /// and a question title. Shown as suggestions that you accept or edit one by one.
     static func suggestCard(quote: String, note: String) async -> (gaps: [String], question: String?) {
@@ -70,6 +80,21 @@ struct CuratedItem {
     var offLevel: Bool
     @Guide(description: "2 to 4 lowercase English keywords naming the main subject or story")
     var subject: String
+}
+
+@available(macOS 26, *)
+@Generable
+struct PerspectiveLabel {
+    @Guide(description: "The number of the candidate")
+    var number: Int
+    @Guide(description: "How the candidate relates to the current item", .anyOf(["andere Sicht", "ergänzend", "gleiche Sicht"]))
+    var label: String
+}
+
+@available(macOS 26, *)
+@Generable
+struct PerspectiveBatch {
+    var items: [PerspectiveLabel]
 }
 
 @available(macOS 26, *)
@@ -111,6 +136,23 @@ enum ModelCurator {
     Topic ids:
     \(topicHelp)
     """
+
+    static func perspectives(current: String, candidates: [String]) async -> [Int: String] {
+        do {
+            let session = LanguageModelSession(instructions: """
+            You compare news and learning items. For each numbered candidate decide how it relates to the current item: \
+            "andere Sicht" if it takes a different or opposing angle, criticism or another side of the debate; \
+            "ergänzend" if it adds other facts or background; "gleiche Sicht" if it says essentially the same.
+            """)
+            let prompt = "Current item: \(current.prefix(500))\n\nCandidates:\n" + candidates.enumerated().map { "\($0.offset + 1). \($0.element)" }.joined(separator: "\n")
+            let r = try await session.respond(to: prompt, generating: PerspectiveBatch.self)
+            var out: [Int: String] = [:]
+            for l in r.content.items where (1...candidates.count).contains(l.number) { out[l.number - 1] = l.label }
+            return out
+        } catch {
+            return [:]
+        }
+    }
 
     static func suggestCard(quote: String, note: String) async -> (gaps: [String], question: String?) {
         do {

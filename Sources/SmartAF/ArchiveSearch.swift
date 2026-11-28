@@ -75,7 +75,7 @@ final class ArchiveSearch {
         if result.count < limit && q.split(separator: " ").count >= 2 || q.count >= 5 {
             let pool = passages.filter { p in !result.contains(where: { $0.id == p.id }) }.prefix(700)
             let near = SemanticIndex.shared.nearest(to: q, queryKey: "search:\(q)", candidates: pool.map { ($0.id, $0.text) },
-                                                    limit: limit - result.count, maxDistance: 1.05)
+                                                    limit: limit - result.count, maxDistance: 0.45)
             let byID = Dictionary(uniqueKeysWithValues: pool.map { ($0.id, $0) })
             result += near.compactMap { byID[$0.0] }
         }

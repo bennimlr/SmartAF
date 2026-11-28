@@ -242,15 +242,17 @@ struct InspectorContent: View {
     }
 }
 
-/// Amber dashed box: other outlets on the same subject (⌘⇧K). Links only – no generated counter-arguments.
+/// Amber dashed box: other perspectives on the same subject (⌘⇧K) – your sources and Wikipedia, links only
 struct ContrastBox: View {
     @Environment(AppModel.self) private var model
     @Environment(\.openWindow) private var openWindow
     @Environment(\.openURL) private var openURL
     let item: LearnItem
+    @State private var result: ContrastFinder.Result?
+    @State private var loading = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 10) {
             Button { withAnimation(Motion.fade) { model.showContrast.toggle() } } label: {
                 HStack(alignment: .top) {
                     VStack(alignment: .leading, spacing: 2) {
@@ -264,28 +266,82 @@ struct ContrastBox: View {
             }
             .buttonStyle(.plain)
             if model.showContrast {
-                let others = model.contrast(for: item)
-                if others.isEmpty {
-                    Text("Keine andere Redaktion zu diesem Thema in deinen Quellen gefunden.").font(Theme.sans(11.5)).foregroundStyle(Theme.faint)
-                } else {
-                    Text("Andere Redaktionen zum selben Thema – lies selbst, wie sie es sehen:").font(Theme.sans(11)).foregroundStyle(Theme.faint)
-                    ForEach(others) { o in
-                        Button {
-                            LinkOpener(model: model, openWindow: openWindow, openURL: openURL).open(o.link, title: o.title, paid: o.isPaid, doneID: o.id)
-                        } label: {
-                            VStack(alignment: .leading, spacing: 1) {
-                                Text(o.sourceName).font(Theme.sans(10.5, weight: .semibold)).foregroundStyle(Theme.mute)
-                                Text(o.title).font(Theme.sans(12)).foregroundStyle(Theme.fg).lineLimit(2).multilineTextAlignment(.leading)
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                        .buttonStyle(.plain)
+                if let q = model.contrastQuery {
+                    Text("Zu: „\(q.prefix(140))“").font(Theme.serif(12)).foregroundStyle(Theme.mute)
+                }
+                if loading {
+                    HStack(spacing: 6) { ProgressView().controlSize(.small); Text("Suche andere Perspektiven …").font(Theme.sans(11.5)).foregroundStyle(Theme.mute) }
+                } else if let r = result {
+                    if r.isEmpty {
+                        Text("Keine andere Perspektive in deinen Quellen gefunden.").font(Theme.sans(11.5)).foregroundStyle(Theme.faint)
+                        Button("Auf Wikipedia suchen") { openWikiSearch() }.font(Theme.sans(11.5))
                     }
+                    if !r.other.isEmpty { group(r.labeled ? "Andere Sicht" : "Andere Redaktionen", r.other) }
+                    if !r.complementary.isEmpty { group("Ergänzend", r.complementary) }
+                    if !r.wiki.isEmpty {
+                        Text("HINTERGRUND (WIKIPEDIA)").font(Theme.sans(10, weight: .semibold)).foregroundStyle(Theme.faint)
+                        ForEach(r.wiki, id: \.self) { w in
+                            Button { openWindow(id: "browser", value: BrowserTarget(url: w.url, title: w.title, doneID: nil)) } label: {
+                                HStack(spacing: 8) {
+                                    SourceChip(text: "W")
+                                    Text(w.section.map { "\(w.title) – Abschnitt „\($0)“" } ?? w.title).font(Theme.sans(12)).lineLimit(2)
+                                        .multilineTextAlignment(.leading)
+                                    Spacer(minLength: 0)
+                                }
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                    if r.labeled { Text("Einordnung mit Apple Intelligence (auf dem Mac) – die Texte sind die Originale.").font(Theme.sans(10)).foregroundStyle(Theme.faint) }
                 }
             }
         }
         .padding(12)
         .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(Theme.amber.opacity(0.7), style: StrokeStyle(lineWidth: 1, dash: [4, 3])))
+        .task(id: "\(item.id)-\(model.showContrast)-\(model.contrastQuery ?? "")") {
+            guard model.showContrast else { return }
+            loading = true
+            // results first, then (optionally) the on-device perspective labels
+            result = await ContrastFinder.find(model, item: item, query: model.contrastQuery)
+            loading = false
+            if model.aiActive, let r = result, !r.other.isEmpty {
+                let labeled = await ContrastFinder.find(model, item: item, query: model.contrastQuery, classify: true)
+                if !Task.isCancelled { withAnimation(Motion.fade) { result = labeled } }
+            }
+        }
+    }
+
+    func group(_ title: String, _ items: [FeedItem]) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title.uppercased()).font(Theme.sans(10, weight: .semibold)).foregroundStyle(Theme.faint)
+            ForEach(items) { o in
+                Button {
+                    LinkOpener(model: model, openWindow: openWindow, openURL: openURL).open(o.link, title: o.title, paid: o.isPaid, doneID: o.id)
+                } label: {
+                    HStack(alignment: .top, spacing: 8) {
+                        SourceChip(text: SourceChip.abbreviation(source: o.sourceName, isVideo: o.isVideo, isPodcast: o.isPodcast))
+                        VStack(alignment: .leading, spacing: 2) {
+                            HStack(spacing: 5) {
+                                Text(o.sourceName).font(Theme.sans(10.5, weight: .semibold)).foregroundStyle(Theme.mute).lineLimit(1)
+                                if o.isPaid { AboBadge() }
+                            }
+                            Text(o.title).font(Theme.sans(12, weight: .medium)).foregroundStyle(Theme.fg).lineLimit(2).multilineTextAlignment(.leading)
+                            if !o.summary.isEmpty { Text(o.summary).font(Theme.serif(11.5)).foregroundStyle(Theme.mute).lineLimit(2).multilineTextAlignment(.leading) }
+                        }
+                        Spacer(minLength: 0)
+                    }
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    func openWikiSearch() {
+        let q = (model.contrastQuery ?? item.title).addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
+        let lang = model.settings.preferGerman ? "de" : "en"
+        if let u = URL(string: "https://\(lang).wikipedia.org/w/index.php?search=\(q)") {
+            openWindow(id: "browser", value: BrowserTarget(url: u, title: "Wikipedia-Suche", doneID: nil))
+        }
     }
 }
 

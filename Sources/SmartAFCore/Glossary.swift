@@ -82,7 +82,10 @@ public enum Contrast {
     static let stop: Set<String> = ["the", "and", "for", "with", "from", "that", "this", "what", "how", "why", "into", "about", "after", "over",
                                     "der", "die", "das", "und", "mit", "von", "für", "auf", "den", "dem", "des", "ein", "eine", "einer", "nach",
                                     "wie", "was", "warum", "ist", "sind", "wird", "werden", "nicht", "auch", "über", "beim", "zum", "zur", "sich",
-                                    "new", "video", "live", "says", "will", "has", "have", "are", "was", "his", "her", "its", "their"]
+                                    "new", "video", "live", "says", "will", "has", "have", "are", "was", "his", "her", "its", "their",
+                                    "year", "years", "jahr", "jahre", "jahren", "million", "millions", "first", "more", "most", "than",
+                                    "could", "would", "after", "before", "where", "when", "which", "while", "time", "people", "world",
+                                    "pictures", "photos", "bilder", "heute", "today", "week", "woche", "news", "nachrichten", "neue", "neuen"]
 
     /// Significant words of a title (≥ 4 letters, no stop words)
     public static func keywords(_ s: String) -> Set<String> {
@@ -128,5 +131,63 @@ public enum Vectors {
         let scored = candidates.map { ($0.0, cosineDistance(query, $0.1)) }.filter { $0.1 <= maxDistance }.sorted { $0.1 < $1.1 }
         guard let best = scored.first?.1 else { return [] }
         return Array(scored.filter { $0.1 <= best + slack }.prefix(limit))
+    }
+}
+
+/// Ranking for the Kontrast-Modus: closeness of subject × diversity of the outlet. Links only, nothing generated.
+public enum ContrastRanking {
+    public struct Candidate: Sendable {
+        public var item: FeedItem
+        /// 0…1 subject similarity (on-device sentence vectors), 0 if unknown
+        public var similarity: Double
+        /// names / places / organisations shared with the current item
+        public var sharedEntities: Int
+        public var language: String
+        public init(item: FeedItem, similarity: Double, sharedEntities: Int, language: String) {
+            self.item = item; self.similarity = similarity; self.sharedEntities = sharedEntities; self.language = language
+        }
+    }
+
+    public struct Context: Sendable {
+        public var source: String
+        public var language: String
+        public var paid: Bool
+        public init(source: String, language: String, paid: Bool) { self.source = source; self.language = language; self.paid = paid }
+    }
+
+    /// Outlet without section ("The Guardian – World" → "The Guardian")
+    public static func outlet(_ source: String) -> String {
+        var o = (source.components(separatedBy: " – ").first ?? source).trimmingCharacters(in: .whitespaces)
+        for suffix in [" News", " (English)", " Nachrichten"] where o.hasSuffix(suffix) { o = String(o.dropLast(suffix.count)) }
+        if o.hasPrefix("DER ") || o.hasPrefix("DIE ") { o = String(o.dropFirst(4)) }
+        let aliases = ["dw": "deutsche welle", "ft": "financial times", "nyt": "new york times", "wapo": "washington post"]
+        return aliases[o.lowercased()] ?? o.lowercased()
+    }
+
+    public static func score(_ c: Candidate, context: Context) -> Double {
+        let relevance = max(c.similarity, min(1, Double(c.sharedEntities) * 0.25))
+            + min(0.3, Double(c.sharedEntities) * 0.08)
+        var diversity = 1.0
+        if c.language != context.language { diversity += 0.15 }
+        if c.item.isPaid != context.paid { diversity += 0.1 }
+        return relevance * diversity
+    }
+
+    /// Best candidates from other outlets, one per outlet, at most `limit`
+    public static func rank(_ candidates: [Candidate], context: Context, minRelevance: Double = 0.35, limit: Int = 6) -> [Candidate] {
+        let mine = outlet(context.source)
+        var seen = Set<String>()
+        return candidates
+            .filter { outlet($0.item.sourceName) != mine }
+            .filter { max($0.similarity, min(1, Double($0.sharedEntities) * 0.25)) >= minRelevance }
+            .sorted { score($0, context: context) > score($1, context: context) }
+            .filter { seen.insert(outlet($0.item.sourceName)).inserted }
+            .prefix(limit).map { $0 }
+    }
+
+    /// Wikipedia section titles that hold criticism / debate
+    public static func isCriticismSection(_ title: String) -> Bool {
+        let t = title.lowercased()
+        return ["kritik", "criticism", "kontrovers", "controvers", "debatte", "debate", "rezeption", "reception"].contains { t.contains($0) }
     }
 }

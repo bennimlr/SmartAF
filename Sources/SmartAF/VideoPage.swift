@@ -146,6 +146,7 @@ struct VideoPage: View {
             termDraft = GlossaryDraft(term: "", context: line.text, sourceTitle: item.title,
                                       sourceURL: Highlights.link(url: item.url, quote: "", timestamp: line.start, format: .video))
         case .counter:
+            model.contrastQuery = line.text
             model.openContrast()
         }
     }

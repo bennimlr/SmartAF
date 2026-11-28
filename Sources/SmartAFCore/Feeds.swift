@@ -135,7 +135,7 @@ public final class FeedParser: NSObject, XMLParserDelegate {
         return total > 0 ? Int(total) : nil
     }
 
-    static func plainText(_ html: String) -> String {
+    public static func plainText(_ html: String) -> String {
         var s = html.replacingOccurrences(of: "<[^>]+>", with: " ", options: .regularExpression)
         for (k, v) in ["&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": "\"", "&#39;": "'", "&#8217;": "’", "&nbsp;": " ", "&#8220;": "“", "&#8221;": "”", "&#8211;": "–"] {
             s = s.replacingOccurrences(of: k, with: v)
