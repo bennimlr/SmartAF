@@ -50,12 +50,14 @@ data class LearnItem(
     val id: String, val title: String, val source: String, val sourceKind: String, val format: String, val url: String,
     val durationMinutes: Int?, val topicId: String?, val status: ItemStatus, val addedAt: String, val progress: Double,
     val paid: Boolean, val updatedAt: Double,
+    /** Kept as timeless knowledge: pinned news items do not expire after 7 days */
+    val pinned: Boolean = false,
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("id", id); put("title", title); put("source", source); put("sourceKind", sourceKind); put("format", format)
         put("url", url); durationMinutes?.let { put("durationMinutes", it) }; topicId?.let { put("topicId", it) }
         put("status", status.raw); put("addedAt", addedAt); put("progress", progress); put("paid", paid)
-        put("updatedAt", updatedAt.toLong())
+        put("updatedAt", updatedAt.toLong()); put("pinned", pinned)
     }
 
     companion object {
@@ -65,7 +67,7 @@ data class LearnItem(
             durationMinutes = if (j.has("durationMinutes") && !j.isNull("durationMinutes")) j.optInt("durationMinutes") else null,
             topicId = j.optString("topicId").ifEmpty { null }, status = ItemStatus.of(j.optString("status")),
             addedAt = j.optString("addedAt"), progress = j.optDouble("progress", 0.0).let { if (it.isNaN()) 0.0 else it },
-            paid = j.optBoolean("paid"), updatedAt = j.optDouble("updatedAt", 0.0),
+            paid = j.optBoolean("paid"), updatedAt = j.optDouble("updatedAt", 0.0), pinned = j.optBoolean("pinned"),
         )
 
         fun from(f: FeedItem, topicId: String?, day: String) = LearnItem(
@@ -193,11 +195,19 @@ class Progress(val json: JSONObject = JSONObject()) {
 
     fun status(id: String): ItemStatus = item(id)?.status ?: if (json.optJSONObject("done")?.has(id) == true) ItemStatus.DONE else ItemStatus.NEW
 
+    /** Writes an item, keeping fields of the stored entry this app does not know */
+    private fun putItem(it: LearnItem) {
+        val m = obj("items")
+        val j = it.toJson()
+        m.optJSONObject(it.id)?.let { old -> for (k in old.keys()) if (!j.has(k)) j.put(k, old.get(k)) }
+        m.put(it.id, j)
+    }
+
     fun setStatus(item: LearnItem, status: ItemStatus, day: String) {
         val t = now()
         val old = item(item.id) ?: item
         val it = old.copy(status = status, updatedAt = t, addedAt = old.addedAt.ifEmpty { day })
-        obj("items").put(item.id, it.toJson())
+        putItem(it)
         touch(t)
         if (status == ItemStatus.DONE) markDone(item.id, day)
         pruneItems()
@@ -207,7 +217,7 @@ class Progress(val json: JSONObject = JSONObject()) {
         val t = now()
         val old = item(item.id) ?: item.copy(addedAt = day)
         val status = if (old.status == ItemStatus.NEW || old.status == ItemStatus.QUEUED) ItemStatus.IN_PROGRESS else old.status
-        obj("items").put(item.id, old.copy(progress = value, status = status, updatedAt = t).toJson())
+        putItem(old.copy(progress = value, status = status, updatedAt = t))
         touch(t)
     }
 
@@ -220,14 +230,14 @@ class Progress(val json: JSONObject = JSONObject()) {
     fun markRead(item: LearnItem, day: String) {
         val t = now()
         val old = item(item.id) ?: item
-        obj("items").put(item.id, old.copy(status = ItemStatus.DONE, updatedAt = t, addedAt = old.addedAt.ifEmpty { day }).toJson())
+        putItem(old.copy(status = ItemStatus.DONE, updatedAt = t, addedAt = old.addedAt.ifEmpty { day }))
         if (!obj("seen").has(item.id)) obj("seen").put(item.id, day)
         touch(t)
         pruneItems()
     }
 
     fun markDone(id: String, day: String) {
-        item(id)?.let { if (it.status != ItemStatus.DONE) obj("items").put(id, it.copy(status = ItemStatus.DONE, updatedAt = now()).toJson()) }
+        item(id)?.let { if (it.status != ItemStatus.DONE) putItem(it.copy(status = ItemStatus.DONE, updatedAt = now())) }
         val done = obj("done")
         if (done.has(id)) return
         done.put(id, day)
@@ -235,6 +245,29 @@ class Progress(val json: JSONObject = JSONObject()) {
         val perDay = obj("perDay")
         perDay.put(day, perDay.optInt(day, 0) + 1)
         touch()
+    }
+
+    /** Pin an item as "zeitloses Wissen" (or unpin it) */
+    fun setPinned(item: LearnItem, on: Boolean, day: String) {
+        val t = now()
+        val stored = item(item.id)
+        val old = stored ?: item.copy(status = if (item.status == ItemStatus.NEW) ItemStatus.QUEUED else item.status)
+        putItem(old.copy(pinned = on, updatedAt = t, addedAt = old.addedAt.ifEmpty { day }))
+        touch(t)
+    }
+
+    /** Open news items older than 7 days are archived automatically, unless pinned (same rule as the Mac) */
+    fun expireNews(today: String): Int {
+        val t = now()
+        var n = 0
+        for (it in items()) {
+            if (it.topicId != "news" || it.pinned || it.addedAt.isEmpty()) continue
+            if (it.status != ItemStatus.NEW && it.status != ItemStatus.QUEUED && it.status != ItemStatus.IN_PROGRESS) continue
+            if (DayKey.diffDays(today, it.addedAt) < NEWS_EXPIRY_DAYS) continue
+            putItem(it.copy(status = ItemStatus.ARCHIVED, updatedAt = t)); n++
+        }
+        if (n > 0) touch(t)
+        return n
     }
 
     fun learnedOn(day: String) = json.optJSONObject("perDay")?.optInt(day, 0) ?: 0
@@ -411,6 +444,7 @@ class Progress(val json: JSONObject = JSONObject()) {
 
     companion object {
         const val MAX_ITEMS = 1500
+        const val NEWS_EXPIRY_DAYS = 7
         val INTERVALS = listOf(3, 10, 30)
 
         fun parse(s: String?): Progress = try { Progress(JSONObject(s ?: "{}")) } catch (_: Exception) { Progress() }

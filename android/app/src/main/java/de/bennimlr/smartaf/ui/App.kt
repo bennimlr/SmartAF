@@ -341,6 +341,7 @@ fun InspectorSheet(item: LearnItem, onDismiss: () -> Unit) {
     val v = AppModel.version
     val feed = remember { AppModel.feedItem(item.id) }
     val status = remember(v) { AppModel.progress.status(item.id) }
+    val pinned = remember(v) { AppModel.progress.item(item.id)?.pinned == true }
     val others = remember { feed?.let { Contrast.others(it, AppModel.feeds.values.flatten().distinctBy { f -> f.id }).size } ?: 0 }
     val day = AppModel.today
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = T.c.bg, dragHandle = { BottomSheetDefaults.DragHandle(color = T.c.line) }) {
@@ -372,6 +373,11 @@ fun InspectorSheet(item: LearnItem, onDismiss: () -> Unit) {
                 TextButton(onClick = { AppModel.change { it.setStatus(item, ItemStatus.DONE, day) }; onDismiss() }) { Text("Erledigt") }
                 TextButton(onClick = { AppModel.change { it.setStatus(item, ItemStatus.ARCHIVED, day) }; onDismiss() }) { Text("Archivieren", color = T.c.mute) }
                 TextButton(onClick = { AppModel.change { it.setStatus(item, ItemStatus.DROPPED, day) }; onDismiss() }) { Text("Nicht interessiert", color = T.c.mute) }
+            }
+            if (item.topicId == "news") {
+                TextButton(onClick = { AppModel.change { it.setPinned(item, !pinned, day) } }) {
+                    Text(if (pinned) "📌 Angepinnt – bleibt als zeitloses Wissen" else "Anpinnen (sonst nach 7 Tagen archiviert)", color = if (pinned) T.c.fg else T.c.mute)
+                }
             }
         }
     }

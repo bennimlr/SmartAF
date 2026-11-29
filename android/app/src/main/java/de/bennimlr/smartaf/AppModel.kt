@@ -225,8 +225,17 @@ object AppModel {
                 }
                 val doc = c.get("tracker/smartaf")
                 val remoteText = doc?.optString("data")?.ifEmpty { null }
+                // small documents (SyncShards): items and highlights, also those dropped from the big block
+                val shards = c.list(SyncShards.COLLECTION, listOf("data"))
+                    .filter { SyncShards.isShard(it.optString("id")) }
+                    .associate { it.optString("id") to it.optString("data") }
+                val remote = SyncShards.apply(shards, Progress.parse(remoteText))
                 val local = progress
-                val merged = if (remoteText != null) Progress.merged(local, Progress.parse(remoteText)) else local
+                val merged = Progress.merged(local, remote)
+                merged.expireNews(today)
+                val now = System.currentTimeMillis()
+                c.setAll(SyncShards.changes(merged, shards).mapKeys { "${SyncShards.COLLECTION}/${it.key}" }
+                    .mapValues { JSONObject().put("data", it.value).put("updatedAt", now).put("app", "SmartAF Android") })
                 val mergedCanon = Progress.canonical(merged.json)
                 if (mergedCanon != Progress.canonical(local.json)) {
                     progress = merged
