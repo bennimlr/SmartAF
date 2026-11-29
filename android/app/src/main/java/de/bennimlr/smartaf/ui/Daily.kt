@@ -64,8 +64,8 @@ object Daily {
      *  Without a filter the picks stay the same all day; with a filter they are picked live from that part of the news. */
     fun newsPlan(filter: NewsFilter = NewsFilter()): NewsPlan {
         if (filter.isEmpty) {
-            val saved = AppModel.dayList("news")
-            val savedBg = AppModel.dayList("news-bg")
+            val saved = AppModel.dayList("news-v2")
+            val savedBg = AppModel.dayList("news-bg-v2")
             if (!saved.isNullOrEmpty()) return NewsPlan(saved, savedBg ?: emptyList(), countsFor(saved))
         }
         val built = News.build(AppModel.newsItems().filter { filter.matches(it) }, worthwhileOnly = true)
@@ -79,8 +79,8 @@ object Daily {
         val deep = if (filter.isEmpty) candidates.filter { (it.minutes ?: 0) >= 10 || it.isPodcast } else emptyList()
         val bg = (related + deep).distinctBy { it.id }.distinctBy { it.sourceName }.take(2)
         if (filter.isEmpty) {
-            AppModel.saveDayList("news", stories)
-            AppModel.saveDayList("news-bg", bg)
+            AppModel.saveDayList("news-v2", stories)
+            AppModel.saveDayList("news-bg-v2", bg)
         }
         return NewsPlan(stories, bg, countsFor(stories))
     }
@@ -92,7 +92,7 @@ object Daily {
     }
 
     /** True while one of today's stories has not been opened yet – the small amber dot on "News" */
-    fun newsPending(): Boolean = AppModel.dayList("news")?.any { !AppModel.seen(it.id) && !finished(it.id) }
+    fun newsPending(): Boolean = AppModel.dayList("news-v2")?.any { !AppModel.seen(it.id) && !finished(it.id) }
         ?: News.build(AppModel.newsItems(), worthwhileOnly = true).top.isNotEmpty()
 
     /** Each item expires on its own: news after two days, background after a week */

@@ -35,7 +35,15 @@ data class NewsFilter(val region: String? = null, val country: String? = null, v
 object NewsFacets {
     val REGIONS = listOf("Österreich", "Deutschland", "Europa", "Welt")
     val COUNTRIES = listOf("AT" to "Österreich", "DE" to "Deutschland", "GB" to "Großbritannien", "US" to "USA")
-    val TOPICS = listOf("Politik", "Wirtschaft", "Wissenschaft & Tech", "Gesundheit", "Kultur")
+    val TOPICS = listOf("Politik", "Wirtschaft", "Wissenschaft & Tech", "Gesundheit", "Kultur", "Panorama")
+
+    /** Only real politics is "Politik"; everything else without a clear topic (deaths, accidents, people) is "Panorama" */
+    private val political = listOf("wahl", "election", "regierung", "government", "minister", "parlament", "parliament", "präsident", "president",
+        "partei", "party", "koalition", "coalition", "krieg", " war in ", " war on ", "warfare", "gesetz", "senat", "senate", "kanzler", "chancellor", "abstimmung", "vote",
+        "sanktion", "sanction", "diplomat", "gipfel", "summit", "nato", " eu ", "eu-", "uno", "united nations", "protest", "militär", "military",
+        "armee", "army", "angriff", "attack", "waffenruhe", "ceasefire", "leadership", "deadlock", "regime", "ukraine", "russland", "russia",
+        "gaza", "israel", "iran", "china", "trump", "putin", "netanjahu", "netanyahu", "selenskyj", "zelensky", "politik", "politic", "budget",
+        "bundestag", "nationalrat", "kongress", "congress", "white house", "weißes haus", "asyl", "asylum", "migration", "grenze", "border")
 
     private val at = listOf("österreich", "wien", "nationalrat", "övp", "spö", "fpö", "neos", "stocker", "babler", "kickl", "steiermark", "tirol",
         "salzburg", "kärnten", "vorarlberg", "burgenland", "niederösterreich", "oberösterreich", "linz", "graz", "innsbruck", "austria")
@@ -61,7 +69,10 @@ object NewsFacets {
     }
 
     fun topic(f: FeedItem): String = when (val r = News.ressort(f)) {
-        "Welt", "Europa", "Österreich & Deutschland" -> "Politik"
+        "Welt", "Europa", "Österreich & Deutschland" -> {
+            val text = " " + (f.title + " " + f.summary.take(200)).lowercase() + " "
+            if (political.any { text.contains(it) }) "Politik" else "Panorama"
+        }
         else -> r
     }
 }

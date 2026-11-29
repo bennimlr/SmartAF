@@ -38,7 +38,9 @@ object News {
         "Gesundheit" to kw("gesundheit", "krankheit", "virus", "impf", "klinik", "spital", "krankenhaus", "ärzt", "medizin", "pflege", "health",
             "disease", "vaccine", "hospital", "doctor", "cancer", "krebs", "nhs", "patient"),
         "Kultur" to kw("kultur", "film", "kino", "musik", "konzert", "buch", "roman", "literatur", "theater", "oper", "museum", "ausstellung", "kunst",
-            "culture", "music", "book", "novel", "theatre", "exhibition", "art ", "artist", "festival"),
+            "culture", "music", "book", "novel", "theatre", "exhibition", "art ", "artist", "festival",
+            " band", "sänger", "singer", "musiker", "musician", "album", " song", " hits", "schauspieler", "actor", "actress", "regisseur", "director",
+            "oscar", "grammy", "rockstar", "popstar", "komponist", "composer", "dirigent", "beatles", "rolling stones"),
         "Österreich & Deutschland" to kw("österreich", "wien", "nationalrat", "övp", "spö", "fpö", "neos", "grüne", "bundeskanzler", "deutschland",
             "berlin", "bundestag", "bundesregierung", "merz", "scholz", "cdu", "csu", "spd", "afd", "fdp", "bayern", "steiermark", "tirol",
             "salzburg", "kärnten", "länder", "austria", "germany", "german "),
@@ -53,6 +55,9 @@ object News {
         "Europa" to kw("europe"),
         "Welt" to kw("ausland", "world", "international"),
     )
+
+    /** Proper names in a title, split at hyphens and lowercased ("Beach-Boys-Sänger Mike Love" → beach, boys, sänger, mike, love) */
+    fun names(title: String): Set<String> = Kontrast.entities(title).flatMap { it.split("-") }.map { it.lowercase() }.filter { it.length >= 3 }.toSet()
 
     fun ressort(f: FeedItem): String {
         val src = f.sourceName.lowercase().substringAfter(" – ", "")
@@ -85,17 +90,26 @@ object News {
     fun build(items: List<FeedItem>, worthwhileOnly: Boolean, language: String? = null): Built {
         val lang = items.filter { language == null || it.language == language }
         val shown = if (worthwhileOnly) lang.filter { worthwhile(it) } else lang
-        val clusters = mutableListOf<Pair<MutableSet<String>, MutableList<FeedItem>>>()
+        // a story = items with similar words, or the same names across languages ("Mike Love" in BBC and ZDF)
+        class Cluster(val words: MutableSet<String>, val names: MutableSet<String>, val items: MutableList<FeedItem>)
+        val clusters = mutableListOf<Cluster>()
         for (f in shown.sortedByDescending { it.published ?: 0 }) {
             val k = Contrast.keywords(f.title + " " + f.summary.take(120))
-            if (k.size < 2) { clusters += mutableSetOf<String>() to mutableListOf(f); continue }
-            val best = clusters.maxByOrNull { Contrast.similarity(k, it.first) }
-            if (best != null && Contrast.similarity(k, best.first) >= 0.22 && best.second.none { Contrast.outlet(it.sourceName) == Contrast.outlet(f.sourceName) && it.title == f.title }) {
-                best.second += f
-                if (best.first.size < 24) best.first.addAll(k)
-            } else clusters += k.toMutableSet() to mutableListOf(f)
+            val n = names(f.title)
+            if (k.size < 2) { clusters += Cluster(mutableSetOf(), n.toMutableSet(), mutableListOf(f)); continue }
+            fun fit(c: Cluster): Double {
+                val sim = Contrast.similarity(k, c.words)
+                val shared = n.count { it in c.names }
+                return if (shared >= 3 || (shared >= 2 && sim >= 0.08)) maxOf(sim, 0.3) else sim
+            }
+            val best = clusters.maxByOrNull { fit(it) }
+            if (best != null && fit(best) >= 0.22 && best.items.none { Contrast.outlet(it.sourceName) == Contrast.outlet(f.sourceName) && it.title == f.title }) {
+                best.items += f
+                if (best.words.size < 24) best.words.addAll(k)
+                best.names.addAll(n)
+            } else clusters += Cluster(k.toMutableSet(), n.toMutableSet(), mutableListOf(f))
         }
-        val stories = clusters.map { Story(it.second) }
+        val stories = clusters.map { Story(it.items) }
         val top = stories.filter { it.outlets.size >= 2 }.sortedWith(compareByDescending<Story> { it.outlets.size }.thenByDescending { it.freshest ?: 0 }).take(8)
         val inTop = top.flatMap { s -> s.items.map { it.id } }.toSet()
         return Built(top, shown.filter { it.id !in inTop }, lang.size - shown.size, shown)
