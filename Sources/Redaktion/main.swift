@@ -171,6 +171,10 @@ try data.write(to: URL(fileURLWithPath: outPath))
 let relevantCount = stories.filter(\.relevant).count
 log("Ausgabe: \(stories.count) Geschichten, davon \(relevantCount) relevant, \(images.count) mit Foto, \(data.count / 1024) KB → \(outPath)")
 
+for st in stories.prefix(12) {
+    log("  \(st.count)× [\(st.region) · \(st.topic)] \(st.title.prefix(90)) – \(st.outlets.map(\.name).joined(separator: ", ").prefix(80))")
+}
+
 if let client {
     let json = String(data: data, encoding: .utf8) ?? "{}"
     do {
