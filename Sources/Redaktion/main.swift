@@ -177,7 +177,7 @@ var stories: [Edition.Story] = clusters.map { c in
     let celebrity = Facets.isCelebrity(title: f.title, summary: f.summary)
     let lowValue = Facets.isLowValue(f.title)
     let fresh = c.freshest.map { now.timeIntervalSince($0) < 3 * 3600 } ?? false
-    let breaking = (count >= 4 && fresh) || ["eilmeldung", "breaking"].contains { f.title.lowercased().contains($0) }
+    let breaking = (count >= 5 && fresh) || ["eilmeldung", "breaking"].contains { f.title.lowercased().contains($0) }
     // Relevant: several independent outlets, or Austria (always); Sport and celebrities only when filtered;
     // sport results, weather and police briefs only when many outlets carry them
     let austria = regions.contains("Österreich") || region == "Österreich"
@@ -210,7 +210,7 @@ for st in stories.prefix(12) {
     log("  \(st.count)× \(st.breaking == true ? "EIL " : "")[\(st.regions.joined(separator: "/")) · \(st.theme)] \(st.title.prefix(90)) – \(st.outlets.map(\.name).joined(separator: ", ").prefix(80))")
 }
 
-if let client {
+if env["DRY_RUN"] == "1" { log("Probelauf (push): nichts hochgeladen") } else if let client {
     let json = String(data: data, encoding: .utf8) ?? "{}"
     do {
         try await client.commit([.set(path: "tracker/news", fields: ["data": json, "updated": edition.updated, "app": "SmartAF Redaktion"])])

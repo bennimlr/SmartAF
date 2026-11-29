@@ -36,7 +36,9 @@ jobs:
         env:
           # Schicht Habits connect code (Profil → Daten → „SmartAF verbinden“), stored as a repository secret.
           # Without it this is a dry run with the default sources and nothing is uploaded.
-          SMARTAF_CONNECT: ${{ github.event_name == 'push' && '' || secrets.SMARTAF_CONNECT }}
+          SMARTAF_CONNECT: ${{ secrets.SMARTAF_CONNECT }}
+          # pushes (also on branches) only build and print the edition, they never upload
+          DRY_RUN: ${{ github.event_name == 'push' && '1' || '' }}
           OUT: edition.json
         run: .build/release/Redaktion
       - uses: actions/upload-artifact@v4

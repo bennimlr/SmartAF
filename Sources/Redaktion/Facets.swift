@@ -52,7 +52,8 @@ enum Facets {
         let t = text(title, summary)
         let section = source.lowercased().components(separatedBy: " – ").dropFirst().joined(separator: " ")
         if let s = sectionTopic.first(where: { !section.isEmpty && section.contains($0.0) }) { return s.1 }
-        let scored = topicWords.map { (name, words) in (name, words.filter { t.contains($0) }.count) }.filter { $0.1 > 0 }
+        // Sport needs two sport words without a sport section ("goal", "race" alone are too common)
+        let scored = topicWords.map { (name, words) in (name, words.filter { t.contains($0) }.count) }.filter { $0.1 > 0 && ($0.0 != "Sport" || $0.1 >= 2) }
         let best = scored.max { a, b in a.1 != b.1 ? a.1 < b.1 : (a.0 == "Politik" ? 0 : 1) < (b.0 == "Politik" ? 0 : 1) }
         return best?.0 ?? "Panorama"
     }
