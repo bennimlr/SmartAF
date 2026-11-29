@@ -26,10 +26,10 @@ import de.bennimlr.smartaf.*
 /** Where you are: a tab, or something opened on top of it (same places as the Mac's left column) */
 sealed class Screen {
     data object Today : Screen()
-    data object Inbox : Screen()
     data object News : Screen()
-    data object MyList : Screen()
-    data object More : Screen()
+    data object Library : Screen()
+    data object Settings : Screen()
+    data object AllNews : Screen()
     data object Topics : Screen()
     data class Topic(val id: String) : Screen()
     data class Open(val item: LearnItem, val start: Double? = null) : Screen()
@@ -74,10 +74,10 @@ fun App() {
             Box(Modifier.fillMaxSize().padding(pad)) {
                 when (screen) {
                     Screen.Today -> TodayScreen()
-                    Screen.Inbox -> InboxScreen()
-                    Screen.News -> NewsScreen()
-                    Screen.MyList -> MyListScreen()
-                    Screen.More -> MoreScreen()
+                    Screen.News -> NewsTodayScreen()
+                    Screen.Library -> LibraryScreen()
+                    Screen.Settings -> SettingsScreen()
+                    Screen.AllNews -> Column(Modifier.fillMaxSize()) { TopBar("Alle Meldungen", onBack = { nav.pop() }); NewsScreen() }
                     Screen.Topics -> TopicsScreen()
                     Screen.Sources -> SourcesScreen()
                     is Screen.Topic -> TopicScreen(screen.id)
@@ -117,29 +117,28 @@ private fun MiniPlayer(item: LearnItem, open: () -> Unit) {
     }
 }
 
+/** Heute · News · Bibliothek – the same three places as on the Mac. News gets a small amber dot (no count) while something is unread. */
 @Composable
 private fun BottomBar(nav: Nav) {
     val v = AppModel.version
     val feeds = AppModel.feeds
-    val newTop = remember(v, feeds) { News.build(AppModel.newsItems(), worthwhileOnly = true).top.size }
+    val pending = remember(v, feeds) { Daily.newsPending() }
     Column {
         Hairline()
         NavigationBar(containerColor = T.c.side, tonalElevation = 0.dp) {
             val tabs: List<Triple<Screen, String, ImageVector>> = listOf(
                 Triple(Screen.Today, "Heute", Icons.Filled.Home),
-                Triple(Screen.Inbox, "Inbox", Icons.Filled.Email),
                 Triple(Screen.News, "News", Icons.Filled.Info),
-                Triple(Screen.MyList, "Liste", Icons.Filled.List),
-                Triple(Screen.More, "Mehr", Icons.Filled.Menu),
+                Triple(Screen.Library, "Bibliothek", Icons.Filled.List),
             )
             for ((s, label, icon) in tabs) {
                 NavigationBarItem(
                     selected = nav.tab == s, onClick = { nav.tab = s },
                     icon = {
-                        if (s == Screen.News && newTop > 0) BadgedBox(badge = { Badge(containerColor = T.c.accent) { Text("$newTop") } }) { Icon(icon, label) }
+                        if (s == Screen.News && pending) BadgedBox(badge = { Badge(containerColor = T.c.amber, modifier = Modifier.size(7.dp)) }) { Icon(icon, label) }
                         else Icon(icon, contentDescription = label)
                     },
-                    label = { Text(label, style = T.sans(11)) },
+                    label = { Text(label, style = T.sans(11.5f)) },
                     colors = NavigationBarItemDefaults.colors(selectedIconColor = T.c.fg, selectedTextColor = T.c.fg,
                         indicatorColor = T.c.accentSoft, unselectedIconColor = T.c.faint, unselectedTextColor = T.c.mute),
                 )

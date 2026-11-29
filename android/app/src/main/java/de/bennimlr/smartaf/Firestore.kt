@@ -168,6 +168,22 @@ class FirestoreClient(private var refreshToken: String, var uid: String?, privat
         request("$base:commit", "POST", JSONObject().put("writes", JSONArray().put(write)))
     }
 
+    /** All documents of a collection under users/{uid}/ (only the masked fields), page by page */
+    suspend fun list(collection: String, mask: List<String>): List<JSONObject> {
+        signIn()
+        val out = mutableListOf<JSONObject>()
+        var page: String? = null
+        val m = mask.joinToString("") { "&mask.fieldPaths=" + URLEncoder.encode(it, "UTF-8") }
+        repeat(40) {
+            val url = "$base/${userPath(collection)}?pageSize=300$m" + (page?.let { "&pageToken=" + URLEncoder.encode(it, "UTF-8") } ?: "")
+            val json = request(url)
+            val docs = json.optJSONArray("documents") ?: JSONArray()
+            for (i in 0 until docs.length()) out += FirestoreValue.decodeFields(docs.getJSONObject(i).optJSONObject("fields") ?: JSONObject())
+            page = json.optString("nextPageToken").ifEmpty { null } ?: return out
+        }
+        return out
+    }
+
     /** Replaces a whole document */
     suspend fun set(docPath: String, fields: JSONObject) {
         signIn()

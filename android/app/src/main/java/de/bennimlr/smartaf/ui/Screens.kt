@@ -47,109 +47,10 @@ fun dayPicks(inbox: List<FeedItem>, limit: Int = 5): List<FeedItem> {
     return out
 }
 
-@Composable
-fun TodayScreen() {
-    val nav = LocalNav.current
-    val v = AppModel.version
-    val feeds = AppModel.feeds
-    val p = AppModel.progress
-    val today = AppModel.today
-    val resurface = remember(v, today) { p.dueResurface(today) }
-    val started = remember(v) { p.items().filter { it.status == ItemStatus.IN_PROGRESS }.sortedByDescending { it.updatedAt }.take(3) }
-    val inbox = remember(v, feeds) { AppModel.inboxItems() }
-    val picks = remember(inbox) { dayPicks(inbox) }
-    val news = remember(v, feeds) { News.build(AppModel.newsItems(), worthwhileOnly = true).top.take(3) }
-    val learned = remember(v, today) { p.learnedOn(today) }
-    val streak = remember(v, today) { p.streak(today) }
-    val dateText = remember(today) { SimpleDateFormat("EEEE, d. MMMM", Locale.GERMANY).format(System.currentTimeMillis()) }
-
-    LazyColumn(Modifier.fillMaxSize()) {
-        item {
-            PageTitle("Heute", dateText, trailing = {
-                if (AppModel.fetching) CircularProgressIndicator(Modifier.size(18.dp).padding(end = 4.dp), strokeWidth = 2.dp, color = T.c.mute)
-                else IconButton(onClick = { AppModel.refreshFeeds() }) { Icon(Icons.Filled.Refresh, "Neu laden", tint = T.c.faint) }
-            })
-            Row(Modifier.padding(horizontal = 20.dp)) {
-                Stat("$learned", "heute gelernt")
-                Stat("$streak", if (streak == 1) "Tag in Folge" else "Tage in Folge")
-                Stat("${p.items().count { it.status == ItemStatus.QUEUED || it.status == ItemStatus.IN_PROGRESS }}", "auf der Liste")
-            }
-            Row(Modifier.horizontalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 12.dp)) {
-                for (t in Catalog.topics) Pill(t.emoji + " " + t.name.substringBefore(" "), false) { nav.push(Screen.Topic(t.id)) }
-            }
-            if (!AppModel.connected) {
-                Box(Modifier.padding(horizontal = 16.dp, vertical = 10.dp).clip(RoundedCornerShape(10.dp)).background(T.c.accentSoft)
-                    .clickable { nav.tab = Screen.More }.padding(14.dp)) {
-                    Text("Mit Schicht Habits verbinden, damit Liste, Highlights und Quellen mit dem Mac synchron sind →", style = T.sans(14), color = T.c.fg)
-                }
-            }
-        }
-        if (resurface.isNotEmpty()) {
-            item { Section("Wiederentdecken", "Deine Highlights und Angefangenes – nach 3, 10 und 30 Tagen") }
-            items(resurface, key = { "r" + it.key }) { r -> ResurfaceCard(r) }
-        }
-        if (started.isNotEmpty()) {
-            item { Section("Weitermachen") }
-            items(started, key = { "s" + it.id }) { ItemRow(it, extra = progressText(it)) }
-        }
-        item { Section("Dein Tag", "Ausgewählt aus deinen Quellen – quer durch verschiedene Themen") }
-        if (picks.isEmpty()) item { Empty(if (AppModel.fetching) "Lade deine Quellen …" else "Gerade nichts Neues aus deinen Quellen.") }
-        items(picks, key = { "p" + it.id }) { f ->
-            val t = Catalog.topic(AppModel.topicOf(f))
-            ItemRow(AppModel.learnItem(f), f.published, f.summary, extra = t?.let { "${it.emoji} ${it.name.substringBefore(" ")}" })
-        }
-        if (inbox.size > picks.size) item {
-            TextButton(onClick = { nav.tab = Screen.Inbox }, modifier = Modifier.padding(start = 8.dp)) { Text("Alle ${inbox.size} in der Inbox →", style = T.sans(13)) }
-        }
-        if (news.isNotEmpty()) {
-            item { Section("Top-Themen in den News") }
-            items(news, key = { "n" + it.lead.id }) { s -> ItemRow(AppModel.learnItem(s.lead), s.freshest, extra = "${s.outlets.size} Quellen") }
-            item { TextButton(onClick = { nav.tab = Screen.News }, modifier = Modifier.padding(start = 8.dp)) { Text("Zu den News →", style = T.sans(13)) } }
-        }
-        item { Spacer(Modifier.height(24.dp)) }
-    }
-}
-
-@Composable
-private fun RowScope.Stat(value: String, label: String) {
-    Column(Modifier.weight(1f).padding(end = 8.dp)) {
-        Text(value, style = T.serif(22, FontWeight.SemiBold), color = T.c.fg)
-        Text(label, style = T.sans(12), color = T.c.mute)
-    }
-}
-
 fun progressText(it: LearnItem): String? = when {
     it.format == "video" || it.format == "podcast" -> if (it.progress > 5) "bei ${Transcript.clock(it.progress)}" else null
     it.progress > 0.02 -> "${(it.progress * 100).toInt()} %"
     else -> null
-}
-
-@Composable
-private fun ResurfaceCard(r: Progress.Resurface) {
-    val nav = LocalNav.current
-    val day = AppModel.today
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 5.dp).clip(RoundedCornerShape(10.dp)).background(T.c.raise)
-        .border(1.dp, T.c.line, RoundedCornerShape(10.dp)).padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 4.dp)) {
-        r.highlight?.let { h ->
-            Row {
-                Box(Modifier.width(3.dp).heightIn(min = 20.dp).background(T.c.amber))
-                Column(Modifier.padding(start = 10.dp)) {
-                    if (h.quote.isNotEmpty()) Text("„${h.quote}“", style = T.serif(16).copy(fontStyle = FontStyle.Italic), color = T.c.fg, maxLines = 4, overflow = TextOverflow.Ellipsis)
-                    Text(h.note, style = T.sans(14), color = T.c.fg, modifier = Modifier.padding(top = 4.dp))
-                    Text(h.itemTitle + " · " + h.source, style = T.sans(12), color = T.c.mute, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
-                }
-            }
-        }
-        r.item?.let {
-            Text(it.title, style = T.serif(17, FontWeight.Medium), color = T.c.fg, modifier = Modifier.clickable { nav.open(it) })
-            Text("Liegt seit ${it.addedAt} auf deiner Liste · ${it.source}", style = T.sans(12), color = T.c.mute)
-        }
-        Row {
-            TextButton(onClick = { AppModel.change { it.resurfaceKeep(r, day) } }) { Text("Behalten") }
-            TextButton(onClick = { AppModel.change { it.resurfaceFinish(r) } }) { Text("Archivieren", color = T.c.mute) }
-            r.highlight?.let { h -> TextButton(onClick = { nav.open(findItem(h), h.timestamp) }) { Text("Zur Stelle") } }
-        }
-    }
 }
 
 fun findItem(h: Highlight): LearnItem = AppModel.progress.item(h.itemId) ?: AppModel.feedItem(h.itemId)?.let { AppModel.learnItem(it) }
@@ -158,7 +59,7 @@ fun findItem(h: Highlight): LearnItem = AppModel.progress.item(h.itemId) ?: AppM
 
 /** Inbox like the Mac: everything new from your non-news sources, by signal; quick filters on top */
 @Composable
-fun InboxScreen() {
+fun InboxScreen(embedded: Boolean = false) {
     val v = AppModel.version
     val feeds = AppModel.feeds
     var budget by remember { mutableIntStateOf(0) }
@@ -175,7 +76,9 @@ fun InboxScreen() {
     val minutes = remember(shown) { shown.sumOf { it.minutes ?: 0 } }
     LazyColumn(Modifier.fillMaxSize()) {
         item {
-            PageTitle("Inbox", "${shown.size} von ${all.size} passen · zusammen ${if (minutes >= 120) "${minutes / 60} Std" else "$minutes Min"}")
+            val summary = "${shown.size} von ${all.size} passen · zusammen ${if (minutes >= 120) "${minutes / 60} Std" else "$minutes Min"}"
+            if (embedded) Text("Neues aus deinen Quellen, nach deinen Sternen · $summary", style = T.sans(13), color = T.c.mute, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 4.dp))
+            else PageTitle("Inbox", summary)
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 4.dp)) {
                 for ((k, label) in listOf("alle" to "Alles", "text" to "Lesen", "video" to "Videos", "audio" to "Podcasts")) Pill(label, kind == k) { kind = k }
             }
@@ -251,32 +154,8 @@ fun TopicScreen(id: String) {
                 }
                 Hairline()
             }
-            if (list.isEmpty()) item { Empty(if (AppModel.fetching) "Lade …" else "Hier ist gerade nichts. Unter Mehr → Quellen kannst du welche einschalten.") }
+            if (list.isEmpty()) item { Empty(if (AppModel.fetching) "Lade …" else "Hier ist gerade nichts. Unter Bibliothek → Einstellungen → Quellen kannst du welche einschalten.") }
             items(list, key = { it.id }) { f -> ItemRow(AppModel.learnItem(f), f.published, f.summary) }
-        }
-    }
-}
-
-/** "Lernen" on the Mac: Meine Liste and Highlights in one place */
-@Composable
-fun MyListScreen() {
-    val v = AppModel.version
-    var tab by remember { mutableIntStateOf(0) }
-    val statuses = listOf(ItemStatus.QUEUED, null, ItemStatus.DONE, ItemStatus.ARCHIVED)
-    val list = remember(v, tab) {
-        val s = statuses[tab]
-        if (s == null) emptyList()
-        else AppModel.progress.items().filter { if (s == ItemStatus.QUEUED) it.status == ItemStatus.QUEUED || it.status == ItemStatus.IN_PROGRESS else it.status == s }
-            .sortedByDescending { it.updatedAt }
-    }
-    Column(Modifier.fillMaxSize()) {
-        PageTitle("Meine Liste")
-        Segmented(listOf("Später", "Highlights", "Erledigt", "Archiv"), tab) { tab = it }
-        Hairline()
-        if (tab == 1) HighlightsList()
-        else LazyColumn(Modifier.fillMaxSize()) {
-            if (list.isEmpty()) item { Empty(when (tab) { 0 -> "Noch nichts für später. Tippe ＋ bei einem Eintrag oder teile einen Link an SmartAF."; 2 -> "Noch nichts erledigt."; else -> "Archiv ist leer." }) }
-            items(list, key = { it.id }) { ItemRow(it, extra = progressText(it)) }
         }
     }
 }
@@ -339,16 +218,19 @@ fun HighlightsList() {
 }
 
 @Composable
-fun MoreScreen() {
+fun SettingsScreen() {
     val nav = LocalNav.current
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var code by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxSize()) {
+    TopBar("Einstellungen", onBack = { nav.pop() })
     LazyColumn(Modifier.fillMaxSize()) {
         item {
-            PageTitle("Mehr")
+            Section("Darstellung")
+            ThemeChoice()
             Section("Sync mit dem Mac")
             Column(Modifier.padding(horizontal = 20.dp)) {
                 if (AppModel.connected) {
@@ -379,6 +261,7 @@ fun MoreScreen() {
                 style = T.sans(13), color = T.c.mute, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
             Spacer(Modifier.height(32.dp))
         }
+    }
     }
 }
 

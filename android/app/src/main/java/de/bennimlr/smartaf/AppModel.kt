@@ -81,6 +81,12 @@ object AppModel {
         private set
     var dayStart = 4
         private set
+    /** "system", "light" or "dark" – the Hell/Dunkel switch */
+    var themeMode by mutableStateOf("system")
+        private set
+    /** Schicht-Habits cards to review today (reviews due + new ones up to the daily limit), null = unknown */
+    var dueCards by mutableStateOf<Int?>(null)
+        private set
 
     private var client: FirestoreClient? = null
     private var dirty = false
@@ -97,6 +103,8 @@ object AppModel {
         channelIDs.putAll(Catalog.channelIDs)
         readFile("channels.json")?.let { s -> runCatching { JSONObject(s) }.getOrNull()?.let { j -> j.keys().forEach { channelIDs[it] = j.getString(it) } } }
         dayStart = prefs.getInt("dayStart", 4)
+        themeMode = prefs.getString("themeMode", "system") ?: "system"
+        if (prefs.contains("dueCards") && prefs.getString("dueCardsDay", null) == today) dueCards = prefs.getInt("dueCards", 0)
         dirty = prefs.getBoolean("dirty", false)
         progress = Progress.parse(readFile("progress.json"))
         lastFetch = prefs.getLong("lastFetch", 0)
@@ -177,6 +185,7 @@ object AppModel {
                     c.update("tracker/smartaf", JSONObject().put("data", merged.json.toString()).put("app", "SmartAF Android"))
                 }
                 setDirty(false)
+                runCatching { countCards(c) }
                 syncState = "Synchronisiert " + java.text.SimpleDateFormat("HH:mm", java.util.Locale.GERMANY).format(System.currentTimeMillis())
             } catch (e: Exception) {
                 syncState = if (e is FirestoreException && e.code == 0) e.message ?: "Fehler" else "Offline – wird später übertragen"
@@ -184,6 +193,42 @@ object AppModel {
             }
         }
     }
+
+    /** Same rule as the Mac (SRS.buildQueue): due reviews plus new cards up to 10 a day */
+    private suspend fun countCards(c: FirestoreClient) {
+        val day = today
+        val cards = c.list("cards", listOf("created", "review"))
+        var reviews = 0; var fresh = 0; var introduced = 0
+        for (card in cards) {
+            val r = card.optJSONObject("review")
+            val isNew = (r?.optInt("count", 0) ?: 0) == 0
+            val due = r?.optString("due")?.ifEmpty { null } ?: DayKey.addDays(card.optString("created").ifEmpty { "2000-01-01" }, 1)
+            if (r?.optString("first") == day) introduced++
+            if (due <= day) { if (isNew) fresh++ else reviews++ }
+        }
+        val n = reviews + minOf(fresh, maxOf(0, 10 - introduced))
+        dueCards = n
+        prefs.edit().putInt("dueCards", n).putString("dueCardsDay", day).apply()
+    }
+
+    fun setTheme(mode: String) { themeMode = mode; prefs.edit().putString("themeMode", mode).apply() }
+
+    /** Today's picks stay the same all day (a small list of feed items per key, e.g. "today" or "news") */
+    fun dayList(key: String): List<FeedItem>? {
+        val raw = prefs.getString("plan-$key", null) ?: return null
+        return runCatching {
+            val j = JSONObject(raw)
+            if (j.optString("day") != today) return null
+            val a = j.getJSONArray("items")
+            (0 until a.length()).map { FeedItem.from(a.getJSONObject(it)) }
+        }.getOrNull()
+    }
+
+    fun saveDayList(key: String, items: List<FeedItem>) {
+        prefs.edit().putString("plan-$key", JSONObject().put("day", today).put("items", JSONArray(items.map { it.toJson() })).toString()).apply()
+    }
+
+    fun seen(id: String) = progress.json.optJSONObject("seen")?.has(id) == true
 
     private fun setDirty(d: Boolean) { dirty = d; prefs.edit().putBoolean("dirty", d).apply() }
 

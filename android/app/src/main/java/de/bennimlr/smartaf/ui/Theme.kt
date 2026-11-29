@@ -43,13 +43,23 @@ object T {
 
 @Composable
 fun SmartTheme(content: @Composable () -> Unit) {
-    val p = if (isSystemInDarkTheme()) DarkPalette else LightPalette
+    val dark = when (de.bennimlr.smartaf.AppModel.themeMode) { "dark" -> true; "light" -> false; else -> isSystemInDarkTheme() }
+    val p = if (dark) DarkPalette else LightPalette
     val scheme = if (p.dark) darkColorScheme(primary = p.accent, background = p.bg, surface = p.bg, onBackground = p.fg, onSurface = p.fg,
         surfaceVariant = p.side, onSurfaceVariant = p.mute, outline = p.line, secondaryContainer = p.accentSoft, onSecondaryContainer = p.fg,
         surfaceContainer = p.side, surfaceContainerHigh = p.raise, primaryContainer = p.accentSoft)
     else lightColorScheme(primary = p.accent, background = p.bg, surface = p.bg, onBackground = p.fg, onSurface = p.fg,
         surfaceVariant = p.side, onSurfaceVariant = p.mute, outline = p.line, secondaryContainer = p.accentSoft, onSecondaryContainer = p.fg,
         surfaceContainer = p.side, surfaceContainerHigh = p.raise, primaryContainer = p.accentSoft)
+    val view = androidx.compose.ui.platform.LocalView.current
+    if (!view.isInEditMode) androidx.compose.runtime.SideEffect {
+        (view.context as? android.app.Activity)?.window?.let { w ->
+            androidx.core.view.WindowCompat.getInsetsController(w, view).apply {
+                isAppearanceLightStatusBars = !p.dark
+                isAppearanceLightNavigationBars = !p.dark
+            }
+        }
+    }
     CompositionLocalProvider(LocalPalette provides p) {
         MaterialTheme(colorScheme = scheme, content = content)
     }
