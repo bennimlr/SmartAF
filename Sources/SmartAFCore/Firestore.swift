@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 
 /// Converts between Firestore REST "Value" JSON and plain JSON objects (dictionaries, arrays, strings, numbers).
 public enum FirestoreValue {

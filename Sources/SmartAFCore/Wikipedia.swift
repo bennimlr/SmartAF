@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 
 /// The lead section of a Wikipedia article – written and reviewed by people.
 public struct ArticleSummary: Codable, Hashable, Identifiable, Sendable {
