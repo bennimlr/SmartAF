@@ -88,7 +88,7 @@ object Daily {
     /** How many outlets carry each story (for "3 Quellen") */
     private fun countsFor(stories: List<FeedItem>): Map<String, Int> {
         val pool = AppModel.newsItems()
-        return stories.associate { s -> s.id to (Contrast.others(s, pool, 20).map { Contrast.outlet(it.sourceName) } + Contrast.outlet(s.sourceName)).distinct().size }
+        return stories.associate { s -> s.id to (AppModel.outletCount(s.id) ?: (Contrast.others(s, pool, 20).map { Contrast.outlet(it.sourceName) } + Contrast.outlet(s.sourceName)).distinct().size) }
     }
 
     /** True while one of today's stories has not been opened yet – the small amber dot on "News" */

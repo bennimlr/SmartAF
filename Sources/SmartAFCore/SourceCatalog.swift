@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(FoundationXML)
+import FoundationXML
+#endif
 
 /// One row of the source management: a built-in or own source with its effective topic and state
 public struct SourceEntry: Identifiable, Hashable, Sendable {

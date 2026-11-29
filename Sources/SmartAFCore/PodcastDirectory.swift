@@ -1,4 +1,7 @@
 import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
 
 /// Finds podcasts and their open RSS feeds with Apple's free iTunes Search API (no API key needed).
 public enum PodcastDirectory {
