@@ -741,6 +741,8 @@ final class AppModel {
         var when: String
         var highlight: Highlight?
         var item: LearnItem?
+        /// A matching stretch of an older video / podcast: open it at this second
+        var start: Double? = nil
     }
 
     /// Saved items and highlights that are close in meaning (on-device sentence vectors)
@@ -770,11 +772,20 @@ final class AppModel {
             candidates.append((k, it.title))
             byKey[k] = ArchiveLink(id: k, title: it.title, quote: nil, when: "\(ago(it.updatedAt).prefix(1).uppercased() + ago(it.updatedAt).dropFirst()) gespeichert", item: it)
         }
+        // matching paragraphs of older texts and stretches of older videos (cached on this Mac, ⌘K's passages)
+        ArchiveSearch.shared.build(self)
+        for p in ArchiveSearch.shared.recentPassages(excluding: item.id, limit: 250) {
+            let k = "p:\(p.id)"
+            let it = progress.items[p.itemId] ?? LearnItem(id: p.itemId, title: p.title, source: p.source, sourceKind: "feed", format: p.format, url: p.url, addedAt: today)
+            candidates.append((k, p.text))
+            byKey[k] = ArchiveLink(id: k, title: p.title, quote: String(p.text.prefix(220)),
+                                   when: p.kind == .transcript ? "Stelle bei \(p.section)" : "Absatz aus \(p.source)", item: it, start: p.timestamp)
+        }
         guard !candidates.isEmpty else { return [] }
         let qk = Contrast.keywords(query)
         let text = Dictionary(candidates, uniquingKeysWith: { a, _ in a })
         // a link needs a shared keyword or a very close meaning (short titles embed coarsely)
-        return SemanticIndex.shared.nearest(to: query, queryKey: "q:\(item.id)", candidates: candidates)
+        return SemanticIndex.shared.nearest(to: query, queryKey: "q:\(item.id)", candidates: candidates, limit: 5)
             .filter { $0.1 < 0.33 || qk.intersection(Contrast.keywords(text[$0.0] ?? "")).count >= 2 }
             .compactMap { byKey[$0.0] }
     }

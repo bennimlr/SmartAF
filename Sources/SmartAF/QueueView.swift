@@ -188,7 +188,9 @@ struct InspectorContent: View {
                 }
                 ForEach(links) { l in
                     Button {
-                        if let h = l.highlight { jump.highlight(h) } else if let it = l.item { jump.item(it) }
+                        if let h = l.highlight { jump.highlight(h) }
+                        else if let it = l.item, let t = l.start, it.format == .video { model.openVideo(it, start: t) }
+                        else if let it = l.item { jump.item(it) }
                     } label: {
                         VStack(alignment: .leading, spacing: 3) {
                             Text(l.when).font(Theme.sans(10.5)).foregroundStyle(Theme.faint)
