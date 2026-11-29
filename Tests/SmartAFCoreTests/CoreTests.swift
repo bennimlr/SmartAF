@@ -1130,3 +1130,17 @@ final class TrustScoreTests: XCTestCase {
         XCTAssertEqual(l.count, 3)
     }
 }
+
+final class NewsTopicTests: XCTestCase {
+    func testMusicDeathIsCultureNotPolitics() {
+        XCTAssertEqual(NewsTopic.fallback(title: "Beach Boys singer Mike Love dies", summary: "The band's co-founder wrote many of their hits."), "Kultur")
+        XCTAssertEqual(NewsTopic.fallback(title: "Beach-Boys-Sänger Mike Love gestorben", summary: ""), "Kultur")
+    }
+    func testPoliticsNeedsKeywords() {
+        XCTAssertEqual(NewsTopic.fallback(title: "Bundestag stimmt über Haushalt ab", summary: "Die Regierung …"), "Politik")
+        XCTAssertEqual(NewsTopic.fallback(title: "Waffenruhe in der Ukraine", summary: ""), "Politik")
+    }
+    func testOtherwisePanorama() {
+        XCTAssertEqual(NewsTopic.fallback(title: "Lawine verschüttet Wanderer in Tirol", summary: ""), "Panorama")
+    }
+}

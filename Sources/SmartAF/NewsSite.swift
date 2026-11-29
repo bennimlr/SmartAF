@@ -138,7 +138,7 @@ struct StoryCard: View {
 /// Region / Land / Thema of a news item (from the outlet catalog, the feed section and the on-device labels)
 enum NewsFacets {
     static let regions = ["Alle", "Österreich", "Deutschland", "Europa", "USA", "Welt"]
-    static let topics = ["Alle", "Politik", "Wirtschaft", "Wissenschaft", "Gesundheit", "Kultur", "Sport"]
+    static let topics = ["Alle", "Politik", "Wirtschaft", "Wissenschaft", "Gesundheit", "Kultur", "Panorama", "Sport"]
 
     static func country(_ f: FeedItem) -> String? {
         OutletCatalog.shared.outlet(for: f.sourceName)?.country ?? Outlets.info(f.sourceName)?.country
@@ -162,7 +162,7 @@ enum NewsFacets {
         case .wissen: return "Wissenschaft"
         case .gesundheit: return "Gesundheit"
         case .kultur: return "Kultur"
-        default: return "Politik"
+        default: return NewsTopic.fallback(title: f.title, summary: f.summary)
         }
     }
 }
