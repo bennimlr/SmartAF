@@ -29,6 +29,7 @@ sealed class Screen {
     data object News : Screen()
     data object Library : Screen()
     data object Settings : Screen()
+    data object Session : Screen()
     data object AllNews : Screen()
     data object Topics : Screen()
     data class Topic(val id: String) : Screen()
@@ -77,6 +78,7 @@ fun App() {
                     Screen.News -> NewsTodayScreen()
                     Screen.Library -> LibraryScreen()
                     Screen.Settings -> SettingsScreen()
+                    Screen.Session -> SessionScreen()
                     Screen.AllNews -> Column(Modifier.fillMaxSize()) { TopBar("Alle Meldungen", onBack = { nav.pop() }); NewsScreen() }
                     Screen.Topics -> TopicsScreen()
                     Screen.Sources -> SourcesScreen()
