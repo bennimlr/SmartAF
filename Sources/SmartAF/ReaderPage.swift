@@ -208,7 +208,7 @@ struct ReaderPage: View {
                     AsyncImage(url: photo) { phase in
                         if let img = phase.image {
                             img.resizable().aspectRatio(contentMode: .fill)
-                                .frame(maxWidth: .infinity).frame(height: 300).clipped()
+                                .frame(maxWidth: ArticleTextView.width).frame(height: 300).clipped()
                                 .clipShape(RoundedRectangle(cornerRadius: 6))
                         }
                     }
