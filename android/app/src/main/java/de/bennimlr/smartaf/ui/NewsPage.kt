@@ -233,10 +233,11 @@ fun NewsTodayScreen() {
     }
     val all = remember(feeds, v, filter) { runCatching {
         val built = News.build(pool.filter { filter.matches(it) }, worthwhileOnly = !filter.wantsAll)
-        (built.top.map { it.lead to it.outlets.size } + built.rest.map { it to 1 }).sortedByDescending { it.first.published ?: 0 }
+        (built.top.map { it.lead to (AppModel.outletCount(it.lead.id) ?: it.outlets.size) } + built.rest.map { it to (AppModel.outletCount(it.id) ?: 1) }).sortedByDescending { it.first.published ?: 0 }
     }.getOrElse { emptyList() } }
     val minutes = remember(plan) { plan.stories.size + plan.background.sumOf { minOf(it.minutes ?: 3, 4) } }
-    val stand = if (AppModel.lastFetch > 0) "Stand ${Daily.clock(AppModel.lastFetch)} · etwa ${maxOf(2, minutes)} Min" else null
+    val standAt = if (AppModel.editionFresh()) AppModel.editionUpdated else AppModel.lastFetch
+    val stand = if (standAt > 0) "Stand ${Daily.clock(standAt)} · etwa ${maxOf(2, minutes)} Min" else null
 
     LazyColumn(Modifier.fillMaxSize()) {
         item {

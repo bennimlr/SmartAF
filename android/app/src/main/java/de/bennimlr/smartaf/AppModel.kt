@@ -81,6 +81,14 @@ object AppModel {
         private set
     var lastFetch by mutableStateOf(0L)
         private set
+    /** News edition from the Redaktion (GitHub, hourly; users/{uid}/tracker/news): lead item of each story */
+    var edition by mutableStateOf<List<FeedItem>>(emptyList())
+        private set
+    /** Story id → independent outlets reporting it (from the edition) */
+    private var editionCounts: Map<String, Int> = emptyMap()
+    /** When the edition was built (ms), 0 = none */
+    var editionUpdated by mutableStateOf(0L)
+        private set
     var dayStart = 4
         private set
     /** "system", "light" or "dark" – the Hell/Dunkel switch */
@@ -117,6 +125,7 @@ object AppModel {
                 feeds = j.keys().asSequence().associateWith { k -> val a = j.getJSONArray(k); (0 until a.length()).map { FeedItem.from(a.getJSONObject(it)) } }
             }
         }
+        readFile("edition.json")?.let { runCatching { applyEdition(it) } }
         prefs.getString("refreshToken", null)?.let { token ->
             client = FirestoreClient(token, prefs.getString("uid", null)) { prefs.edit().putString("refreshToken", it).apply() }
             connected = true
@@ -298,6 +307,7 @@ object AppModel {
 
     /** News: from news sources, at most 3 days old, not triaged yet (older ones disappear silently) */
     fun newsItems(): List<FeedItem> {
+        if (editionFresh()) return edition.filter { progress.status(it.id) == ItemStatus.NEW }
         val ids = newsSourceIDs()
         val cutoff = System.currentTimeMillis() - 3L * 86_400_000
         return feeds.filterKeys { it in ids }.values.flatten().distinctBy { it.id }
@@ -326,13 +336,56 @@ object AppModel {
 
     fun feedItem(id: String): FeedItem? = feeds.values.asSequence().flatten().firstOrNull { it.id == id }
 
+    // MARK: Redaktion (news edition built in the cloud, docs/redaktion.md)
+
+    /** The edition counts while it is at most 6 hours old; otherwise the phone loads the news feeds itself as before */
+    fun editionFresh() = edition.isNotEmpty() && System.currentTimeMillis() - editionUpdated < 6 * 3_600_000L
+
+    /** Outlets reporting a story, when the edition knows it */
+    fun outletCount(id: String): Int? = if (editionFresh()) editionCounts[id] else null
+
+    private suspend fun loadEdition() {
+        val c = client ?: return
+        try {
+            val doc = c.get("tracker/news", listOf("data")) ?: return
+            val data = doc.optString("data").ifEmpty { return }
+            withContext(Dispatchers.Default) { applyEdition(data) }
+            withContext(Dispatchers.IO) { writeFile("edition.json", data) }
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { }
+    }
+
+    private fun applyEdition(json: String) {
+        val j = JSONObject(json)
+        val iso = java.text.SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", java.util.Locale.US).apply { timeZone = java.util.TimeZone.getTimeZone("UTC") }
+        fun time(s: String?) = s?.takeIf { it.isNotEmpty() }?.let { runCatching { iso.parse(it)?.time }.getOrNull() }
+        val stories = j.optJSONArray("stories") ?: JSONArray()
+        val items = mutableListOf<FeedItem>()
+        val counts = mutableMapOf<String, Int>()
+        for (i in 0 until stories.length()) {
+            val st = stories.optJSONObject(i) ?: continue
+            val url = st.optString("url").ifEmpty { continue }
+            val country = st.optString("country")
+            val firstOutlet = st.optJSONArray("outlets")?.optJSONObject(0)
+            items += FeedItem(title = st.optString("title"), link = url, summary = st.optString("teaser"), published = time(st.optString("published")),
+                imageURL = st.optString("image").ifEmpty { null }, sourceName = st.optString("source"), isVideo = false,
+                paid = firstOutlet?.optBoolean("paid", false) ?: false, sourceID = "edition",
+                language = if (country in setOf("AT", "DE", "CH")) "de" else "en")
+            counts[url] = st.optInt("count", 1)
+        }
+        editionCounts = counts
+        edition = items
+        editionUpdated = time(j.optString("updated")) ?: 0L
+    }
+
     fun refreshFeedsIfOld() { if (System.currentTimeMillis() - lastFetch > 30 * 60_000) refreshFeeds() }
 
     fun refreshFeeds() {
         if (fetching) return
         fetching = true
         scope.launch {
-            val sources = enabledSources().map { it.source }
+            loadEdition()
+            val news = if (editionFresh()) newsSourceIDs() else emptySet()
+            val sources = enabledSources().map { it.source }.filter { it.id !in news }
             val sem = Semaphore(8)
             val results = withContext(Dispatchers.IO) {
                 sources.map { s -> async { sem.withPermit { s.id to runCatching { fetch(s) }.getOrNull() } } }.awaitAll()
