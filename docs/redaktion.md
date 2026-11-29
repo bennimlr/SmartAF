@@ -14,7 +14,7 @@ Mac's. The Redaktion does this work once, in the cloud, with the **same SmartAFC
 5. Writes the edition to Firestore `users/{uid}/tracker/news` (field `data` = JSON, `updated`, `app`). Firestore
    allows 1 MiB per document; the least important stories are dropped if needed (a normal edition is ~250 KB).
 
-The Mac app is not changed by this. Without the secret (and on every push) it is a dry run with the default sources:
+The Mac app is not changed by this. Without the secret it is a dry run; pushes (`DRY_RUN=1`) never upload with the default sources:
 the log lists the top stories and nothing is uploaded.
 
 ## Edition JSON
@@ -26,14 +26,21 @@ the log lists the top stories and nothing is uploaded.
                  "outlets": [ { "name": "ORF News", "title": "…", "url": "https://…", "country": "AT",
                                 "trust": 3.9, "leaning": "Mitte", "paid": null } ],
                  "count": 3, "region": "Österreich", "country": "AT", "topic": "Politik",
-                 "ressort": "Österreich & Deutschland", "relevant": true, "importance": 8.1 } ] }
+                 "ressort": "Österreich & Deutschland", "relevant": true, "importance": 8.1,
+                 "regions": ["Österreich", "Europa"], "theme": "Politik", "mediaCountry": "AT",
+                 "celebrity": null, "lowValue": null, "breaking": true } ] }
 ```
 
 - Stories are sorted by `importance` (most important first).
 - `relevant` = shown by default: at least 2 independent outlets, or Austria (always); Sport only when filtered.
   The rest belongs under "Weitere Meldungen" – hidden nowhere.
-- Regions: Österreich, Deutschland, Europa, USA, Welt. Themen: Politik, Wirtschaft, Wissenschaft, Gesundheit,
-  Kultur, Panorama, Sport.
+- `region` / `topic`: the Mac's facets (Österreich, Deutschland, Europa, USA, Welt; Politik, Wirtschaft, Wissenschaft,
+  Gesundheit, Kultur, Panorama, Sport). `regions` / `theme` / `mediaCountry`: Android's finer facets (10 regions, a story
+  can be about several; 9 themes), generated from `android/.../ui/NewsPage.kt` into `Sources/Redaktion/Facets.swift`.
+- After the Mac's clustering, stories that share proper names across languages are merged (≥ 3 names, or 2 plus some
+  word overlap), as on Android.
+- `relevant` = not Sport, not celebrities, (≥ 2 outlets or Austria), and sport results / weather / police briefs only
+  with ≥ 3 outlets. `breaking` = ≥ 5 outlets within 3 hours, or "Eilmeldung" / "Breaking" in the title.
 
 ## Setup (once)
 
