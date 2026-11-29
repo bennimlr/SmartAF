@@ -43,7 +43,7 @@ object Kontrast {
         }
     }
 
-    fun flag(country: String) = when (country) { "AT" -> "🇦🇹"; "DE" -> "🇩🇪"; "GB" -> "🇬🇧"; "US" -> "🇺🇸"; else -> "🌐" }
+    fun flag(country: String) = when (country) { "AT" -> "🇦🇹"; "DE" -> "🇩🇪"; "CH" -> "🇨🇭"; "GB" -> "🇬🇧"; "US" -> "🇺🇸"; "FR" -> "🇫🇷"; else -> "🌐" }
 
     /** Names, places, organisations: capitalised words that are not at the start of the title (≥ 3 letters) */
     fun entities(title: String): List<String> {

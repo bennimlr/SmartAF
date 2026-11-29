@@ -43,7 +43,7 @@ private fun cssColor(c: androidx.compose.ui.graphics.Color): String {
 
 /** The article as paragraph blocks (from Readability), cached locally */
 data class Article(val title: String, val byline: String, val blocks: List<Pair<String, String>>) {
-    val text get() = blocks.joinToString("\n\n") { it.second }
+    val text get() = blocks.filter { it.first != "img" }.joinToString("\n\n") { it.second }
     val words get() = FeedParser.words(text)
 
     fun toJson() = JSONObject().put("title", title).put("byline", byline)
@@ -60,7 +60,10 @@ data class Article(val title: String, val byline: String, val blocks: List<Pair<
 
 fun readerHtml(a: Article, item: LearnItem, p: Palette): String {
     val body = StringBuilder()
+    // the feed's photo on top when the article itself brings none
+    if (a.blocks.none { it.first == "img" }) AppModel.feedItem(item.id)?.imageURL?.let { body.append("<img class=\"hero\" src=\"").append(esc(it)).append("\">\n") }
     for ((k, x) in a.blocks) {
+        if (k == "img") { body.append("<img src=\"").append(esc(x)).append("\" loading=\"lazy\" onerror=\"this.remove()\">\n"); continue }
         val tag = when (k) { "h1", "h2" -> "h2"; "h3", "h4" -> "h3"; "li" -> "li"; "blockquote" -> "blockquote"; "pre" -> "pre"; "figcaption" -> "figcaption"; else -> "p" }
         if (k == "h1" && x.trim() == a.title.trim()) continue
         body.append("<$tag>").append(esc(x)).append("</$tag>\n")
@@ -78,6 +81,7 @@ p,li{margin:0 0 16px} li{margin-left:4px}
 blockquote{margin:0 0 16px;padding-left:14px;border-left:3px solid ${cssColor(p.line)};color:${cssColor(p.mute)}}
 figcaption{font:13px/1.4 sans-serif;color:${cssColor(p.mute)};margin:-6px 0 16px}
 pre{white-space:pre-wrap;font-size:14px}
+img{display:block;max-width:100%;height:auto;border-radius:6px;margin:6px auto 16px;background:${cssColor(p.side)}}
 ::selection{background:${cssColor(p.accentSoft.copy(alpha = 0.35f))}}
 mark.sa{background:${cssColor(p.amberSoft)};color:inherit;border-radius:2px}
 </style></head><body><main>
@@ -120,10 +124,21 @@ private fun readabilityScript(lib: String) = "(function(){" + lib + """
   var a=new Readability(document.cloneNode(true)).parse();
   if(!a){ SmartAF.onArticle(''); return; }
   var d=document.createElement('div'); d.innerHTML=a.content||'';
-  var sel='h1,h2,h3,h4,p,li,blockquote,pre,figcaption'; var blocks=[];
-  d.querySelectorAll(sel).forEach(function(el){
+  var sel='h1,h2,h3,h4,p,li,blockquote,pre,figcaption'; var blocks=[]; var seenImg={};
+  d.querySelectorAll(sel+',img').forEach(function(el){
+    var k=el.tagName.toLowerCase();
+    if(k==='img'){
+      // photos from the article: real src (also lazy-loaded ones), absolute, no icons or tracking pixels
+      var src=el.getAttribute('data-src')||el.getAttribute('data-original')||el.getAttribute('src')||'';
+      if(!src&&el.getAttribute('srcset')) src=el.getAttribute('srcset').split(',')[0].trim().split(' ')[0];
+      if(!src||src.indexOf('data:')===0) return;
+      try{ src=new URL(src,document.baseURI).href; }catch(e){ return; }
+      var w=parseInt(el.getAttribute('width')||'0',10); if(w&&w<120) return;
+      if(seenImg[src]) return; seenImg[src]=1;
+      blocks.push({k:'img',x:src}); return;
+    }
     if(el.querySelector(sel)) return;
-    var k=el.tagName.toLowerCase(); if(el.closest('blockquote')) k='blockquote';
+    if(el.closest('blockquote')) k='blockquote';
     var x=(el.textContent||'').replace(/\s+/g,' ').trim(); if(x) blocks.push({k:k,x:x});
   });
   SmartAF.onArticle(JSON.stringify({title:a.title||'',byline:a.byline||'',blocks:blocks}));
@@ -198,6 +213,14 @@ fun ReaderScreen(item0: LearnItem) {
         webView.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 if (mode == Mode.READER && request.isForMainFrame && request.hasGesture()) {
+                    val u = request.url.toString()
+                    // a YouTube video or an audio file linked in the article plays in the app, not elsewhere
+                    if (YouTube.isVideoLink(u) || FeedParser.isAudio(u, null)) {
+                        val video = YouTube.isVideoLink(u)
+                        main.post { nav.open(LearnItem(u, if (video) "Video aus „${item0.title}“" else "Audio aus „${item0.title}“", if (video) "YouTube" else item0.source,
+                            if (video) "youtube" else "podcast", if (video) "video" else "podcast", u, null, item0.topicId, ItemStatus.NEW, AppModel.today, 0.0, false, 0.0)) }
+                        return true
+                    }
                     ctx.startActivity(Intent(Intent.ACTION_VIEW, request.url)); return true
                 }
                 return false
@@ -276,7 +299,10 @@ fun ReaderScreen(item0: LearnItem) {
                 Spacer(Modifier.weight(1f))
                 Text(if (mode == Mode.READER) "${(scroll * 100).toInt()} %" else "", style = T.mono(12), color = T.c.faint)
                 Spacer(Modifier.width(12.dp))
-                Button(onClick = { showDone = true }) { Text(if (status == ItemStatus.DONE) "Erledigt ✓" else "Fertig") }
+                // news is read, not learned: no summary check, it just leaves the page
+                val isNews = remember(item0.id) { item0.topicId == "news" || AppModel.feedItem(item0.id)?.sourceID in AppModel.newsSourceIDs() }
+                if (isNews) Button(onClick = { AppModel.change { it.markRead(item, AppModel.today) } }) { Text(if (status == ItemStatus.DONE) "Gelesen ✓" else "Gelesen") }
+                else Button(onClick = { showDone = true }) { Text(if (status == ItemStatus.DONE) "Erledigt ✓" else "Fertig") }
             }
         }
     }

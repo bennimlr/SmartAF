@@ -266,6 +266,12 @@ object YouTube {
 
     fun feedURL(channelID: String) = "https://www.youtube.com/feeds/videos.xml?channel_id=$channelID"
 
+    /** A link that is really a YouTube video (not just any page with "?v=") */
+    fun isVideoLink(link: String): Boolean {
+        val host = link.substringAfter("://").substringBefore("/").lowercase()
+        return (host.endsWith("youtube.com") || host.endsWith("youtu.be") || host.endsWith("youtube-nocookie.com")) && videoID(link) != null
+    }
+
     fun videoID(link: String): String? {
         Regex("[?&]v=([A-Za-z0-9_-]{6,})").find(link)?.let { return it.groupValues[1] }
         Regex("youtu\\.be/([A-Za-z0-9_-]{6,})").find(link)?.let { return it.groupValues[1] }

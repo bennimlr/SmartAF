@@ -84,7 +84,15 @@ fun App() {
                     is Screen.Kontrast -> key(screen.item.id) { KontrastScreen(screen.item) }
                     is Screen.Compare -> CompareScreen(screen.a, screen.b)
                     is Screen.Open -> key(screen.item.id) {
-                        when (screen.item.format) {
+                        // play in the app: anything with a YouTube id is a video, anything with an audio file a podcast
+                        val kind = remember(screen.item.id) {
+                            when {
+                                screen.item.format == "video" || YouTube.isVideoLink(screen.item.url) -> "video"
+                                screen.item.format == "podcast" || AppModel.feedItem(screen.item.id)?.audioURL != null || FeedParser.isAudio(screen.item.url, null) -> "podcast"
+                                else -> "article"
+                            }
+                        }
+                        when (kind) {
                             "video" -> VideoScreen(screen.item, screen.start)
                             "podcast" -> PodcastScreen(screen.item, screen.start)
                             else -> ReaderScreen(screen.item)
