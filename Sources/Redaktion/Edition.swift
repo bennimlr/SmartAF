@@ -33,6 +33,18 @@ struct Edition: Codable {
         /// Shown by default: ≥ 2 outlets or Austria; Sport only when filtered
         var relevant: Bool
         var importance: Double
+        /// Android's finer facets (same on both phones and later the Mac): all regions a story is about
+        var regions: [String]
+        /// One of: Politik, Wirtschaft, Wissenschaft, Technik, Klima & Umwelt, Gesundheit, Kultur, Sport, Panorama
+        var theme: String
+        /// Country of the lead outlet (AT, DE, CH, GB, US, FR …)
+        var mediaCountry: String
+        /// Celebrities / royals: only when asked for
+        var celebrity: Bool?
+        /// Sport results, weather, police briefs, tickers
+        var lowValue: Bool?
+        /// Many outlets within the last 3 hours, or marked as breaking news
+        var breaking: Bool?
     }
     var version: Int
     var updated: String
