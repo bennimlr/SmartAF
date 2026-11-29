@@ -836,9 +836,10 @@ final class SignalTests: XCTestCase {
 
     func testExpiry() {
         let now = Date()
-        XCTAssertEqual(Expiry.daysLeft(published: now, now: now), 3)
-        XCTAssertEqual(Expiry.daysLeft(published: now.addingTimeInterval(-1.5 * 86400), now: now), 1)
-        XCTAssertNil(Expiry.daysLeft(published: now.addingTimeInterval(-3.2 * 86400), now: now))
+        // news stay 48 hours
+        XCTAssertEqual(Expiry.daysLeft(published: now, now: now), 2)
+        XCTAssertEqual(Expiry.daysLeft(published: now.addingTimeInterval(-1.5 * 86400), now: now), 0)
+        XCTAssertNil(Expiry.daysLeft(published: now.addingTimeInterval(-2.2 * 86400), now: now))
         XCTAssertEqual(Expiry.label(daysLeft: 2), "läuft in 2 Tagen ab")
         XCTAssertEqual(Expiry.label(daysLeft: 0), "läuft heute ab")
     }

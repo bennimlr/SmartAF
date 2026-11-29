@@ -61,14 +61,14 @@ private fun videoHook(lang: String) = """
   }
   var tries=0; var timer=setInterval(function(){ tries++; if(load()||tries>40){ clearInterval(timer); if(tries>40) send({type:'nocaptions'}); } },500);
   setInterval(function(){ var v=document.querySelector('video'); if(v) send({type:'time',t:v.currentTime,paused:v.paused,d:v.duration||0}); },1000);
-  window.addEventListener('message',function(e){ var d=e.data; if(d && d.smartafSeek!==undefined){ var v=document.querySelector('video'); if(v){ v.currentTime=d.smartafSeek; v.play(); } } });
+  window.addEventListener('message',function(e){ var d=e.data; if(d && d.smartafSeek!==undefined){ var v=document.querySelector('video'); if(v){ v.currentTime=d.smartafSeek; v.play(); } } if(d && d.smartafPause){ var w=document.querySelector('video'); if(w) w.pause(); } });
 })();
 """
 
 @OptIn(ExperimentalFoundationApi::class)
 @SuppressLint("SetJavaScriptEnabled", "RequiresFeature")
 @Composable
-fun VideoScreen(item0: LearnItem, start: Double?) {
+fun VideoScreen(item0: LearnItem, start: Double?, smartClip: Boolean = false) {
     val nav = LocalNav.current
     val ctx = LocalContext.current
     val v = AppModel.version
@@ -78,6 +78,9 @@ fun VideoScreen(item0: LearnItem, start: Double?) {
     var transcript by remember { mutableStateOf(AppModel.loadText(item0.id, "transcript")?.let { Transcript.fromJson(it) } ?: emptyList()) }
     var noCaptions by remember { mutableStateOf(false) }
     var time by remember { mutableDoubleStateOf(start ?: item.progress) }
+    // Smart-Clip from "In Videos suchen": stops by itself after about 90 seconds
+    var clipEnd by remember { mutableStateOf(if (smartClip && start != null) start + 90 else null) }
+    var clipDone by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
     var marking by remember { mutableStateOf<Pair<String, Double>?>(null) }
     var showDone by remember { mutableStateOf(false) }
@@ -114,7 +117,7 @@ fun VideoScreen(item0: LearnItem, start: Double?) {
         val src = "https://www.youtube-nocookie.com/embed/$videoID?cc_lang_pref=$lang&hl=$lang&rel=0&playsinline=1" + (startAt?.let { "&start=$it" } ?: "")
         val html = """<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;background:#000}iframe{border:0;width:100%;height:100%}</style></head>
 <body><iframe id="p" src="$src" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
-<script>function smartafSeek(t){document.getElementById('p').contentWindow.postMessage({smartafSeek:t},'*');}</script></body></html>"""
+<script>function smartafSeek(t){document.getElementById('p').contentWindow.postMessage({smartafSeek:t},'*');}function smartafPause(){document.getElementById('p').contentWindow.postMessage({smartafPause:1},'*');}</script></body></html>"""
         // keep everything inside the app: YouTube's own links ("Auf YouTube ansehen", end screens) never open the YouTube app
         webView.webViewClient = object : android.webkit.WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: android.webkit.WebResourceRequest): Boolean {
@@ -133,6 +136,9 @@ fun VideoScreen(item0: LearnItem, start: Double?) {
     }
     val current = remember(transcript, time) { transcript.indexOfLast { it.start <= time + 0.25 } }
     val shown = remember(transcript, query) { if (query.isBlank()) transcript.withIndex().toList() else transcript.withIndex().filter { it.value.text.contains(query, ignoreCase = true) } }
+    LaunchedEffect(time >= (clipEnd ?: Double.MAX_VALUE)) {
+        if (clipEnd != null && time >= clipEnd!!) { webView.evaluateJavascript("smartafPause()", null); clipEnd = null; clipDone = true }
+    }
     LaunchedEffect(current) { if (query.isBlank() && current > 2) listState.animateScrollToItem(current - 2) }
 
     Column(Modifier.fillMaxSize().background(T.c.bg)) {
@@ -147,6 +153,8 @@ fun VideoScreen(item0: LearnItem, start: Double?) {
             Text(item.title, style = T.serif(18, FontWeight.SemiBold), color = T.c.fg, maxLines = 2)
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
                 Text(Transcript.clock(time), style = T.mono(13), color = T.c.mute)
+                if (clipEnd != null) Text("  · Clip, stoppt bei ${Transcript.clock(clipEnd!!)}", style = T.sans(12.5f), color = T.c.mute)
+                if (clipDone) TextButton(onClick = { clipDone = false; webView.evaluateJavascript("smartafSeek(${time.toInt()})", null) }) { Text("Weiterschauen") }
                 Spacer(Modifier.weight(1f))
                 TextButton(onClick = { marking = "" to time }) { Text("Moment merken") }
                 Button(onClick = { showDone = true }) { Text(if (AppModel.progress.status(item0.id) == ItemStatus.DONE) "Erledigt ✓" else "Fertig") }

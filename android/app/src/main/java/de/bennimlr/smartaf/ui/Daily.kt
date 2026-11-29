@@ -423,7 +423,7 @@ fun VideoSearchScreen() {
                 Column(Modifier.fillMaxWidth().clickable {
                     val item = AppModel.progress.item(h.id) ?: AppModel.feedItem(h.id)?.let { AppModel.learnItem(it) }
                         ?: LearnItem(h.id, h.title, h.source, "youtube", "video", h.id, null, null, ItemStatus.NEW, AppModel.today, 0.0, false, 0.0)
-                    nav.open(item, maxOf(0.0, h.start - 5))
+                    nav.open(item, maxOf(0.0, h.start - 5), clip = true)
                 }.padding(horizontal = 20.dp, vertical = 10.dp)) {
                     Text("%d:%02d · %s".format((h.start / 60).toInt(), (h.start % 60).toInt(), h.title), style = T.sans(12.5f, FontWeight.Medium), color = T.c.accent,
                         maxLines = 1, overflow = TextOverflow.Ellipsis)

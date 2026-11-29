@@ -34,7 +34,7 @@ sealed class Screen {
     data object AllNews : Screen()
     data object Topics : Screen()
     data class Topic(val id: String) : Screen()
-    data class Open(val item: LearnItem, val start: Double? = null) : Screen()
+    data class Open(val item: LearnItem, val start: Double? = null, val clip: Boolean = false) : Screen()
     data object Sources : Screen()
     data class Kontrast(val item: FeedItem) : Screen()
     data class Compare(val a: FeedItem, val b: FeedItem) : Screen()
@@ -48,7 +48,7 @@ class Nav {
     val current: Screen get() = stack.lastOrNull() ?: tab
     fun push(s: Screen) { stack.add(s) }
     fun pop() { if (stack.isNotEmpty()) stack.removeAt(stack.size - 1) }
-    fun open(item: LearnItem, start: Double? = null) = push(Screen.Open(item, start))
+    fun open(item: LearnItem, start: Double? = null, clip: Boolean = false) = push(Screen.Open(item, start, clip))
 }
 
 val LocalNav = staticCompositionLocalOf { Nav() }
@@ -97,7 +97,7 @@ fun App() {
                             }
                         }
                         when (kind) {
-                            "video" -> VideoScreen(screen.item, screen.start)
+                            "video" -> VideoScreen(screen.item, screen.start, screen.clip)
                             "podcast" -> PodcastScreen(screen.item, screen.start)
                             else -> ReaderScreen(screen.item)
                         }

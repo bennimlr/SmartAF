@@ -342,7 +342,22 @@ object AppModel {
 
     fun enabledSources() = entries().filter { it.enabled }
 
-    fun topicOf(f: FeedItem): String? = f.sourceID?.let { sid -> entries().firstOrNull { it.source.id == sid }?.topicId }
+    fun topicOf(f: FeedItem): String? = if (f.sourceID == "edition") "news" else f.sourceID?.let { sid -> entries().firstOrNull { it.source.id == sid }?.topicId }
+
+    /** A story counts as read on every device once it or any outlet's article was marked "Gelesen" (the Mac picks its own lead article) */
+    fun storyHandled(id: String): Boolean {
+        if (progress.status(id) != ItemStatus.NEW) return true
+        return editionMeta[id]?.outlets?.any { progress.status(it.url) == ItemStatus.DONE } == true
+    }
+
+    /** "Gelesen" for a news story: also for every outlet's article, so the Mac hides the story too */
+    fun markNewsRead(item: LearnItem) = change { p ->
+        p.markRead(item, today)
+        for (o in editionMeta[item.id]?.outlets ?: emptyList()) {
+            if (o.url == item.id || o.url.isEmpty() || p.status(o.url) == ItemStatus.DONE) continue
+            p.markRead(LearnItem(o.url, o.title, o.name, "feed", "article", o.url, null, "news", ItemStatus.NEW, today, 0.0, o.paid, 0.0), today)
+        }
+    }
 
     fun learnItem(f: FeedItem): LearnItem = progress.item(f.id) ?: LearnItem.from(f, topicOf(f), today)
 
@@ -357,9 +372,10 @@ object AppModel {
 
     /** News: from news sources, at most 3 days old, not triaged yet (older ones disappear silently) */
     fun newsItems(): List<FeedItem> {
-        if (editionFresh()) return edition.filter { progress.status(it.id) == ItemStatus.NEW }
+        if (editionFresh()) return edition.filter { !storyHandled(it.id) }
         val ids = newsSourceIDs()
-        val cutoff = System.currentTimeMillis() - 3L * 86_400_000
+        // news stay visible for 48 hours, like the Redaktion's edition
+        val cutoff = System.currentTimeMillis() - 2L * 86_400_000
         return feeds.filterKeys { it in ids }.values.flatten().distinctBy { it.id }
             .filter { (it.published ?: System.currentTimeMillis()) >= cutoff && progress.status(it.id) == ItemStatus.NEW }
             .sortedByDescending { it.published ?: 0 }
