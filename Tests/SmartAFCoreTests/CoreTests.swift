@@ -1119,6 +1119,10 @@ final class TrustScoreTests: XCTestCase {
         XCTAssertEqual(TrustScore.leaning(source: "Kurzgesagt", topicId: "science"), .unpolitical)
         XCTAssertEqual(TrustScore.leaning(source: "Irgendein Blog", topicId: "news"), .unrated)
         XCTAssertEqual(TrustScore.germanLabel(0), "Mitte")
+        if case let .rated(v, _, b) = TrustScore.leaning(source: "Der Standard – International", topicId: "news") {
+            XCTAssertLessThan(v, 0); XCTAssertEqual(b?.url, "https://www.eurotopics.net/en/142186/media")
+        } else { XCTFail() }
+        XCTAssertEqual(TrustScore.leaning(source: "Kronen Zeitung", topicId: "news"), .unrated)
     }
 
     func testPrimarySourceLinks() {

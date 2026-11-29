@@ -1,154 +1,1460 @@
 {
-  "version": 1,
-  "updated": "2026-11-29",
-  "basis": {
-    "dnr2026": { "label": "Reuters Institute Digital News Report 2026, Markenvertrauen", "url": "https://reutersinstitute.politics.ox.ac.uk/digital-news-report/2026" },
-    "presserat-at-2025": { "label": "Österreichischer Presserat, Fallstatistik 2025", "url": "https://www.leadersnet.at/news/99542,presserat-verzeichnete-2025-mehr-als-500-beanstandete-faelle.html" },
-    "allsides": { "label": "AllSides Media Bias Rating (Stand Nov 2026)", "url": "https://www.allsides.com/media-bias/ratings" }
+ "version": 1,
+ "updated": "2026-11-29",
+ "basis": {
+  "dnr2026": {
+   "label": "Reuters Institute Digital News Report 2026, Markenvertrauen",
+   "url": "https://reutersinstitute.politics.ox.ac.uk/digital-news-report/2026"
   },
-  "outlets": [
-    { "id": "orf", "name": "ORF", "match": ["orf", "science.orf.at", "zib"], "country": "AT", "type": "public", "political": true,
-      "survey": { "trust": 66, "neither": 14, "distrust": 20, "brand": "ORF News", "basis": "dnr2026" } },
-    { "id": "derstandard", "name": "Der Standard", "match": ["der standard", "standard", "derstandard"], "country": "AT", "type": "quality", "political": true,
-      "survey": { "trust": 63, "neither": 19, "distrust": 18, "brand": "Der Standard", "basis": "dnr2026" },
-      "reprimands": { "count": 0, "cases": 52, "year": 2025, "basis": "presserat-at-2025" } },
-    { "id": "diepresse", "name": "Die Presse", "match": ["die presse", "presse"], "country": "AT", "type": "quality", "political": true,
-      "survey": { "trust": 62, "neither": 23, "distrust": 16, "brand": "Die Presse", "basis": "dnr2026" },
-      "reprimands": { "count": 0, "cases": 21, "year": 2025, "basis": "presserat-at-2025" } },
-    { "id": "sn", "name": "Salzburger Nachrichten", "match": ["salzburger nachrichten", "sn.at"], "country": "AT", "type": "regional", "political": true,
-      "survey": { "trust": 59, "neither": 27, "distrust": 14, "brand": "Salzburger Nachrichten", "basis": "dnr2026" },
-      "reprimands": { "count": 0, "cases": 8, "year": 2025, "basis": "presserat-at-2025" } },
-    { "id": "kurier", "name": "Kurier", "match": ["kurier"], "country": "AT", "type": "quality", "political": true,
-      "survey": { "trust": 55, "neither": 25, "distrust": 20, "brand": "Kurier", "basis": "dnr2026" },
-      "reprimands": { "count": 1, "cases": 31, "year": 2025, "basis": "presserat-at-2025" } },
-    { "id": "kleinezeitung", "name": "Kleine Zeitung", "match": ["kleine zeitung"], "country": "AT", "type": "regional", "political": true,
-      "survey": { "trust": 53, "neither": 28, "distrust": 19, "brand": "Kleine Zeitung", "basis": "dnr2026" },
-      "reprimands": { "count": 1, "cases": 20, "year": 2025, "basis": "presserat-at-2025" } },
-    { "id": "ooen", "name": "OÖ Nachrichten", "match": ["oö nachrichten", "oön", "nachrichten.at"], "country": "AT", "type": "regional", "political": true,
-      "survey": { "trust": 54, "neither": 30, "distrust": 16, "brand": "OÖ News", "basis": "dnr2026" },
-      "reprimands": { "count": 1, "cases": 6, "year": 2025, "basis": "presserat-at-2025" } },
-    { "id": "news-at", "name": "NEWS", "match": ["news.at"], "country": "AT", "type": "magazine", "political": true,
-      "survey": { "trust": 46, "neither": 31, "distrust": 22, "brand": "NEWS", "basis": "dnr2026" },
-      "reprimands": { "count": 1, "cases": 7, "year": 2025, "basis": "presserat-at-2025" } },
-    { "id": "servustv", "name": "Servus TV", "match": ["servus tv", "servustv"], "country": "AT", "type": "private-tv", "political": true,
-      "survey": { "trust": 58, "neither": 22, "distrust": 20, "brand": "Servus TV News", "basis": "dnr2026" } },
-    { "id": "puls24", "name": "Puls 24", "match": ["puls 24", "puls24", "puls 4"], "country": "AT", "type": "private-tv", "political": true,
-      "survey": { "trust": 51, "neither": 27, "distrust": 22, "brand": "Puls 4 News", "basis": "dnr2026" } },
-    { "id": "atv", "name": "ATV", "match": ["atv"], "country": "AT", "type": "private-tv", "political": true,
-      "survey": { "trust": 42, "neither": 31, "distrust": 26, "brand": "ATV News", "basis": "dnr2026" } },
-    { "id": "krone", "name": "Kronen Zeitung", "match": ["kronen zeitung", "krone"], "country": "AT", "type": "tabloid", "political": true,
-      "survey": { "trust": 46, "neither": 22, "distrust": 32, "brand": "Kronen Zeitung", "basis": "dnr2026" },
-      "reprimands": { "count": 9, "cases": 63, "year": 2025, "basis": "presserat-at-2025" } },
-    { "id": "oe24", "name": "oe24", "match": ["oe24"], "country": "AT", "type": "tabloid", "political": true,
-      "survey": { "trust": 41, "neither": 26, "distrust": 34, "brand": "oe24", "basis": "dnr2026" },
-      "reprimands": { "count": 6, "cases": 58, "year": 2025, "basis": "presserat-at-2025" } },
-    { "id": "heute-at", "name": "Heute", "match": ["heute.at"], "country": "AT", "type": "tabloid", "political": true,
-      "survey": { "trust": 36, "neither": 26, "distrust": 38, "brand": "Heute", "basis": "dnr2026" },
-      "reprimands": { "count": 4, "cases": 51, "year": 2025, "basis": "presserat-at-2025" } },
-    { "id": "falter", "name": "Falter", "match": ["falter"], "country": "AT", "type": "magazine", "political": true },
-    { "id": "profil", "name": "profil", "match": ["profil"], "country": "AT", "type": "magazine", "political": true },
-    { "id": "sciencebusters", "name": "Science Busters", "match": ["science busters"], "country": "AT", "type": "creator", "political": false },
-
-    { "id": "tagesschau", "name": "tagesschau", "match": ["tagesschau", "ard"], "country": "DE", "type": "public", "political": true,
-      "survey": { "trust": 65, "neither": 15, "distrust": 19, "brand": "ARD Tagesschau", "basis": "dnr2026" } },
-    { "id": "zdf", "name": "ZDF", "match": ["zdfheute", "zdf heute", "zdf"], "country": "DE", "type": "public", "political": true,
-      "survey": { "trust": 65, "neither": 16, "distrust": 19, "brand": "ZDF heute", "basis": "dnr2026" } },
-    { "id": "terrax", "name": "Terra X", "match": ["terra x"], "country": "DE", "type": "public", "political": false },
-    { "id": "dlf", "name": "Deutschlandfunk", "match": ["deutschlandfunk", "dlf"], "country": "DE", "type": "public", "political": true },
-    { "id": "br", "name": "BR", "match": ["br radiowissen"], "country": "DE", "type": "public", "political": false },
-    { "id": "dw", "name": "Deutsche Welle", "match": ["deutsche welle", "dw"], "country": "DE", "type": "public", "political": true,
-      "leaning": { "value": 0.0, "label": "Center", "basis": "allsides" } },
-    { "id": "quarks", "name": "Quarks", "match": ["quarks"], "country": "DE", "type": "public", "political": false },
-    { "id": "maithink", "name": "maiThink X", "match": ["maithink", "mailab"], "country": "DE", "type": "public", "political": false },
-    { "id": "mrwissen2go", "name": "MrWissen2go", "match": ["mrwissen2go"], "country": "DE", "type": "public", "political": true },
-    { "id": "ntv", "name": "n-tv", "match": ["n-tv", "ntv"], "country": "DE", "type": "private-tv", "political": true,
-      "survey": { "trust": 62, "neither": 24, "distrust": 14, "brand": "n-tv", "basis": "dnr2026" } },
-    { "id": "zeit", "name": "ZEIT", "match": ["zeit", "zeit online", "zeit wissen"], "country": "DE", "type": "quality", "political": true,
-      "survey": { "trust": 60, "neither": 26, "distrust": 14, "brand": "Die ZEIT", "basis": "dnr2026" } },
-    { "id": "sz", "name": "Süddeutsche Zeitung", "match": ["süddeutsche", "sz"], "country": "DE", "type": "quality", "political": true,
-      "survey": { "trust": 59, "neither": 26, "distrust": 16, "brand": "Süddeutsche Zeitung", "basis": "dnr2026" } },
-    { "id": "spiegel", "name": "SPIEGEL", "match": ["spiegel"], "country": "DE", "type": "magazine", "political": true,
-      "survey": { "trust": 57, "neither": 25, "distrust": 19, "brand": "Der Spiegel", "basis": "dnr2026" } },
-    { "id": "faz", "name": "FAZ", "match": ["faz", "frankfurter allgemeine"], "country": "DE", "type": "quality", "political": true,
-      "survey": { "trust": 57, "neither": 27, "distrust": 16, "brand": "FAZ", "basis": "dnr2026" } },
-    { "id": "welt", "name": "WELT", "match": ["welt"], "country": "DE", "type": "quality", "political": true,
-      "survey": { "trust": 57, "neither": 25, "distrust": 18, "brand": "WELT", "basis": "dnr2026" } },
-    { "id": "focus", "name": "Focus", "match": ["focus"], "country": "DE", "type": "magazine", "political": true,
-      "survey": { "trust": 52, "neither": 30, "distrust": 18, "brand": "Focus", "basis": "dnr2026" } },
-    { "id": "stern", "name": "Stern", "match": ["stern"], "country": "DE", "type": "magazine", "political": true,
-      "survey": { "trust": 51, "neither": 28, "distrust": 21, "brand": "Stern", "basis": "dnr2026" } },
-    { "id": "rtl", "name": "RTL", "match": ["rtl"], "country": "DE", "type": "private-tv", "political": true,
-      "survey": { "trust": 49, "neither": 27, "distrust": 23, "brand": "RTL aktuell", "basis": "dnr2026" } },
-    { "id": "tonline", "name": "t-online", "match": ["t-online"], "country": "DE", "type": "portal", "political": true,
-      "survey": { "trust": 47, "neither": 33, "distrust": 20, "brand": "t-online", "basis": "dnr2026" } },
-    { "id": "webde", "name": "web.de", "match": ["web.de"], "country": "DE", "type": "portal", "political": true,
-      "survey": { "trust": 38, "neither": 40, "distrust": 22, "brand": "web.de", "basis": "dnr2026" } },
-    { "id": "bild", "name": "Bild", "match": ["bild"], "country": "DE", "type": "tabloid", "political": true,
-      "survey": { "trust": 24, "neither": 23, "distrust": 53, "brand": "Bild", "basis": "dnr2026" } },
-    { "id": "taz", "name": "taz", "match": ["taz"], "country": "DE", "type": "quality", "political": true },
-    { "id": "lagedernation", "name": "Lage der Nation", "match": ["lage der nation"], "country": "DE", "type": "creator", "political": true },
-    { "id": "spektrum", "name": "Spektrum", "match": ["spektrum"], "country": "DE", "type": "science", "political": false },
-    { "id": "simplicissimus", "name": "Simplicissimus", "match": ["simplicissimus"], "country": "DE", "type": "creator", "political": true },
-
-    { "id": "bbc", "name": "BBC", "match": ["bbc"], "country": "GB", "type": "public", "political": true,
-      "survey": { "trust": 59, "neither": 17, "distrust": 24, "brand": "BBC News", "basis": "dnr2026" },
-      "leaning": { "value": -0.13, "label": "Center", "basis": "allsides" } },
-    { "id": "ft", "name": "Financial Times", "match": ["financial times", "ft"], "country": "GB", "type": "quality", "political": true,
-      "survey": { "trust": 56, "neither": 31, "distrust": 12, "brand": "Financial Times", "basis": "dnr2026" },
-      "leaning": { "value": 0.0, "label": "Center", "basis": "allsides" } },
-    { "id": "guardian", "name": "The Guardian", "match": ["the guardian", "guardian"], "country": "GB", "type": "quality", "political": true,
-      "survey": { "trust": 51, "neither": 29, "distrust": 20, "brand": "Guardian", "basis": "dnr2026" },
-      "leaning": { "value": -0.58, "label": "Left", "basis": "allsides" } },
-    { "id": "independent", "name": "The Independent", "match": ["the independent", "independent"], "country": "GB", "type": "quality", "political": true,
-      "survey": { "trust": 47, "neither": 35, "distrust": 18, "brand": "Independent", "basis": "dnr2026" },
-      "leaning": { "value": -0.33, "label": "Lean Left", "basis": "allsides" } },
-    { "id": "sky", "name": "Sky News", "match": ["sky news"], "country": "GB", "type": "private-tv", "political": true,
-      "survey": { "trust": 50, "neither": 28, "distrust": 21, "brand": "Sky News", "basis": "dnr2026" },
-      "leaning": { "value": -0.33, "label": "Lean Left", "basis": "allsides" } },
-    { "id": "times", "name": "The Times", "match": ["the times"], "country": "GB", "type": "quality", "political": true,
-      "survey": { "trust": 48, "neither": 32, "distrust": 20, "brand": "The Times", "basis": "dnr2026" } },
-    { "id": "telegraph", "name": "The Telegraph", "match": ["the telegraph", "telegraph", "daily telegraph"], "country": "GB", "type": "quality", "political": true,
-      "survey": { "trust": 43, "neither": 33, "distrust": 24, "brand": "Daily Telegraph", "basis": "dnr2026" } },
-    { "id": "dailymail", "name": "Daily Mail", "match": ["daily mail", "mail online"], "country": "GB", "type": "tabloid", "political": true,
-      "survey": { "trust": 23, "neither": 27, "distrust": 50, "brand": "Daily Mail", "basis": "dnr2026" },
-      "leaning": { "value": 0.25, "label": "Lean Right", "basis": "allsides" } },
-    { "id": "gbnews", "name": "GB News", "match": ["gb news"], "country": "GB", "type": "private-tv", "political": true,
-      "survey": { "trust": 27, "neither": 26, "distrust": 46, "brand": "GB News", "basis": "dnr2026" },
-      "leaning": { "value": 0.33, "label": "Lean Right", "basis": "allsides" } },
-    { "id": "sun", "name": "The Sun", "match": ["the sun"], "country": "GB", "type": "tabloid", "political": true,
-      "survey": { "trust": 15, "neither": 23, "distrust": 63, "brand": "Sun", "basis": "dnr2026" } },
-    { "id": "economist", "name": "The Economist", "match": ["the economist", "economist"], "country": "GB", "type": "magazine", "political": true,
-      "leaning": { "value": -0.23, "label": "Lean Left", "basis": "allsides" } },
-    { "id": "aeon", "name": "Aeon", "match": ["aeon"], "country": "GB", "type": "magazine", "political": false },
-    { "id": "owid", "name": "Our World in Data", "match": ["our world in data"], "country": "GB", "type": "science", "political": false },
-
-    { "id": "nyt", "name": "New York Times", "match": ["new york times", "nyt"], "country": "US", "type": "quality", "political": true,
-      "survey": { "trust": 43, "neither": 26, "distrust": 32, "brand": "New York Times", "basis": "dnr2026" },
-      "leaning": { "value": -0.41, "label": "Lean Left", "basis": "allsides" } },
-    { "id": "wapo", "name": "Washington Post", "match": ["washington post", "wapo"], "country": "US", "type": "quality", "political": true,
-      "survey": { "trust": 37, "neither": 29, "distrust": 33, "brand": "Washington Post", "basis": "dnr2026" },
-      "leaning": { "value": -0.32, "label": "Lean Left", "basis": "allsides" } },
-    { "id": "wsj", "name": "Wall Street Journal", "match": ["wall street journal", "wsj"], "country": "US", "type": "quality", "political": true,
-      "survey": { "trust": 43, "neither": 30, "distrust": 27, "brand": "Wall Street Journal", "basis": "dnr2026" },
-      "leaning": { "value": 0.06, "label": "Center", "basis": "allsides" } },
-    { "id": "npr", "name": "NPR", "match": ["npr"], "country": "US", "type": "public", "political": true,
-      "survey": { "trust": 44, "neither": 25, "distrust": 31, "brand": "NPR News", "basis": "dnr2026" },
-      "leaning": { "value": -0.31, "label": "Lean Left", "basis": "allsides" } },
-    { "id": "cnn", "name": "CNN", "match": ["cnn"], "country": "US", "type": "private-tv", "political": true,
-      "survey": { "trust": 40, "neither": 21, "distrust": 38, "brand": "CNN", "basis": "dnr2026" },
-      "leaning": { "value": -0.22, "label": "Lean Left", "basis": "allsides" } },
-    { "id": "fox", "name": "Fox News", "match": ["fox news"], "country": "US", "type": "private-tv", "political": true,
-      "survey": { "trust": 33, "neither": 19, "distrust": 48, "brand": "Fox News", "basis": "dnr2026" },
-      "leaning": { "value": 0.67, "label": "Right", "basis": "allsides" } },
-    { "id": "reuters", "name": "Reuters", "match": ["reuters"], "country": "INT", "type": "agency", "political": true,
-      "leaning": { "value": -0.13, "label": "Center", "basis": "allsides" } },
-    { "id": "ap", "name": "Associated Press", "match": ["associated press", "ap news"], "country": "US", "type": "agency", "political": true,
-      "leaning": { "value": -0.49, "label": "Lean Left", "basis": "allsides" } },
-    { "id": "conversation", "name": "The Conversation", "match": ["the conversation"], "country": "INT", "type": "science", "political": false },
-    { "id": "quanta", "name": "Quanta Magazine", "match": ["quanta"], "country": "US", "type": "science", "political": false },
-    { "id": "arstechnica", "name": "Ars Technica", "match": ["ars technica"], "country": "US", "type": "magazine", "political": false },
-    { "id": "smithsonian", "name": "Smithsonian", "match": ["smithsonian"], "country": "US", "type": "magazine", "political": false },
-    { "id": "nasa", "name": "NASA", "match": ["nasa"], "country": "US", "type": "official", "political": false },
-    { "id": "wikipedia", "name": "Wikipedia", "match": ["wikipedia"], "country": "INT", "type": "reference", "political": false }
-  ]
+  "presserat-at-2025": {
+   "label": "Österreichischer Presserat, Fallstatistik 2025",
+   "url": "https://www.leadersnet.at/news/99542,presserat-verzeichnete-2025-mehr-als-500-beanstandete-faelle.html"
+  },
+  "allsides": {
+   "label": "AllSides Media Bias Rating (Stand Nov 2026)",
+   "url": "https://www.allsides.com/media-bias/ratings"
+  },
+  "eurotopics": {
+   "label": "eurotopics (bpb), Medienprofil „Political orientation“, Stand Nov 2026",
+   "url": "https://www.eurotopics.net/en/142186/media"
+  }
+ },
+ "outlets": [
+  {
+   "id": "orf",
+   "name": "ORF",
+   "match": [
+    "orf",
+    "science.orf.at",
+    "zib"
+   ],
+   "country": "AT",
+   "type": "public",
+   "political": true,
+   "survey": {
+    "trust": 66,
+    "neither": 14,
+    "distrust": 20,
+    "brand": "ORF News",
+    "basis": "dnr2026"
+   }
+  },
+  {
+   "id": "derstandard",
+   "name": "Der Standard",
+   "match": [
+    "der standard",
+    "standard",
+    "derstandard"
+   ],
+   "country": "AT",
+   "type": "quality",
+   "political": true,
+   "survey": {
+    "trust": 63,
+    "neither": 19,
+    "distrust": 18,
+    "brand": "Der Standard",
+    "basis": "dnr2026"
+   },
+   "reprimands": {
+    "count": 0,
+    "cases": 52,
+    "year": 2025,
+    "basis": "presserat-at-2025"
+   },
+   "leaning": {
+    "value": -0.33,
+    "label": "Centre-left",
+    "basis": "eurotopics"
+   }
+  },
+  {
+   "id": "diepresse",
+   "name": "Die Presse",
+   "match": [
+    "die presse",
+    "presse"
+   ],
+   "country": "AT",
+   "type": "quality",
+   "political": true,
+   "survey": {
+    "trust": 62,
+    "neither": 23,
+    "distrust": 16,
+    "brand": "Die Presse",
+    "basis": "dnr2026"
+   },
+   "reprimands": {
+    "count": 0,
+    "cases": 21,
+    "year": 2025,
+    "basis": "presserat-at-2025"
+   },
+   "leaning": {
+    "value": 0.25,
+    "label": "Liberal-conservative",
+    "basis": "eurotopics"
+   }
+  },
+  {
+   "id": "sn",
+   "name": "Salzburger Nachrichten",
+   "match": [
+    "salzburger nachrichten",
+    "sn.at"
+   ],
+   "country": "AT",
+   "type": "regional",
+   "political": true,
+   "survey": {
+    "trust": 59,
+    "neither": 27,
+    "distrust": 14,
+    "brand": "Salzburger Nachrichten",
+    "basis": "dnr2026"
+   },
+   "reprimands": {
+    "count": 0,
+    "cases": 8,
+    "year": 2025,
+    "basis": "presserat-at-2025"
+   },
+   "leaning": {
+    "value": 0.15,
+    "label": "Christian",
+    "basis": "eurotopics"
+   }
+  },
+  {
+   "id": "kurier",
+   "name": "Kurier",
+   "match": [
+    "kurier"
+   ],
+   "country": "AT",
+   "type": "quality",
+   "political": true,
+   "survey": {
+    "trust": 55,
+    "neither": 25,
+    "distrust": 20,
+    "brand": "Kurier",
+    "basis": "dnr2026"
+   },
+   "reprimands": {
+    "count": 1,
+    "cases": 31,
+    "year": 2025,
+    "basis": "presserat-at-2025"
+   },
+   "leaning": {
+    "value": 0.25,
+    "label": "Liberal-conservative",
+    "basis": "eurotopics"
+   }
+  },
+  {
+   "id": "kleinezeitung",
+   "name": "Kleine Zeitung",
+   "match": [
+    "kleine zeitung"
+   ],
+   "country": "AT",
+   "type": "regional",
+   "political": true,
+   "survey": {
+    "trust": 53,
+    "neither": 28,
+    "distrust": 19,
+    "brand": "Kleine Zeitung",
+    "basis": "dnr2026"
+   },
+   "reprimands": {
+    "count": 1,
+    "cases": 20,
+    "year": 2025,
+    "basis": "presserat-at-2025"
+   },
+   "leaning": {
+    "value": 0.0,
+    "label": "Liberal",
+    "basis": "eurotopics"
+   }
+  },
+  {
+   "id": "ooen",
+   "name": "OÖ Nachrichten",
+   "match": [
+    "oö nachrichten",
+    "oön",
+    "nachrichten.at"
+   ],
+   "country": "AT",
+   "type": "regional",
+   "political": true,
+   "survey": {
+    "trust": 54,
+    "neither": 30,
+    "distrust": 16,
+    "brand": "OÖ News",
+    "basis": "dnr2026"
+   },
+   "reprimands": {
+    "count": 1,
+    "cases": 6,
+    "year": 2025,
+    "basis": "presserat-at-2025"
+   }
+  },
+  {
+   "id": "news-at",
+   "name": "NEWS",
+   "match": [
+    "news.at"
+   ],
+   "country": "AT",
+   "type": "magazine",
+   "political": true,
+   "survey": {
+    "trust": 46,
+    "neither": 31,
+    "distrust": 22,
+    "brand": "NEWS",
+    "basis": "dnr2026"
+   },
+   "reprimands": {
+    "count": 1,
+    "cases": 7,
+    "year": 2025,
+    "basis": "presserat-at-2025"
+   }
+  },
+  {
+   "id": "servustv",
+   "name": "Servus TV",
+   "match": [
+    "servus tv",
+    "servustv"
+   ],
+   "country": "AT",
+   "type": "private-tv",
+   "political": true,
+   "survey": {
+    "trust": 58,
+    "neither": 22,
+    "distrust": 20,
+    "brand": "Servus TV News",
+    "basis": "dnr2026"
+   }
+  },
+  {
+   "id": "puls24",
+   "name": "Puls 24",
+   "match": [
+    "puls 24",
+    "puls24",
+    "puls 4"
+   ],
+   "country": "AT",
+   "type": "private-tv",
+   "political": true,
+   "survey": {
+    "trust": 51,
+    "neither": 27,
+    "distrust": 22,
+    "brand": "Puls 4 News",
+    "basis": "dnr2026"
+   }
+  },
+  {
+   "id": "atv",
+   "name": "ATV",
+   "match": [
+    "atv"
+   ],
+   "country": "AT",
+   "type": "private-tv",
+   "political": true,
+   "survey": {
+    "trust": 42,
+    "neither": 31,
+    "distrust": 26,
+    "brand": "ATV News",
+    "basis": "dnr2026"
+   }
+  },
+  {
+   "id": "krone",
+   "name": "Kronen Zeitung",
+   "match": [
+    "kronen zeitung",
+    "krone"
+   ],
+   "country": "AT",
+   "type": "tabloid",
+   "political": true,
+   "survey": {
+    "trust": 46,
+    "neither": 22,
+    "distrust": 32,
+    "brand": "Kronen Zeitung",
+    "basis": "dnr2026"
+   },
+   "reprimands": {
+    "count": 9,
+    "cases": 63,
+    "year": 2025,
+    "basis": "presserat-at-2025"
+   }
+  },
+  {
+   "id": "oe24",
+   "name": "oe24",
+   "match": [
+    "oe24"
+   ],
+   "country": "AT",
+   "type": "tabloid",
+   "political": true,
+   "survey": {
+    "trust": 41,
+    "neither": 26,
+    "distrust": 34,
+    "brand": "oe24",
+    "basis": "dnr2026"
+   },
+   "reprimands": {
+    "count": 6,
+    "cases": 58,
+    "year": 2025,
+    "basis": "presserat-at-2025"
+   }
+  },
+  {
+   "id": "heute-at",
+   "name": "Heute",
+   "match": [
+    "heute.at"
+   ],
+   "country": "AT",
+   "type": "tabloid",
+   "political": true,
+   "survey": {
+    "trust": 36,
+    "neither": 26,
+    "distrust": 38,
+    "brand": "Heute",
+    "basis": "dnr2026"
+   },
+   "reprimands": {
+    "count": 4,
+    "cases": 51,
+    "year": 2025,
+    "basis": "presserat-at-2025"
+   }
+  },
+  {
+   "id": "falter",
+   "name": "Falter",
+   "match": [
+    "falter"
+   ],
+   "country": "AT",
+   "type": "magazine",
+   "political": true,
+   "leaning": {
+    "value": -0.33,
+    "label": "Centre-left",
+    "basis": "eurotopics"
+   }
+  },
+  {
+   "id": "profil",
+   "name": "profil",
+   "match": [
+    "profil"
+   ],
+   "country": "AT",
+   "type": "magazine",
+   "political": true,
+   "leaning": {
+    "value": 0.0,
+    "label": "Liberal",
+    "basis": "eurotopics"
+   }
+  },
+  {
+   "id": "sciencebusters",
+   "name": "Science Busters",
+   "match": [
+    "science busters"
+   ],
+   "country": "AT",
+   "type": "creator",
+   "political": false
+  },
+  {
+   "id": "tagesschau",
+   "name": "tagesschau",
+   "match": [
+    "tagesschau",
+    "ard"
+   ],
+   "country": "DE",
+   "type": "public",
+   "political": true,
+   "survey": {
+    "trust": 65,
+    "neither": 15,
+    "distrust": 19,
+    "brand": "ARD Tagesschau",
+    "basis": "dnr2026"
+   }
+  },
+  {
+   "id": "zdf",
+   "name": "ZDF",
+   "match": [
+    "zdfheute",
+    "zdf heute",
+    "zdf"
+   ],
+   "country": "DE",
+   "type": "public",
+   "political": true,
+   "survey": {
+    "trust": 65,
+    "neither": 16,
+    "distrust": 19,
+    "brand": "ZDF heute",
+    "basis": "dnr2026"
+   }
+  },
+  {
+   "id": "terrax",
+   "name": "Terra X",
+   "match": [
+    "terra x"
+   ],
+   "country": "DE",
+   "type": "public",
+   "political": false
+  },
+  {
+   "id": "dlf",
+   "name": "Deutschlandfunk",
+   "match": [
+    "deutschlandfunk",
+    "dlf"
+   ],
+   "country": "DE",
+   "type": "public",
+   "political": true
+  },
+  {
+   "id": "br",
+   "name": "BR",
+   "match": [
+    "br radiowissen"
+   ],
+   "country": "DE",
+   "type": "public",
+   "political": false
+  },
+  {
+   "id": "dw",
+   "name": "Deutsche Welle",
+   "match": [
+    "deutsche welle",
+    "dw"
+   ],
+   "country": "DE",
+   "type": "public",
+   "political": true,
+   "leaning": {
+    "value": 0.0,
+    "label": "Center",
+    "basis": "allsides"
+   }
+  },
+  {
+   "id": "quarks",
+   "name": "Quarks",
+   "match": [
+    "quarks"
+   ],
+   "country": "DE",
+   "type": "public",
+   "political": false
+  },
+  {
+   "id": "maithink",
+   "name": "maiThink X",
+   "match": [
+    "maithink",
+    "mailab"
+   ],
+   "country": "DE",
+   "type": "public",
+   "political": false
+  },
+  {
+   "id": "mrwissen2go",
+   "name": "MrWissen2go",
+   "match": [
+    "mrwissen2go"
+   ],
+   "country": "DE",
+   "type": "public",
+   "political": true
+  },
+  {
+   "id": "ntv",
+   "name": "n-tv",
+   "match": [
+    "n-tv",
+    "ntv"
+   ],
+   "country": "DE",
+   "type": "private-tv",
+   "political": true,
+   "survey": {
+    "trust": 62,
+    "neither": 24,
+    "distrust": 14,
+    "brand": "n-tv",
+    "basis": "dnr2026"
+   }
+  },
+  {
+   "id": "zeit",
+   "name": "ZEIT",
+   "match": [
+    "zeit",
+    "zeit online",
+    "zeit wissen"
+   ],
+   "country": "DE",
+   "type": "quality",
+   "political": true,
+   "survey": {
+    "trust": 60,
+    "neither": 26,
+    "distrust": 14,
+    "brand": "Die ZEIT",
+    "basis": "dnr2026"
+   },
+   "leaning": {
+    "value": -0.33,
+    "label": "Centre-left",
+    "basis": "eurotopics"
+   }
+  },
+  {
+   "id": "sz",
+   "name": "Süddeutsche Zeitung",
+   "match": [
+    "süddeutsche",
+    "sz"
+   ],
+   "country": "DE",
+   "type": "quality",
+   "political": true,
+   "survey": {
+    "trust": 59,
+    "neither": 26,
+    "distrust": 16,
+    "brand": "Süddeutsche Zeitung",
+    "basis": "dnr2026"
+   },
+   "leaning": {
+    "value": -0.33,
+    "label": "Centre-left",
+    "basis": "eurotopics"
+   }
+  },
+  {
+   "id": "spiegel",
+   "name": "SPIEGEL",
+   "match": [
+    "spiegel"
+   ],
+   "country": "DE",
+   "type": "magazine",
+   "political": true,
+   "survey": {
+    "trust": 57,
+    "neither": 25,
+    "distrust": 19,
+    "brand": "Der Spiegel",
+    "basis": "dnr2026"
+   },
+   "leaning": {
+    "value": -0.33,
+    "label": "Centre-left",
+    "basis": "eurotopics"
+   }
+  },
+  {
+   "id": "faz",
+   "name": "FAZ",
+   "match": [
+    "faz",
+    "frankfurter allgemeine"
+   ],
+   "country": "DE",
+   "type": "quality",
+   "political": true,
+   "survey": {
+    "trust": 57,
+    "neither": 27,
+    "distrust": 16,
+    "brand": "FAZ",
+    "basis": "dnr2026"
+   },
+   "leaning": {
+    "value": 0.4,
+    "label": "Conservative",
+    "basis": "eurotopics"
+   }
+  },
+  {
+   "id": "welt",
+   "name": "WELT",
+   "match": [
+    "welt"
+   ],
+   "country": "DE",
+   "type": "quality",
+   "political": true,
+   "survey": {
+    "trust": 57,
+    "neither": 25,
+    "distrust": 18,
+    "brand": "WELT",
+    "basis": "dnr2026"
+   },
+   "leaning": {
+    "value": 0.4,
+    "label": "Conservative",
+    "basis": "eurotopics"
+   }
+  },
+  {
+   "id": "focus",
+   "name": "Focus",
+   "match": [
+    "focus"
+   ],
+   "country": "DE",
+   "type": "magazine",
+   "political": true,
+   "survey": {
+    "trust": 52,
+    "neither": 30,
+    "distrust": 18,
+    "brand": "Focus",
+    "basis": "dnr2026"
+   },
+   "leaning": {
+    "value": 0.4,
+    "label": "Conservative",
+    "basis": "eurotopics"
+   }
+  },
+  {
+   "id": "stern",
+   "name": "Stern",
+   "match": [
+    "stern"
+   ],
+   "country": "DE",
+   "type": "magazine",
+   "political": true,
+   "survey": {
+    "trust": 51,
+    "neither": 28,
+    "distrust": 21,
+    "brand": "Stern",
+    "basis": "dnr2026"
+   }
+  },
+  {
+   "id": "rtl",
+   "name": "RTL",
+   "match": [
+    "rtl"
+   ],
+   "country": "DE",
+   "type": "private-tv",
+   "political": true,
+   "survey": {
+    "trust": 49,
+    "neither": 27,
+    "distrust": 23,
+    "brand": "RTL aktuell",
+    "basis": "dnr2026"
+   }
+  },
+  {
+   "id": "tonline",
+   "name": "t-online",
+   "match": [
+    "t-online"
+   ],
+   "country": "DE",
+   "type": "portal",
+   "political": true,
+   "survey": {
+    "trust": 47,
+    "neither": 33,
+    "distrust": 20,
+    "brand": "t-online",
+    "basis": "dnr2026"
+   }
+  },
+  {
+   "id": "webde",
+   "name": "web.de",
+   "match": [
+    "web.de"
+   ],
+   "country": "DE",
+   "type": "portal",
+   "political": true,
+   "survey": {
+    "trust": 38,
+    "neither": 40,
+    "distrust": 22,
+    "brand": "web.de",
+    "basis": "dnr2026"
+   }
+  },
+  {
+   "id": "bild",
+   "name": "Bild",
+   "match": [
+    "bild"
+   ],
+   "country": "DE",
+   "type": "tabloid",
+   "political": true,
+   "survey": {
+    "trust": 24,
+    "neither": 23,
+    "distrust": 53,
+    "brand": "Bild",
+    "basis": "dnr2026"
+   },
+   "leaning": {
+    "value": 0.4,
+    "label": "Conservative",
+    "basis": "eurotopics"
+   }
+  },
+  {
+   "id": "taz",
+   "name": "taz",
+   "match": [
+    "taz"
+   ],
+   "country": "DE",
+   "type": "quality",
+   "political": true,
+   "leaning": {
+    "value": -0.67,
+    "label": "Left-wing",
+    "basis": "eurotopics"
+   }
+  },
+  {
+   "id": "lagedernation",
+   "name": "Lage der Nation",
+   "match": [
+    "lage der nation"
+   ],
+   "country": "DE",
+   "type": "creator",
+   "political": true
+  },
+  {
+   "id": "spektrum",
+   "name": "Spektrum",
+   "match": [
+    "spektrum"
+   ],
+   "country": "DE",
+   "type": "science",
+   "political": false
+  },
+  {
+   "id": "simplicissimus",
+   "name": "Simplicissimus",
+   "match": [
+    "simplicissimus"
+   ],
+   "country": "DE",
+   "type": "creator",
+   "political": true
+  },
+  {
+   "id": "bbc",
+   "name": "BBC",
+   "match": [
+    "bbc"
+   ],
+   "country": "GB",
+   "type": "public",
+   "political": true,
+   "survey": {
+    "trust": 59,
+    "neither": 17,
+    "distrust": 24,
+    "brand": "BBC News",
+    "basis": "dnr2026"
+   },
+   "leaning": {
+    "value": -0.13,
+    "label": "Center",
+    "basis": "allsides"
+   }
+  },
+  {
+   "id": "ft",
+   "name": "Financial Times",
+   "match": [
+    "financial times",
+    "ft"
+   ],
+   "country": "GB",
+   "type": "quality",
+   "political": true,
+   "survey": {
+    "trust": 56,
+    "neither": 31,
+    "distrust": 12,
+    "brand": "Financial Times",
+    "basis": "dnr2026"
+   },
+   "leaning": {
+    "value": 0.0,
+    "label": "Center",
+    "basis": "allsides"
+   }
+  },
+  {
+   "id": "guardian",
+   "name": "The Guardian",
+   "match": [
+    "the guardian",
+    "guardian"
+   ],
+   "country": "GB",
+   "type": "quality",
+   "political": true,
+   "survey": {
+    "trust": 51,
+    "neither": 29,
+    "distrust": 20,
+    "brand": "Guardian",
+    "basis": "dnr2026"
+   },
+   "leaning": {
+    "value": -0.58,
+    "label": "Left",
+    "basis": "allsides"
+   }
+  },
+  {
+   "id": "independent",
+   "name": "The Independent",
+   "match": [
+    "the independent",
+    "independent"
+   ],
+   "country": "GB",
+   "type": "quality",
+   "political": true,
+   "survey": {
+    "trust": 47,
+    "neither": 35,
+    "distrust": 18,
+    "brand": "Independent",
+    "basis": "dnr2026"
+   },
+   "leaning": {
+    "value": -0.33,
+    "label": "Lean Left",
+    "basis": "allsides"
+   }
+  },
+  {
+   "id": "sky",
+   "name": "Sky News",
+   "match": [
+    "sky news"
+   ],
+   "country": "GB",
+   "type": "private-tv",
+   "political": true,
+   "survey": {
+    "trust": 50,
+    "neither": 28,
+    "distrust": 21,
+    "brand": "Sky News",
+    "basis": "dnr2026"
+   },
+   "leaning": {
+    "value": -0.33,
+    "label": "Lean Left",
+    "basis": "allsides"
+   }
+  },
+  {
+   "id": "times",
+   "name": "The Times",
+   "match": [
+    "the times"
+   ],
+   "country": "GB",
+   "type": "quality",
+   "political": true,
+   "survey": {
+    "trust": 48,
+    "neither": 32,
+    "distrust": 20,
+    "brand": "The Times",
+    "basis": "dnr2026"
+   }
+  },
+  {
+   "id": "telegraph",
+   "name": "The Telegraph",
+   "match": [
+    "the telegraph",
+    "telegraph",
+    "daily telegraph"
+   ],
+   "country": "GB",
+   "type": "quality",
+   "political": true,
+   "survey": {
+    "trust": 43,
+    "neither": 33,
+    "distrust": 24,
+    "brand": "Daily Telegraph",
+    "basis": "dnr2026"
+   }
+  },
+  {
+   "id": "dailymail",
+   "name": "Daily Mail",
+   "match": [
+    "daily mail",
+    "mail online"
+   ],
+   "country": "GB",
+   "type": "tabloid",
+   "political": true,
+   "survey": {
+    "trust": 23,
+    "neither": 27,
+    "distrust": 50,
+    "brand": "Daily Mail",
+    "basis": "dnr2026"
+   },
+   "leaning": {
+    "value": 0.25,
+    "label": "Lean Right",
+    "basis": "allsides"
+   }
+  },
+  {
+   "id": "gbnews",
+   "name": "GB News",
+   "match": [
+    "gb news"
+   ],
+   "country": "GB",
+   "type": "private-tv",
+   "political": true,
+   "survey": {
+    "trust": 27,
+    "neither": 26,
+    "distrust": 46,
+    "brand": "GB News",
+    "basis": "dnr2026"
+   },
+   "leaning": {
+    "value": 0.33,
+    "label": "Lean Right",
+    "basis": "allsides"
+   }
+  },
+  {
+   "id": "sun",
+   "name": "The Sun",
+   "match": [
+    "the sun"
+   ],
+   "country": "GB",
+   "type": "tabloid",
+   "political": true,
+   "survey": {
+    "trust": 15,
+    "neither": 23,
+    "distrust": 63,
+    "brand": "Sun",
+    "basis": "dnr2026"
+   }
+  },
+  {
+   "id": "economist",
+   "name": "The Economist",
+   "match": [
+    "the economist",
+    "economist"
+   ],
+   "country": "GB",
+   "type": "magazine",
+   "political": true,
+   "leaning": {
+    "value": -0.23,
+    "label": "Lean Left",
+    "basis": "allsides"
+   }
+  },
+  {
+   "id": "aeon",
+   "name": "Aeon",
+   "match": [
+    "aeon"
+   ],
+   "country": "GB",
+   "type": "magazine",
+   "political": false
+  },
+  {
+   "id": "owid",
+   "name": "Our World in Data",
+   "match": [
+    "our world in data"
+   ],
+   "country": "GB",
+   "type": "science",
+   "political": false
+  },
+  {
+   "id": "nyt",
+   "name": "New York Times",
+   "match": [
+    "new york times",
+    "nyt"
+   ],
+   "country": "US",
+   "type": "quality",
+   "political": true,
+   "survey": {
+    "trust": 43,
+    "neither": 26,
+    "distrust": 32,
+    "brand": "New York Times",
+    "basis": "dnr2026"
+   },
+   "leaning": {
+    "value": -0.41,
+    "label": "Lean Left",
+    "basis": "allsides"
+   }
+  },
+  {
+   "id": "wapo",
+   "name": "Washington Post",
+   "match": [
+    "washington post",
+    "wapo"
+   ],
+   "country": "US",
+   "type": "quality",
+   "political": true,
+   "survey": {
+    "trust": 37,
+    "neither": 29,
+    "distrust": 33,
+    "brand": "Washington Post",
+    "basis": "dnr2026"
+   },
+   "leaning": {
+    "value": -0.32,
+    "label": "Lean Left",
+    "basis": "allsides"
+   }
+  },
+  {
+   "id": "wsj",
+   "name": "Wall Street Journal",
+   "match": [
+    "wall street journal",
+    "wsj"
+   ],
+   "country": "US",
+   "type": "quality",
+   "political": true,
+   "survey": {
+    "trust": 43,
+    "neither": 30,
+    "distrust": 27,
+    "brand": "Wall Street Journal",
+    "basis": "dnr2026"
+   },
+   "leaning": {
+    "value": 0.06,
+    "label": "Center",
+    "basis": "allsides"
+   }
+  },
+  {
+   "id": "npr",
+   "name": "NPR",
+   "match": [
+    "npr"
+   ],
+   "country": "US",
+   "type": "public",
+   "political": true,
+   "survey": {
+    "trust": 44,
+    "neither": 25,
+    "distrust": 31,
+    "brand": "NPR News",
+    "basis": "dnr2026"
+   },
+   "leaning": {
+    "value": -0.31,
+    "label": "Lean Left",
+    "basis": "allsides"
+   }
+  },
+  {
+   "id": "cnn",
+   "name": "CNN",
+   "match": [
+    "cnn"
+   ],
+   "country": "US",
+   "type": "private-tv",
+   "political": true,
+   "survey": {
+    "trust": 40,
+    "neither": 21,
+    "distrust": 38,
+    "brand": "CNN",
+    "basis": "dnr2026"
+   },
+   "leaning": {
+    "value": -0.22,
+    "label": "Lean Left",
+    "basis": "allsides"
+   }
+  },
+  {
+   "id": "fox",
+   "name": "Fox News",
+   "match": [
+    "fox news"
+   ],
+   "country": "US",
+   "type": "private-tv",
+   "political": true,
+   "survey": {
+    "trust": 33,
+    "neither": 19,
+    "distrust": 48,
+    "brand": "Fox News",
+    "basis": "dnr2026"
+   },
+   "leaning": {
+    "value": 0.67,
+    "label": "Right",
+    "basis": "allsides"
+   }
+  },
+  {
+   "id": "reuters",
+   "name": "Reuters",
+   "match": [
+    "reuters"
+   ],
+   "country": "INT",
+   "type": "agency",
+   "political": true,
+   "leaning": {
+    "value": -0.13,
+    "label": "Center",
+    "basis": "allsides"
+   }
+  },
+  {
+   "id": "ap",
+   "name": "Associated Press",
+   "match": [
+    "associated press",
+    "ap news"
+   ],
+   "country": "US",
+   "type": "agency",
+   "political": true,
+   "leaning": {
+    "value": -0.49,
+    "label": "Lean Left",
+    "basis": "allsides"
+   }
+  },
+  {
+   "id": "conversation",
+   "name": "The Conversation",
+   "match": [
+    "the conversation"
+   ],
+   "country": "INT",
+   "type": "science",
+   "political": false
+  },
+  {
+   "id": "quanta",
+   "name": "Quanta Magazine",
+   "match": [
+    "quanta"
+   ],
+   "country": "US",
+   "type": "science",
+   "political": false
+  },
+  {
+   "id": "arstechnica",
+   "name": "Ars Technica",
+   "match": [
+    "ars technica"
+   ],
+   "country": "US",
+   "type": "magazine",
+   "political": false
+  },
+  {
+   "id": "smithsonian",
+   "name": "Smithsonian",
+   "match": [
+    "smithsonian"
+   ],
+   "country": "US",
+   "type": "magazine",
+   "political": false
+  },
+  {
+   "id": "nasa",
+   "name": "NASA",
+   "match": [
+    "nasa"
+   ],
+   "country": "US",
+   "type": "official",
+   "political": false
+  },
+  {
+   "id": "wikipedia",
+   "name": "Wikipedia",
+   "match": [
+    "wikipedia"
+   ],
+   "country": "INT",
+   "type": "reference",
+   "political": false
+  },
+  {
+   "id": "exxpress",
+   "name": "eXXpress",
+   "match": [
+    "exxpress"
+   ],
+   "country": "AT",
+   "type": "portal",
+   "political": true,
+   "leaning": {
+    "value": 0.67,
+    "label": "Right-wing",
+    "basis": "eurotopics"
+   }
+  },
+  {
+   "id": "furche",
+   "name": "Die Furche",
+   "match": [
+    "die furche",
+    "furche"
+   ],
+   "country": "AT",
+   "type": "magazine",
+   "political": true,
+   "leaning": {
+    "value": 0.15,
+    "label": "Christian",
+    "basis": "eurotopics"
+   }
+  },
+  {
+   "id": "trend",
+   "name": "trend",
+   "match": [
+    "trend"
+   ],
+   "country": "AT",
+   "type": "magazine",
+   "political": true,
+   "leaning": {
+    "value": 0.0,
+    "label": "Liberal",
+    "basis": "eurotopics"
+   }
+  },
+  {
+   "id": "wienerzeitung",
+   "name": "Wiener Zeitung",
+   "match": [
+    "wiener zeitung"
+   ],
+   "country": "AT",
+   "type": "quality",
+   "political": true,
+   "leaning": {
+    "value": 0.0,
+    "label": "Liberal",
+    "basis": "eurotopics"
+   }
+  },
+  {
+   "id": "handelsblatt",
+   "name": "Handelsblatt",
+   "match": [
+    "handelsblatt"
+   ],
+   "country": "DE",
+   "type": "quality",
+   "political": true,
+   "leaning": {
+    "value": 0.0,
+    "label": "Liberal",
+    "basis": "eurotopics"
+   }
+  },
+  {
+   "id": "tagesspiegel",
+   "name": "Tagesspiegel",
+   "match": [
+    "tagesspiegel",
+    "der tagesspiegel"
+   ],
+   "country": "DE",
+   "type": "quality",
+   "political": true,
+   "leaning": {
+    "value": 0.0,
+    "label": "Liberal",
+    "basis": "eurotopics"
+   }
+  },
+  {
+   "id": "cicero",
+   "name": "Cicero",
+   "match": [
+    "cicero"
+   ],
+   "country": "DE",
+   "type": "magazine",
+   "political": true,
+   "leaning": {
+    "value": 0.4,
+    "label": "Conservative",
+    "basis": "eurotopics"
+   }
+  },
+  {
+   "id": "freitag",
+   "name": "der Freitag",
+   "match": [
+    "der freitag"
+   ],
+   "country": "DE",
+   "type": "magazine",
+   "political": true,
+   "leaning": {
+    "value": -0.33,
+    "label": "Centre-left",
+    "basis": "eurotopics"
+   }
+  },
+  {
+   "id": "fr",
+   "name": "Frankfurter Rundschau",
+   "match": [
+    "frankfurter rundschau"
+   ],
+   "country": "DE",
+   "type": "quality",
+   "political": true,
+   "leaning": {
+    "value": -0.33,
+    "label": "Centre-left",
+    "basis": "eurotopics"
+   }
+  },
+  {
+   "id": "nd",
+   "name": "nd",
+   "match": [
+    "neues deutschland",
+    "nd-aktuell"
+   ],
+   "country": "DE",
+   "type": "quality",
+   "political": true,
+   "leaning": {
+    "value": -0.67,
+    "label": "Left-wing",
+    "basis": "eurotopics"
+   }
+  },
+  {
+   "id": "achgut",
+   "name": "Die Achse des Guten",
+   "match": [
+    "achse des guten",
+    "achgut"
+   ],
+   "country": "DE",
+   "type": "portal",
+   "political": true,
+   "leaning": {
+    "value": 0.67,
+    "label": "Right-wing",
+    "basis": "eurotopics"
+   }
+  },
+  {
+   "id": "berlinerzeitung",
+   "name": "Berliner Zeitung",
+   "match": [
+    "berliner zeitung"
+   ],
+   "country": "DE",
+   "type": "quality",
+   "political": true,
+   "leaning": {
+    "value": -0.33,
+    "label": "Centre-left",
+    "basis": "eurotopics"
+   }
+  }
+ ]
 }

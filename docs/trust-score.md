@@ -15,7 +15,7 @@ Gilt für alle Inhalte (News, Artikel, YouTube, Podcasts) auf Mac und Android. N
 Unter 2,5 gilt als niedrig.
 
 ## Ausrichtung
-- −1 (links) … +1 (rechts). US/UK-Medien: AllSides-Wert (−6…+6) ÷ 6; ohne Zahl die Kategorie-Mitte (Lean Left −0,33, Center 0, Right +0,67).
+- −1 (links) … +1 (rechts). AT/DE-Medien: Einordnung aus den eurotopics-Medienprofilen (Projekt der Bundeszentrale für politische Bildung): Left-wing −0,67, Centre-left −0,33, Liberal 0, Christian +0,15, Liberal-conservative +0,25, Conservative +0,4, Right-wing +0,67. Wo eurotopics nichts angibt (Krone, Heute, oe24, ORF, tagesschau, Stern), bleibt es „noch nicht eingestuft“. Der Reuters-Bericht hat keine Ausrichtung pro Medium. US/UK-Medien: AllSides-Wert (−6…+6) ÷ 6; ohne Zahl die Kategorie-Mitte (Lean Left −0,33, Center 0, Right +0,67).
 - Unpolitisch: Medien mit `political: false` und unbekannte Quellen außerhalb der Themen News/Gesellschaft.
 - Sonst „noch nicht eingestuft“ – es wird kein Wert erfunden.
 

@@ -43,5 +43,8 @@ class TrustTest {
         assertEquals(Trust.LeaningState.Unpolitical, Trust.leaning("Quanta Magazine", "science"))
         assertEquals(Trust.LeaningState.Unpolitical, Trust.leaning("Kurzgesagt", "science"))
         assertEquals(Trust.LeaningState.Unrated, Trust.leaning("Irgendein Blog", "news"))
+        val st = Trust.leaning("Der Standard – International", "news")
+        assertTrue(st is Trust.LeaningState.Rated && st.value < 0)
+        assertEquals(Trust.LeaningState.Unrated, Trust.leaning("Kronen Zeitung", "news"))
     }
 }
