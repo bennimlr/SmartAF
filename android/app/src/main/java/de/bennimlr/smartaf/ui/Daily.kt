@@ -143,17 +143,14 @@ internal fun Label(text: String) {
         modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 26.dp, bottom = 8.dp))
 }
 
+/** Schicht Habits on Android is "de.bennimlr.habits" (label "Habits"). Never any other habit app (e.g. SkyHabit). */
+private const val HABITS_PACKAGE = "de.bennimlr.habits"
+
 private fun openHabits(ctx: android.content.Context) {
     val pm = ctx.packageManager
-    val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-    val found = runCatching { pm.queryIntentActivities(launcher, 0) }.getOrNull()?.firstOrNull {
-        val label = it.loadLabel(pm).toString().lowercase()
-        label.contains("schicht") || (label.contains("habit") && it.activityInfo.packageName != ctx.packageName)
-    }
-    if (found != null) {
-        ctx.startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-            .setClassName(found.activityInfo.packageName, found.activityInfo.name).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-    } else Toast.makeText(ctx, "Schicht Habits ist auf diesem Handy nicht installiert.", Toast.LENGTH_SHORT).show()
+    val launch = pm.getLaunchIntentForPackage(HABITS_PACKAGE)
+    if (launch != null) ctx.startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    else Toast.makeText(ctx, "Schicht Habits ist auf diesem Handy nicht installiert (habits-APK aus dem Projektordner).", Toast.LENGTH_LONG).show()
 }
 
 @Composable
