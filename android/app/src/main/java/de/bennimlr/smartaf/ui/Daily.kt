@@ -60,12 +60,15 @@ object Daily {
 
     data class NewsPlan(val stories: List<FeedItem>, val background: List<FeedItem>, val counts: Map<String, Int>)
 
-    /** At most 3 stories (what several outlets report, duplicates only once) and 2 background pieces */
-    fun newsPlan(): NewsPlan {
-        val saved = AppModel.dayList("news")
-        val savedBg = AppModel.dayList("news-bg")
-        if (!saved.isNullOrEmpty()) return NewsPlan(saved, savedBg ?: emptyList(), countsFor(saved))
-        val built = News.build(AppModel.newsItems(), worthwhileOnly = true)
+    /** At most 3 stories (what several outlets report, duplicates only once) and 2 background pieces.
+     *  Without a filter the picks stay the same all day; with a filter they are picked live from that part of the news. */
+    fun newsPlan(filter: NewsFilter = NewsFilter()): NewsPlan {
+        if (filter.isEmpty) {
+            val saved = AppModel.dayList("news")
+            val savedBg = AppModel.dayList("news-bg")
+            if (!saved.isNullOrEmpty()) return NewsPlan(saved, savedBg ?: emptyList(), countsFor(saved))
+        }
+        val built = News.build(AppModel.newsItems().filter { filter.matches(it) }, worthwhileOnly = true)
         val stories = (built.top.map { it.lead } + built.rest).take(3)
         if (stories.isEmpty()) return NewsPlan(emptyList(), emptyList(), emptyMap())
         val today = todayPlan().map { it.id }.toSet()
@@ -73,10 +76,12 @@ object Daily {
         val candidates = AppModel.inboxItems().filter { it.id !in today && !it.isVideo }
         val related = candidates.map { c -> c to keys.maxOf { k -> Contrast.similarity(k, Contrast.keywords(c.title + " " + c.summary.take(200))) } }
             .filter { it.second >= 0.06 }.sortedByDescending { it.second }.map { it.first }
-        val deep = candidates.filter { (it.minutes ?: 0) >= 10 || it.isPodcast }
+        val deep = if (filter.isEmpty) candidates.filter { (it.minutes ?: 0) >= 10 || it.isPodcast } else emptyList()
         val bg = (related + deep).distinctBy { it.id }.distinctBy { it.sourceName }.take(2)
-        AppModel.saveDayList("news", stories)
-        AppModel.saveDayList("news-bg", bg)
+        if (filter.isEmpty) {
+            AppModel.saveDayList("news", stories)
+            AppModel.saveDayList("news-bg", bg)
+        }
         return NewsPlan(stories, bg, countsFor(stories))
     }
 
@@ -133,7 +138,7 @@ fun ThemeToggle() {
 }
 
 @Composable
-private fun Label(text: String) {
+internal fun Label(text: String) {
     Text(text.uppercase(), style = T.sans(11, FontWeight.SemiBold).copy(letterSpacing = 0.8.sp), color = T.c.faint,
         modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 26.dp, bottom = 8.dp))
 }
@@ -258,7 +263,7 @@ private fun Hero(f: FeedItem, done: Boolean) {
 }
 
 @Composable
-private fun Meta(f: FeedItem, bits: List<String>, modifier: Modifier = Modifier) {
+internal fun Meta(f: FeedItem, bits: List<String>, modifier: Modifier = Modifier) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         Text(bits.joinToString(" · "), style = T.sans(12.5f), color = T.c.mute, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, false))
         TrustBadge(f.sourceName, f.title, f.link, f.summary, AppModel.learnItem(f).topicId, modifier = Modifier.padding(start = 4.dp))
@@ -270,7 +275,7 @@ private fun Meta(f: FeedItem, bits: List<String>, modifier: Modifier = Modifier)
 /** Title left, "Quelle · Format · Min" under it – a quiet row, long-press for the details */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun PlanRow(f: FeedItem, done: Boolean, kind: String, trailing: String? = null) {
+internal fun PlanRow(f: FeedItem, done: Boolean, kind: String, trailing: String? = null) {
     val nav = LocalNav.current
     val item = remember(f.id, AppModel.version) { AppModel.learnItem(f) }
     Column(Modifier.fillMaxWidth().combinedClickable(onClick = { nav.open(item) }, onLongClick = { nav.sheet = item })
@@ -280,70 +285,6 @@ private fun PlanRow(f: FeedItem, done: Boolean, kind: String, trailing: String? 
         Meta(f, listOfNotNull(f.sourceName.substringBefore(" – "), kind, f.minutes?.let { "$it Min" }, trailing), modifier = Modifier.padding(top = 4.dp))
     }
     Box(Modifier.padding(horizontal = 20.dp)) { Hairline() }
-}
-
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
-@Composable
-fun NewsTodayScreen() {
-    val nav = LocalNav.current
-    val v = AppModel.version
-    val feeds = AppModel.feeds
-    val today = AppModel.today
-    val plan = remember(feeds, today) { Daily.newsPlan() }
-    val minutes = remember(plan) { plan.stories.size + plan.background.sumOf { minOf(it.minutes ?: 3, 4) } }
-    val stand = if (AppModel.lastFetch > 0) "Stand ${Daily.clock(AppModel.lastFetch)} · etwa ${maxOf(2, minutes)} Min" else null
-
-    LazyColumn(Modifier.fillMaxSize()) {
-        item { DayHeader("News", stand) }
-        if (plan.stories.isEmpty()) item {
-            Empty(if (AppModel.fetching) "Lade die Nachrichten …" else "Gerade keine Meldungen. Unter Bibliothek → Einstellungen → Quellen kannst du Nachrichtenquellen einschalten.")
-        }
-        if (plan.stories.isNotEmpty()) item { Label("Das Wichtigste heute") }
-        plan.stories.forEachIndexed { i, f ->
-            item(key = "st" + f.id) {
-                val item = remember(f.id, v) { AppModel.learnItem(f) }
-                val read = remember(f.id, v) { AppModel.seen(f.id) || Daily.isFinished(f) }
-                val outlets = plan.counts[f.id] ?: 1
-                Column(Modifier.fillMaxWidth().combinedClickable(onClick = { nav.open(item) }, onLongClick = { nav.sheet = item })
-                    .padding(horizontal = 20.dp, vertical = if (i == 0) 8.dp else 12.dp)) {
-                    Text(f.title, style = if (i == 0) T.serif(23, FontWeight.SemiBold) else T.serif(17.5f, FontWeight.Medium),
-                        color = if (read) T.c.mute else T.c.fg, maxLines = 4, overflow = TextOverflow.Ellipsis)
-                    if (i == 0 && f.summary.isNotBlank()) Text(firstSentence(f.summary), style = T.serif(15.5f), color = T.c.mute, maxLines = 4,
-                        overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp))
-                    Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        val bits = listOfNotNull(f.sourceName.substringBefore(" – "), Daily.clock(f.published).ifEmpty { null },
-                            if (outlets > 1) "$outlets Quellen" else null)
-                        Text(bits.joinToString(" · ") + " · ", style = T.sans(12.5f), color = T.c.mute, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, false))
-                        Text(Daily.until(f, 2).removePrefix("aktuell "), style = T.sans(12.5f), color = T.c.amber, maxLines = 1)
-                        TrustBadge(f.sourceName, f.title, f.link, f.summary, item.topicId, outlets, modifier = Modifier.padding(start = 4.dp))
-                        if (read) Text("  ✓", style = T.sans(12.5f), color = T.c.good)
-                    }
-                }
-                Box(Modifier.padding(horizontal = 20.dp)) { Hairline() }
-            }
-        }
-        if (plan.background.isNotEmpty()) {
-            item { Label("Hintergrund") }
-            items(plan.background, key = { "bg" + it.id }) { f ->
-                PlanRow(f, Daily.isFinished(f), Daily.format(f), Daily.until(f, 7).removePrefix("aktuell "))
-            }
-        }
-        if (plan.stories.isNotEmpty()) item {
-            Row(Modifier.padding(start = 20.dp, end = 20.dp, top = 28.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(22.dp).clip(CircleShape).background(T.c.accentSoft), contentAlignment = Alignment.Center) {
-                    Text("✓", style = T.sans(12, FontWeight.Bold), color = T.c.accent)
-                }
-                Text("Du bist auf dem Stand. Neue Meldungen kommen morgen früh.", style = T.serif(15).copy(fontStyle = FontStyle.Italic),
-                    color = T.c.mute, modifier = Modifier.padding(start = 10.dp))
-            }
-            Text("Doppelte Meldungen erscheinen nur einmal, jede läuft von selbst ab. Andere Sichten findest du im Artikel unter ◐.",
-                style = T.sans(12), color = T.c.faint, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 10.dp))
-            TextButton(onClick = { nav.push(Screen.AllNews) }, modifier = Modifier.padding(start = 8.dp, top = 4.dp, bottom = 24.dp)) {
-                Text("Alle Meldungen der letzten Tage", style = T.sans(13), color = T.c.mute)
-            }
-        }
-    }
 }
 
 /** Bibliothek: everything that is not "today" – your list, highlights, browsing your sources, what is done */

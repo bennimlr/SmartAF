@@ -229,6 +229,22 @@ object AppModel {
         prefs.edit().putString("plan-$key", JSONObject().put("day", today).put("items", JSONArray(items.map { it.toJson() })).toString()).apply()
     }
 
+    private val pageImages = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    /** Photo for a news item: the feed's own image, else the page's og:image (fetched once, kept in memory) */
+    suspend fun pageImage(link: String): String? {
+        pageImages[link]?.let { return it.ifEmpty { null } }
+        val found = withContext(Dispatchers.IO) {
+            val html = Net.get(link, 8000)?.take(200_000) ?: return@withContext null
+            listOf("<meta[^>]+property=[\"']og:image[\"'][^>]+content=[\"']([^\"']+)", "<meta[^>]+content=[\"']([^\"']+)[\"'][^>]+property=[\"']og:image",
+                "<meta[^>]+name=[\"']twitter:image[\"'][^>]+content=[\"']([^\"']+)")
+                .firstNotNullOfOrNull { Regex(it, RegexOption.IGNORE_CASE).find(html)?.groupValues?.get(1) }
+                ?.replace("&amp;", "&")?.let { if (it.startsWith("//")) "https:$it" else it }
+        }
+        pageImages[link] = found ?: ""
+        return found
+    }
+
     fun seen(id: String) = progress.json.optJSONObject("seen")?.has(id) == true
 
     private fun setDirty(d: Boolean) { dirty = d; prefs.edit().putBoolean("dirty", d).apply() }
