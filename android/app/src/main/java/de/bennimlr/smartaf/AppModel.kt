@@ -155,7 +155,38 @@ object AppModel {
     private fun hash(s: String) = MessageDigest.getInstance("SHA-1").digest(s.toByteArray()).joinToString("") { "%02x".format(it) }
 
     /** Reader texts and transcripts: local only, never synced */
-    fun saveText(id: String, kind: String, text: String) = writeFile("texts/$kind-${hash(id)}.txt", text)
+    fun saveText(id: String, kind: String, text: String) {
+        writeFile("texts/$kind-${hash(id)}.txt", text)
+        if (kind == "transcript") runCatching {
+            // remember which videos have a transcript, for the search across all of them
+            val index = readFile("texts/transcripts.json")?.let { JSONObject(it) } ?: JSONObject()
+            val item = progress.item(id)
+            val f = feedItem(id)
+            index.put(id, JSONObject().put("title", item?.title ?: f?.title ?: id).put("source", item?.source ?: f?.sourceName ?: ""))
+            writeFile("texts/transcripts.json", index.toString())
+        }
+    }
+
+    data class TranscriptHit(val id: String, val title: String, val source: String, val start: Double, val text: String)
+
+    /** Search every transcript on this phone; each hit jumps to its second in the video */
+    fun searchTranscripts(query: String, limit: Int = 60): List<TranscriptHit> {
+        val q = query.trim().lowercase()
+        if (q.length < 3) return emptyList()
+        val index = readFile("texts/transcripts.json")?.let { runCatching { JSONObject(it) }.getOrNull() } ?: return emptyList()
+        val hits = mutableListOf<TranscriptHit>()
+        for (id in index.keys()) {
+            val meta = index.optJSONObject(id) ?: continue
+            val lines = loadText(id, "transcript")?.let { Transcript.fromJson(it) } ?: continue
+            for ((i, l) in lines.withIndex()) if (l.text.lowercase().contains(q)) {
+                // a little context: the line before and after
+                val text = listOfNotNull(lines.getOrNull(i - 1)?.text, l.text, lines.getOrNull(i + 1)?.text).joinToString(" ")
+                hits += TranscriptHit(id, meta.optString("title"), meta.optString("source"), l.start, text)
+                if (hits.size >= limit) return hits
+            }
+        }
+        return hits
+    }
     fun loadText(id: String, kind: String): String? = readFile("texts/$kind-${hash(id)}.txt")
 
     // MARK: connection

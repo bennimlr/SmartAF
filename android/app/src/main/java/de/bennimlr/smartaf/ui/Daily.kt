@@ -321,6 +321,7 @@ fun LibraryScreen() {
                     Row(Modifier.horizontalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 24.dp)) {
                         Pill("Themen", false) { nav.push(Screen.Topics) }
                         Pill("Quellen", false) { nav.push(Screen.Sources) }
+                        Pill("In Videos suchen", false) { nav.push(Screen.VideoSearch) }
                     }
                 }
             }
@@ -399,6 +400,36 @@ fun SessionScreen() {
                         TextButton(onClick = { step++ }) { Text("Fertig") }
                     }
                 }
+            }
+        }
+    }
+}
+
+
+/** Search across the transcripts of every video watched on this phone; a hit plays from about 5 seconds before the line */
+@Composable
+fun VideoSearchScreen() {
+    val nav = LocalNav.current
+    var query by rememberSaveable { mutableStateOf("") }
+    val hits = remember(query) { runCatching { AppModel.searchTranscripts(query) }.getOrElse { emptyList() } }
+    Column(Modifier.fillMaxSize()) {
+        TopBar("In Videos suchen", onBack = { nav.pop() })
+        OutlinedTextField(query, { query = it }, placeholder = { Text("Begriff, z. B. Photosynthese") }, singleLine = true,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp))
+        LazyColumn(Modifier.fillMaxSize()) {
+            if (query.trim().length >= 3 && hits.isEmpty()) item { Empty("Nichts gefunden. Gesucht wird in den Transkripten der Videos, die du hier schon geöffnet hast.") }
+            if (query.trim().length < 3) item { Empty("Durchsucht die Transkripte aller Videos, die du schon geöffnet hast, und springt direkt zur Stelle.") }
+            items(hits, key = { it.id + it.start }) { h ->
+                Column(Modifier.fillMaxWidth().clickable {
+                    val item = AppModel.progress.item(h.id) ?: AppModel.feedItem(h.id)?.let { AppModel.learnItem(it) }
+                        ?: LearnItem(h.id, h.title, h.source, "youtube", "video", h.id, null, null, ItemStatus.NEW, AppModel.today, 0.0, false, 0.0)
+                    nav.open(item, maxOf(0.0, h.start - 5))
+                }.padding(horizontal = 20.dp, vertical = 10.dp)) {
+                    Text("%d:%02d · %s".format((h.start / 60).toInt(), (h.start % 60).toInt(), h.title), style = T.sans(12.5f, FontWeight.Medium), color = T.c.accent,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(h.text, style = T.serif(15), color = T.c.fg, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp))
+                }
+                Hairline()
             }
         }
     }
