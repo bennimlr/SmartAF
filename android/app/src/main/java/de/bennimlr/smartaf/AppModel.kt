@@ -1,0 +1,380 @@
+package de.bennimlr.smartaf
+
+import android.content.Context
+import android.content.SharedPreferences
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+import java.security.MessageDigest
+
+/** Network helper for feeds and pages: follows redirects (also http → https), browser-like user agent */
+object Net {
+    const val UA = "Mozilla/5.0 (Linux; Android 14; SM-S921B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36"
+
+    fun get(url: String, timeout: Int = 15000): String? {
+        var u = url
+        repeat(6) {
+            val c = (URL(u).openConnection() as HttpURLConnection).apply {
+                instanceFollowRedirects = false
+                connectTimeout = timeout; readTimeout = timeout
+                setRequestProperty("User-Agent", UA)
+                setRequestProperty("Accept-Language", "de-DE,de;q=0.9,en;q=0.8")
+                setRequestProperty("Cookie", "CONSENT=YES+1")
+            }
+            try {
+                val code = c.responseCode
+                if (code in 300..399) {
+                    val loc = c.getHeaderField("Location") ?: return null
+                    u = URL(URL(u), loc).toString()
+                    return@repeat
+                }
+                if (code !in 200..299) return null
+                return c.inputStream.bufferedReader().use { it.readText() }
+            } catch (_: Exception) {
+                return null
+            } finally { c.disconnect() }
+        }
+        return null
+    }
+}
+
+/** The whole app state. Lives as long as the process; screens read it through Compose state. */
+object AppModel {
+    private lateinit var ctx: Context
+    private lateinit var prefs: SharedPreferences
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private val syncLock = Mutex()
+
+    /** Bumped on every change of `progress`, so screens recompute */
+    var version by mutableIntStateOf(0)
+        private set
+    var progress = Progress()
+        private set
+    var feeds by mutableStateOf<Map<String, List<FeedItem>>>(emptyMap())
+        private set
+    var fetching by mutableStateOf(false)
+        private set
+    var syncState by mutableStateOf("Nicht verbunden")
+        private set
+    var connected by mutableStateOf(false)
+        private set
+    var lastFetch by mutableStateOf(0L)
+        private set
+    var dayStart = 4
+        private set
+    /** "system", "light" or "dark" – the Hell/Dunkel switch */
+    var themeMode by mutableStateOf("system")
+        private set
+    /** Schicht-Habits cards to review today (reviews due + new ones up to the daily limit), null = unknown */
+    var dueCards by mutableStateOf<Int?>(null)
+        private set
+
+    private var client: FirestoreClient? = null
+    private var dirty = false
+    private var pushJob: Job? = null
+    private val channelIDs = mutableMapOf<String, String>()
+
+    val today get() = DayKey.logicalToday(dayStart)
+
+    fun init(context: Context) {
+        if (::ctx.isInitialized) return
+        ctx = context.applicationContext
+        prefs = ctx.getSharedPreferences("smartaf", Context.MODE_PRIVATE)
+        Catalog.load(ctx.assets.open("topics.json").bufferedReader().use { it.readText() })
+        channelIDs.putAll(Catalog.channelIDs)
+        readFile("channels.json")?.let { s -> runCatching { JSONObject(s) }.getOrNull()?.let { j -> j.keys().forEach { channelIDs[it] = j.getString(it) } } }
+        dayStart = prefs.getInt("dayStart", 4)
+        themeMode = prefs.getString("themeMode", "system") ?: "system"
+        if (prefs.contains("dueCards") && prefs.getString("dueCardsDay", null) == today) dueCards = prefs.getInt("dueCards", 0)
+        dirty = prefs.getBoolean("dirty", false)
+        progress = Progress.parse(readFile("progress.json"))
+        lastFetch = prefs.getLong("lastFetch", 0)
+        readFile("feeds.json")?.let { s ->
+            runCatching {
+                val j = JSONObject(s)
+                feeds = j.keys().asSequence().associateWith { k -> val a = j.getJSONArray(k); (0 until a.length()).map { FeedItem.from(a.getJSONObject(it)) } }
+            }
+        }
+        prefs.getString("refreshToken", null)?.let { token ->
+            client = FirestoreClient(token, prefs.getString("uid", null)) { prefs.edit().putString("refreshToken", it).apply() }
+            connected = true
+            syncState = "Verbunden"
+        }
+    }
+
+    // MARK: files
+
+    private fun file(name: String) = File(ctx.filesDir, name)
+    private fun readFile(name: String): String? = file(name).takeIf { it.exists() }?.readText()
+    private fun writeFile(name: String, text: String) {
+        val f = file(name); f.parentFile?.mkdirs()
+        val tmp = File(f.path + ".tmp"); tmp.writeText(text); tmp.renameTo(f)
+    }
+
+    private fun hash(s: String) = MessageDigest.getInstance("SHA-1").digest(s.toByteArray()).joinToString("") { "%02x".format(it) }
+
+    /** Reader texts and transcripts: local only, never synced */
+    fun saveText(id: String, kind: String, text: String) = writeFile("texts/$kind-${hash(id)}.txt", text)
+    fun loadText(id: String, kind: String): String? = readFile("texts/$kind-${hash(id)}.txt")
+
+    // MARK: connection
+
+    suspend fun connect(code: String): String? {
+        val parsed = ConnectCode.parse(code) ?: return "Das sieht nicht wie ein Code aus Schicht Habits aus."
+        val c = FirestoreClient(parsed.first, parsed.second) { prefs.edit().putString("refreshToken", it).apply() }
+        return try {
+            c.signIn()
+            prefs.edit().putString("refreshToken", parsed.first).putString("uid", c.uid).apply()
+            client = c
+            connected = true
+            sync()
+            null
+        } catch (e: Exception) { e.message ?: "Unbekannter Fehler" }
+    }
+
+    fun disconnect() {
+        prefs.edit().remove("refreshToken").remove("uid").apply()
+        client = null
+        connected = false
+        syncState = "Nicht verbunden"
+    }
+
+    // MARK: sync (users/{uid}/tracker/smartaf, field "data" – the same JSON as the Mac app)
+
+    fun syncSoon() { scope.launch { sync() } }
+
+    suspend fun sync() {
+        val c = client ?: return
+        syncLock.withLock {
+            syncState = "Synchronisiere …"
+            try {
+                c.get("tracker/state", listOf("settings.dayStart"))?.optJSONObject("settings")?.let { s ->
+                    if (s.has("dayStart")) { dayStart = s.optInt("dayStart", 4); prefs.edit().putInt("dayStart", dayStart).apply() }
+                }
+                val doc = c.get("tracker/smartaf")
+                val remoteText = doc?.optString("data")?.ifEmpty { null }
+                val local = progress
+                val merged = if (remoteText != null) Progress.merged(local, Progress.parse(remoteText)) else local
+                val mergedCanon = Progress.canonical(merged.json)
+                if (mergedCanon != Progress.canonical(local.json)) {
+                    progress = merged
+                    saveProgress()
+                    version++
+                }
+                val remoteCanon = remoteText?.let { runCatching { Progress.canonical(JSONObject(it)) }.getOrNull() }
+                if (remoteCanon != mergedCanon || dirty) {
+                    c.update("tracker/smartaf", JSONObject().put("data", merged.json.toString()).put("app", "SmartAF Android"))
+                }
+                setDirty(false)
+                runCatching { countCards(c) }
+                syncState = "Synchronisiert " + java.text.SimpleDateFormat("HH:mm", java.util.Locale.GERMANY).format(System.currentTimeMillis())
+            } catch (e: Exception) {
+                syncState = if (e is FirestoreException && e.code == 0) e.message ?: "Fehler" else "Offline – wird später übertragen"
+                if (e is FirestoreException && (e.code == 400 || e.code == 401)) syncState = e.message ?: "Anmeldung abgelaufen"
+            }
+        }
+    }
+
+    /** Same rule as the Mac (SRS.buildQueue): due reviews plus new cards up to 10 a day */
+    private suspend fun countCards(c: FirestoreClient) {
+        val day = today
+        val cards = c.list("cards", listOf("created", "review"))
+        var reviews = 0; var fresh = 0; var introduced = 0
+        for (card in cards) {
+            val r = card.optJSONObject("review")
+            val isNew = (r?.optInt("count", 0) ?: 0) == 0
+            val due = r?.optString("due")?.ifEmpty { null } ?: DayKey.addDays(card.optString("created").ifEmpty { "2000-01-01" }, 1)
+            if (r?.optString("first") == day) introduced++
+            if (due <= day) { if (isNew) fresh++ else reviews++ }
+        }
+        val n = reviews + minOf(fresh, maxOf(0, 10 - introduced))
+        dueCards = n
+        prefs.edit().putInt("dueCards", n).putString("dueCardsDay", day).apply()
+    }
+
+    fun setTheme(mode: String) { themeMode = mode; prefs.edit().putString("themeMode", mode).apply() }
+
+    /** Today's picks stay the same all day (a small list of feed items per key, e.g. "today" or "news") */
+    fun dayList(key: String): List<FeedItem>? {
+        val raw = prefs.getString("plan-$key", null) ?: return null
+        return runCatching {
+            val j = JSONObject(raw)
+            if (j.optString("day") != today) return null
+            val a = j.getJSONArray("items")
+            (0 until a.length()).map { FeedItem.from(a.getJSONObject(it)) }
+        }.getOrNull()
+    }
+
+    fun saveDayList(key: String, items: List<FeedItem>) {
+        prefs.edit().putString("plan-$key", JSONObject().put("day", today).put("items", JSONArray(items.map { it.toJson() })).toString()).apply()
+    }
+
+    fun seen(id: String) = progress.json.optJSONObject("seen")?.has(id) == true
+
+    private fun setDirty(d: Boolean) { dirty = d; prefs.edit().putBoolean("dirty", d).apply() }
+
+    private fun saveProgress() = writeFile("progress.json", progress.json.toString())
+
+    /** Every change: save, redraw, send to Firestore a moment later (several quick changes go together) */
+    fun change(block: (Progress) -> Unit) {
+        block(progress)
+        saveProgress()
+        setDirty(true)
+        version++
+        pushJob?.cancel()
+        pushJob = scope.launch { delay(2500); sync() }
+    }
+
+    // MARK: Schicht Habits inbox (becomes a card in the next inbox round there)
+
+    suspend fun saveToInbox(text: String, url: String, isVideo: Boolean): Boolean {
+        val c = client ?: return false
+        val id = java.util.UUID.randomUUID().toString().replace("-", "").take(8)
+        return try {
+            c.set("inbox/$id", JSONObject().put("id", id).put("text", text).put("url", url).put("source", if (isVideo) "yt" else "other")
+                .put("created", today).put("createdAt", System.currentTimeMillis()))
+            true
+        } catch (_: Exception) { false }
+    }
+
+    // MARK: feeds
+
+    fun entries() = Catalog.entries(progress)
+
+    fun enabledSources() = entries().filter { it.enabled }
+
+    fun topicOf(f: FeedItem): String? = f.sourceID?.let { sid -> entries().firstOrNull { it.source.id == sid }?.topicId }
+
+    fun learnItem(f: FeedItem): LearnItem = progress.item(f.id) ?: LearnItem.from(f, topicOf(f), today)
+
+    /** Everything loaded from switched-on sources, newest first */
+    fun pool(): List<FeedItem> {
+        val on = enabledSources().map { it.source.id }.toSet()
+        return feeds.filterKeys { it in on }.values.flatten().distinctBy { it.id }.sortedByDescending { it.published ?: 0 }
+    }
+
+    /** Sources whose topic is "Nachrichten" (built-in or moved there) */
+    fun newsSourceIDs(): Set<String> = enabledSources().filter { it.topicId == "news" }.map { it.source.id }.toSet()
+
+    /** News: from news sources, at most 3 days old, not triaged yet (older ones disappear silently) */
+    fun newsItems(): List<FeedItem> {
+        val ids = newsSourceIDs()
+        val cutoff = System.currentTimeMillis() - 3L * 86_400_000
+        return feeds.filterKeys { it in ids }.values.flatten().distinctBy { it.id }
+            .filter { (it.published ?: System.currentTimeMillis()) >= cutoff && progress.status(it.id) == ItemStatus.NEW }
+            .sortedByDescending { it.published ?: 0 }
+    }
+
+    /** Inbox: new, not yet triaged items from your other sources (last 3 weeks), by signal (your stars) then newest */
+    fun inboxItems(): List<FeedItem> {
+        val news = newsSourceIDs()
+        val on = enabledSources().map { it.source.id }.toSet() - news
+        val cutoff = System.currentTimeMillis() - 21L * 86_400_000
+        val avg = progress.sourceAverages()
+        return feeds.filterKeys { it in on }.values.flatten().distinctBy { it.id }
+            .filter { (it.published ?: System.currentTimeMillis()) >= cutoff && progress.status(it.id) == ItemStatus.NEW }
+            .sortedWith(compareByDescending<FeedItem> { avg[it.sourceName] ?: 2.5 }.thenByDescending { it.published ?: 0 })
+    }
+
+    fun signal(f: FeedItem): Double? = progress.sourceAverages()[f.sourceName]
+
+    fun feedItem(id: String): FeedItem? = feeds.values.asSequence().flatten().firstOrNull { it.id == id }
+
+    fun refreshFeedsIfOld() { if (System.currentTimeMillis() - lastFetch > 30 * 60_000) refreshFeeds() }
+
+    fun refreshFeeds() {
+        if (fetching) return
+        fetching = true
+        scope.launch {
+            val sources = enabledSources().map { it.source }
+            val sem = Semaphore(8)
+            val results = withContext(Dispatchers.IO) {
+                sources.map { s -> async { sem.withPermit { s.id to runCatching { fetch(s) }.getOrNull() } } }.awaitAll()
+            }
+            val next = feeds.toMutableMap()
+            for ((id, list) in results) if (!list.isNullOrEmpty()) next[id] = list
+            feeds = next
+            lastFetch = System.currentTimeMillis()
+            prefs.edit().putLong("lastFetch", lastFetch).apply()
+            fetching = false
+            withContext(Dispatchers.IO) {
+                val j = JSONObject()
+                for ((k, v) in next) j.put(k, JSONArray(v.map { it.toJson() }))
+                writeFile("feeds.json", j.toString())
+                val ch = JSONObject(); for ((k, v) in channelIDs) ch.put(k, v)
+                writeFile("channels.json", ch.toString())
+            }
+        }
+    }
+
+    private fun fetch(s: ContentSource): List<FeedItem>? {
+        val url = when (s.kind) {
+            "youtube" -> {
+                val id = if (s.value.startsWith("UC") && s.value.length == 24) s.value
+                         else channelIDs[s.value] ?: Net.get("https://www.youtube.com/@${s.value}")?.let { YouTube.channelID(it) }?.also { channelIDs[s.value] = it }
+                id?.let { YouTube.feedURL(it) } ?: return null
+            }
+            else -> s.value
+        }
+        val xml = Net.get(url) ?: return null
+        return FeedParser.parse(xml, s)
+    }
+
+    /** Checks a new source and finds its name. Input: feed URL, @handle or YouTube channel URL. */
+    suspend fun probeSource(raw: String, podcast: Boolean): Pair<ContentSource?, String?> = withContext(Dispatchers.IO) {
+        val s = raw.trim()
+        if (s.isEmpty()) return@withContext null to "Bitte einen Link oder @Kanal eingeben."
+        val handle = when {
+            s.startsWith("@") && !s.contains(" ") -> s.drop(1)
+            s.contains("youtube.com/@") -> s.substringAfter("youtube.com/@").substringBefore("/").substringBefore("?")
+            else -> null
+        }
+        val channel = Regex("youtube\\.com/channel/(UC[0-9A-Za-z_-]{22})").find(s)?.groupValues?.get(1)
+        if (handle != null || channel != null) {
+            val id = channel ?: Net.get("https://www.youtube.com/@$handle")?.let { YouTube.channelID(it) }
+                ?: return@withContext null to "Diesen YouTube-Kanal habe ich nicht gefunden."
+            val xml = Net.get(YouTube.feedURL(id)) ?: return@withContext null to "Der Kanal lädt gerade nicht."
+            val name = FeedParser.feedTitle(xml) ?: handle ?: id
+            handle?.let { channelIDs[it] = id }
+            return@withContext ContentSource("youtube", handle ?: id, name, "en", false, false) to null
+        }
+        val url = if (s.contains("://")) s else "https://$s"
+        val xml = Net.get(url) ?: return@withContext null to "Unter dieser Adresse lädt nichts."
+        val probe = ContentSource(if (podcast) "podcast" else "feed", url, url, "en", false, false)
+        val items = FeedParser.parse(xml, probe)
+        if (items.isEmpty()) return@withContext null to "Das ist kein RSS- oder Atom-Feed (oder er ist leer)."
+        val isPod = podcast || items.count { it.isPodcast } * 2 > items.size
+        val lang = Regex("<language>\\s*([a-zA-Z]{2})").find(xml)?.groupValues?.get(1)?.lowercase() ?: "en"
+        ContentSource(if (isPod) "podcast" else "feed", url, FeedParser.feedTitle(xml) ?: url, lang, false, false) to null
+    }
+
+    // MARK: shared links ("Teilen → SmartAF" puts them on "Später")
+
+    fun addShared(text: String) {
+        val url = Regex("https?://\\S+").find(text)?.value ?: return
+        val isVideo = YouTube.videoID(url) != null
+        val title = text.replace(url, "").trim().ifEmpty { url.substringAfter("://").substringBefore("/") }
+        val item = feedItem(url)?.let { learnItem(it) } ?: LearnItem(url, title, if (isVideo) "YouTube" else url.substringAfter("://").substringBefore("/").removePrefix("www."),
+            if (isVideo) "youtube" else "feed", if (isVideo) "video" else "article", url, null, null, ItemStatus.NEW, today, 0.0, false, 0.0)
+        change { it.setStatus(item, ItemStatus.QUEUED, today) }
+    }
+}
