@@ -153,7 +153,7 @@ struct SessionView: View {
     }
 
     func nextBar(_ title: String) -> some View {
-        HStack { Spacer(); Button(title) { next() }.buttonStyle(.borderedProminent).tint(Theme.accent) }
+        HStack { Spacer(); Button(title) { next() }.buttonStyle(PrimaryPillStyle()) }
             .padding(14).background(Theme.side)
     }
 

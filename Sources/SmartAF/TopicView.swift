@@ -23,8 +23,8 @@ struct TopicView: View {
     var body: some View {
         VStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("\(topic.emoji) \(topic.name)").font(.largeTitle.bold())
-                Text(topic.blurb).foregroundStyle(.secondary)
+                Text("\(topic.emoji) \(topic.name)").font(Theme.serif(26, weight: .semibold))
+                Text(topic.blurb).font(Theme.sans(12.5)).foregroundStyle(Theme.mute)
                 Picker("", selection: $tab) {
                     ForEach(tabs, id: \.self) { Text($0.rawValue).tag($0) }
                 }
@@ -133,7 +133,7 @@ struct FeedList: View {
             Text(empty).foregroundStyle(.secondary).frame(maxWidth: .infinity, minHeight: 100)
         } else {
             LazyVStack(alignment: .leading, spacing: 10) {
-                ForEach(groups.prefix(60)) { FeedRow(item: $0.main, alsoAt: $0.alsoAt) }
+                ForEach(groups.prefix(60)) { QueueRow(item: $0.main, alsoAt: $0.alsoAt) }
             }
         }
     }
@@ -207,7 +207,7 @@ struct FeedRow: View {
             Spacer(minLength: 0)
         }
         .padding(12)
-        .background(.background.secondary, in: RoundedRectangle(cornerRadius: 12))
+        .raisedCard(12)
         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(model.selectedFeed?.id == item.id ? Theme.accent.opacity(0.5) : .clear))
         .contentShape(Rectangle())
         .onTapGesture { model.select(item) }
@@ -265,7 +265,7 @@ struct CardGrid: View {
                 }
                 .padding(10)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(.background.secondary, in: RoundedRectangle(cornerRadius: 10))
+                .raisedCard(10)
             }
         }
     }
@@ -282,7 +282,7 @@ struct AllCardsView: View {
             (search.isEmpty || $0.title.localizedCaseInsensitiveContains(search) || $0.text.localizedCaseInsensitiveContains(search)) }
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Text("Alle Karten").font(.largeTitle.bold())
+                Text("Alle Karten").font(Theme.serif(28, weight: .semibold))
                 if !model.isConnected && model.cards.isEmpty {
                     ConnectHint()
                 }

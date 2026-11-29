@@ -141,7 +141,7 @@ struct QueueRow: View {
             Button(item.isPodcast ? (playing ? "Pause" : "Abspielen") : (item.isVideo ? "Ansehen" : "Lesen")) {
                 if item.isPodcast && model.player.episode?.id == item.id { model.player.toggle() } else { open() }
             }
-                .buttonStyle(.borderedProminent).tint(Theme.accent)
+                .buttonStyle(PrimaryPillStyle())
             ItemActions(item: learn)
         }
         .controlSize(.small)

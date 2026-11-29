@@ -209,7 +209,7 @@ struct ReviewView: View {
                     }
                 }
                 .padding(10)
-                .background(.background.secondary, in: RoundedRectangle(cornerRadius: 8))
+                .raisedCard(8)
             }
             if let r = seqResult {
                 AnswerBox(text: c.answerText)

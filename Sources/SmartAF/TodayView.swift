@@ -37,10 +37,14 @@ struct TodayView: View {
                     Text(model.settings.timeBudget == .any ? "Die Quellen werden noch geladen …" : "Nichts Neues, das in \(model.settings.timeBudget.label) passt.")
                         .foregroundStyle(.secondary)
                 } else {
-                    VStack(alignment: .leading, spacing: 10) {
+                    VStack(alignment: .leading, spacing: 2) {
                         ForEach(picks) { item in
-                            if let t = model.topicOf(item) { Text("\(t.emoji) \(t.name)").font(.caption.bold()).foregroundStyle(.secondary) }
-                            FeedRow(item: item)
+                            VStack(alignment: .leading, spacing: 2) {
+                                if let t = model.topicOf(item) {
+                                    Text("\(t.emoji) \(t.name)").font(Theme.sans(10.5, weight: .semibold)).foregroundStyle(Theme.faint).padding(.leading, 12).padding(.top, 6)
+                                }
+                                QueueRow(item: item)
+                            }
                         }
                     }
                     if model.aiActive { CuratorNote() }
@@ -71,10 +75,10 @@ struct TodayView: View {
                 let videos = model.items(for: topic, videos: true).filter { !model.isDone($0.id) }
                 if let v = videos.first {
                     SectionTitle("Neues Video", subtitle: v.sourceName)
-                    FeedRow(item: v)
+                    QueueRow(item: v)
                 }
             }
-            .padding(28)
+            .padding(.horizontal, 32).padding(.vertical, 22)
             .frame(maxWidth: 820, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
@@ -95,22 +99,27 @@ struct TodayView: View {
     @ViewBuilder func header(q: SRS.Queue) -> some View {
         HStack(alignment: .top, spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(Date().formatted(.dateTime.weekday(.wide).day().month(.wide))).font(.largeTitle.bold())
+                Text("Heute").font(Theme.serif(26, weight: .semibold))
+                Text(Date().formatted(.dateTime.weekday(.wide).day().month(.wide).locale(.de))).font(Theme.sans(12.5, weight: .medium)).foregroundStyle(Theme.fg.opacity(0.8))
                 let learned = model.progress.perDay[model.today] ?? 0
                 let streak = model.progress.streak(today: model.today)
                 Text(learned == 0 ? "Noch nichts Neues heute – unten wartet etwas."
                      : "Heute schon \(learned) neue Sache\(learned == 1 ? "" : "n") gelernt\(streak > 1 ? " · 🔥 \(streak) Tage in Folge" : "")")
-                    .foregroundStyle(.secondary)
+                    .font(Theme.sans(13)).foregroundStyle(Theme.mute)
             }
             Spacer()
             Button { model.page = .review } label: {
-                VStack(spacing: 2) {
-                    Text("\(q.ids.count)").font(.title.bold())
-                    Text(q.ids.count == 1 ? "Karte fällig" : "Karten fällig").font(.caption)
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text("\(q.ids.count)").font(Theme.serif(28, weight: .semibold)).foregroundStyle(q.ids.isEmpty ? Theme.faint : Theme.accent)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(q.ids.count == 1 ? "Karte fällig" : "Karten fällig").font(Theme.sans(12.5, weight: .semibold)).foregroundStyle(Theme.fg)
+                        Text("Wiederholen →").font(Theme.sans(11)).foregroundStyle(Theme.mute)
+                    }
                 }
-                .frame(width: 110, height: 70)
+                .padding(.horizontal, 16).padding(.vertical, 10)
+                .raisedCard(10)
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.plain)
             .disabled(q.ids.isEmpty)
         }
     }
@@ -148,7 +157,7 @@ struct ResurfaceCard: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.background.secondary, in: RoundedRectangle(cornerRadius: 12))
+        .raisedCard(12)
     }
 
     @ViewBuilder func buttons(open: (String, () -> Void)) -> some View {
@@ -190,8 +199,8 @@ struct SectionTitle: View {
     init(_ title: String, subtitle: String? = nil) { self.title = title; self.subtitle = subtitle }
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(title).font(.title2.bold())
-            if let subtitle { Text(subtitle).font(.callout).foregroundStyle(.secondary) }
+            Text(title).font(Theme.serif(20, weight: .semibold))
+            if let subtitle { Text(subtitle).font(Theme.sans(12.5)).foregroundStyle(Theme.mute) }
         }
         .padding(.top, 6)
     }
@@ -228,43 +237,47 @@ struct ArticleCard: View {
     var topic: Topic? = nil
     var onNext: (() -> Void)? = nil
     @State private var saved = false
+    @State private var hover = false
 
     var body: some View {
-        let id = "wiki:\(article.enTitle)"
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .top, spacing: 16) {
+        let learn = model.learnItem(article, topic: topic)
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .top, spacing: 18) {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(article.displayTitle).font(.title3.bold())
-                    if let d = article.description { Text(d).font(.callout).foregroundStyle(.secondary) }
-                    Text(article.extract).font(.body).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+                    Text(article.displayTitle).font(Theme.serif(22, weight: .semibold))
+                    if let d = article.description { Text(d).font(Theme.sans(12.5)).foregroundStyle(Theme.mute) }
+                    Text(article.extract).font(Theme.serif(15.5)).lineSpacing(4).textSelection(.enabled)
+                        .fixedSize(horizontal: false, vertical: true).frame(maxWidth: 600, alignment: .leading)
                 }
                 Spacer(minLength: 0)
                 if let t = article.thumbnail, let url = URL(string: t) {
-                    AsyncImage(url: url) { $0.resizable().scaledToFill() } placeholder: { Color.secondary.opacity(0.1) }
-                        .frame(width: 140, height: 140).clipShape(RoundedRectangle(cornerRadius: 8))
+                    AsyncImage(url: url) { $0.resizable().scaledToFill() } placeholder: { Theme.line }
+                        .frame(width: 120, height: 120).clipShape(RoundedRectangle(cornerRadius: 8)).hairline(8)
                 }
             }
-            HStack {
-                Button {
-                    model.openReader(model.learnItem(article, topic: topic))
-                } label: { Label("Ganzen Artikel lesen", systemImage: "safari") }
-                ItemActions(item: model.learnItem(article, topic: topic))
-                if model.isConnected {
-                    Button {
-                        Task {
-                            saved = await model.saveToInbox(text: "\(article.displayTitle) – \(article.description ?? "")", url: article.url, isVideo: false)
-                        }
-                    } label: { Label(saved ? "In der Inbox" : "Als Karte merken", systemImage: saved ? "tray.full.fill" : "tray.and.arrow.down") }
-                    .disabled(saved)
-                    .help("Legt eine Notiz in die Schicht-Habits-Inbox, daraus machst du dort eine Karte")
-                }
+            HStack(spacing: 4) {
+                Text("Wikipedia (\(article.lang)) · CC BY-SA").font(Theme.sans(11)).foregroundStyle(Theme.faint)
                 Spacer()
-                if let onNext { Button("Anderer Artikel", systemImage: "arrow.triangle.2.circlepath", action: onNext) }
+                if hover || model.selected?.id == learn.id {
+                    Button("Lesen") { model.openReader(learn) }.buttonStyle(PrimaryPillStyle())
+                    ItemActions(item: learn)
+                    if model.isConnected {
+                        Button(saved ? "In der Inbox" : "Als Karte merken") {
+                            Task { saved = await model.saveToInbox(text: "\(article.displayTitle) – \(article.description ?? "")", url: article.url, isVideo: false) }
+                        }
+                        .disabled(saved)
+                    }
+                }
+                if let onNext { Button("Anderer Artikel ↻", action: onNext) }
             }
-            Text("Quelle: Wikipedia (\(article.lang)), CC BY-SA").font(.caption2).foregroundStyle(.tertiary)
+            .frame(minHeight: 26)
         }
         .padding(18)
-        .background(.background.secondary, in: RoundedRectangle(cornerRadius: 14))
+        .raisedCard(12)
+        .contentShape(Rectangle())
+        .onHover { hover = $0 }
+        .onTapGesture { model.selected = learn; model.selectedFeed = nil }
+        .onTapGesture(count: 2) { model.openReader(learn) }
         .onChange(of: article.id) { saved = false }
     }
 }
@@ -287,7 +300,7 @@ struct OnThisDayList: View {
             }
         }
         .padding(16)
-        .background(.background.secondary, in: RoundedRectangle(cornerRadius: 14))
+        .raisedCard(14)
     }
 }
 

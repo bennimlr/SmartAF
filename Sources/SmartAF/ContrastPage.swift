@@ -193,7 +193,7 @@ struct ContrastCard: View {
                 if !item.summary.isEmpty { Text(item.summary).font(Theme.serif(13)).foregroundStyle(Theme.mute).lineLimit(2) }
                 HStack(spacing: 10) {
                     Button("Lesen") { if item.isVideo { model.openVideo(learn, feed: item) } else { model.openReader(learn, feed: item) } }
-                        .buttonStyle(.borderedProminent).tint(Theme.accent)
+                        .buttonStyle(PrimaryPillStyle())
                     Button(model.status(item.id) == .queued ? "Gemerkt" : "Später") { model.setStatus(learn, .queued) }.disabled(model.status(item.id) != .new)
                     Button("Gegenüberstellen", action: onCompare)
                 }

@@ -68,7 +68,7 @@ struct HighlightsPage: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 HStack {
-                    Text("Highlights").font(.largeTitle.bold())
+                    Text("Highlights").font(Theme.serif(28, weight: .semibold))
                     Spacer()
                     if let exportNote { Text(exportNote).font(.caption).foregroundStyle(.secondary) }
                     Button("Alle als Markdown …", systemImage: "square.and.arrow.down") {
@@ -99,7 +99,7 @@ struct HighlightsPage: View {
                             ForEach(list.sorted { ($0.timestamp ?? 0) < ($1.timestamp ?? 0) }) { h in row(h) }
                         }
                         .padding(14)
-                        .background(.background.secondary, in: RoundedRectangle(cornerRadius: 12))
+                        .raisedCard(12)
                     }
                 }
             }

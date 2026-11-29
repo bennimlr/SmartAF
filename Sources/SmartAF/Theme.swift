@@ -106,3 +106,37 @@ extension Locale {
     /// Dates and relative times in German everywhere ("vor 16 Stunden")
     static let de = Locale(identifier: "de_DE")
 }
+
+/// Quiet text button for the editorial look: no bezel, muted text, accent on hover, subtle press
+struct QuietButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View { QuietButton(configuration: configuration) }
+
+    struct QuietButton: View {
+        let configuration: ButtonStyleConfiguration
+        @Environment(\.isEnabled) private var enabled
+        @State private var hover = false
+        var body: some View {
+            configuration.label
+                .font(Theme.sans(12.5, weight: .medium))
+                .labelStyle(.titleAndIcon)
+                .foregroundStyle(!enabled ? Theme.faint : (hover ? Theme.accent : Theme.mute))
+                .padding(.horizontal, 8).padding(.vertical, 4)
+                .background(hover && enabled ? Theme.accentSoft : .clear, in: RoundedRectangle(cornerRadius: 6))
+                .opacity(configuration.isPressed ? 0.6 : 1)
+                .contentShape(Rectangle())
+                .onHover { hover = $0 }
+        }
+    }
+}
+
+/// Filled accent pill for the one primary action of a row or card
+struct PrimaryPillStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(Theme.sans(12.5, weight: .semibold))
+            .foregroundStyle(.white)
+            .padding(.horizontal, 12).padding(.vertical, 5)
+            .background(Theme.accent, in: Capsule())
+            .opacity(configuration.isPressed ? 0.75 : 1)
+    }
+}

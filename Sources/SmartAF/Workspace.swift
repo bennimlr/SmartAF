@@ -133,6 +133,7 @@ struct CenterColumn: View {
         }
         .padding(.top, 28)   // room for the window buttons (hidden title bar)
         .scrollContentBackground(.hidden)
+        .buttonStyle(QuietButtonStyle())
         .safeAreaInset(edge: .bottom, spacing: 0) { NowPlayingBar() }
     }
 }

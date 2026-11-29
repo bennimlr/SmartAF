@@ -51,7 +51,7 @@ struct MyListView: View {
         }
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                Text("Meine Liste").font(.largeTitle.bold())
+                Text("Meine Liste").font(Theme.serif(28, weight: .semibold))
                 Picker("", selection: $filter) {
                     ForEach(Filter.allCases, id: \.self) { f in
                         Text("\(f.rawValue) (\(model.listItems(f.states).count))").tag(f)
@@ -115,7 +115,7 @@ struct MyListView: View {
             Spacer(minLength: 0)
         }
         .padding(12)
-        .background(.background.secondary, in: RoundedRectangle(cornerRadius: 12))
+        .raisedCard(12)
     }
 
     func open(_ item: LearnItem) { Jump(model: model, openWindow: openWindow, openURL: openURL).item(item) }
