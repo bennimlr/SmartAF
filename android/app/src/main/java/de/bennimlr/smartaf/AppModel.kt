@@ -59,6 +59,14 @@ object Net {
     }
 }
 
+/** One story of the Redaktion's edition (docs/redaktion.md) */
+data class EditionStory(
+    val regions: List<String>, val theme: String, val mediaCountry: String, val relevant: Boolean, val celebrity: Boolean,
+    val lowValue: Boolean, val breaking: Boolean, val count: Int, val outlets: List<EditionOutlet>,
+)
+
+data class EditionOutlet(val name: String, val title: String, val url: String, val trust: Double?, val leaning: String?, val paid: Boolean)
+
 /** The whole app state. Lives as long as the process; screens read it through Compose state. */
 object AppModel {
     private lateinit var ctx: Context
@@ -86,6 +94,8 @@ object AppModel {
         private set
     /** Story id → independent outlets reporting it (from the edition) */
     private var editionCounts: Map<String, Int> = emptyMap()
+    /** Story id → facets, relevance and the outlets of the story (from the edition) */
+    private var editionMeta: Map<String, EditionStory> = emptyMap()
     /** When the edition was built (ms), 0 = none */
     var editionUpdated by mutableStateOf(0L)
         private set
@@ -344,6 +354,9 @@ object AppModel {
     /** Outlets reporting a story, when the edition knows it */
     fun outletCount(id: String): Int? = if (editionFresh()) editionCounts[id] else null
 
+    /** What the Redaktion knows about a story (null without a fresh edition) */
+    fun story(id: String): EditionStory? = if (editionFresh()) editionMeta[id] else null
+
     private suspend fun loadEdition() {
         val c = client ?: return
         try {
@@ -361,6 +374,8 @@ object AppModel {
         val stories = j.optJSONArray("stories") ?: JSONArray()
         val items = mutableListOf<FeedItem>()
         val counts = mutableMapOf<String, Int>()
+        val meta = mutableMapOf<String, EditionStory>()
+        fun strings(a: JSONArray?) = (0 until (a?.length() ?: 0)).mapNotNull { a?.optString(it)?.ifEmpty { null } }
         for (i in 0 until stories.length()) {
             val st = stories.optJSONObject(i) ?: continue
             val url = st.optString("url")
@@ -372,8 +387,27 @@ object AppModel {
                 paid = firstOutlet?.optBoolean("paid", false) ?: false, sourceID = "edition",
                 language = if (country in setOf("AT", "DE", "CH")) "de" else "en")
             counts[url] = st.optInt("count", 1)
+            val outlets = st.optJSONArray("outlets")
+            meta[url] = EditionStory(
+                regions = strings(st.optJSONArray("regions")),
+                theme = st.optString("theme").ifEmpty { "Panorama" },
+                mediaCountry = st.optString("mediaCountry").ifEmpty { "INT" },
+                relevant = st.optBoolean("relevant", false),
+                celebrity = st.optBoolean("celebrity", false),
+                lowValue = st.optBoolean("lowValue", false),
+                breaking = st.optBoolean("breaking", false),
+                count = st.optInt("count", 1),
+                outlets = (0 until (outlets?.length() ?: 0)).mapNotNull { k ->
+                    outlets?.optJSONObject(k)?.let { o ->
+                        EditionOutlet(o.optString("name"), o.optString("title"), o.optString("url"),
+                            if (o.has("trust") && !o.isNull("trust")) o.optDouble("trust") else null,
+                            o.optString("leaning").ifEmpty { null }, o.optBoolean("paid", false))
+                    }
+                },
+            )
         }
         editionCounts = counts
+        editionMeta = meta
         edition = items
         editionUpdated = time(j.optString("updated")) ?: 0L
     }

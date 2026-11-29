@@ -28,8 +28,8 @@ import de.bennimlr.smartaf.*
 /** Region · Land der Medien · Thema – plain keyword rules, the same taxonomy as the Mac (docs/ui-spec-a.md) */
 data class NewsFilter(val region: String? = null, val country: String? = null, val topic: String? = null) {
     val isEmpty get() = region == null && country == null && topic == null
-    /** Sport is hidden from "Nur Lohnendes" – but when you ask for it, you get it */
-    val wantsAll get() = topic == "Sport"
+    /** Sport and celebrities are hidden by default – but when you ask for them, you get them */
+    val wantsAll get() = topic == "Sport" || topic == "Promis"
     fun matches(f: FeedItem) = (region == null || region in NewsFacets.regions(f)) &&
         (country == null || NewsFacets.mediaCountry(f) == country) && (topic == null || NewsFacets.topic(f) == topic)
 }
@@ -37,7 +37,7 @@ data class NewsFilter(val region: String? = null, val country: String? = null, v
 object NewsFacets {
     val REGIONS = listOf("Österreich", "Deutschland", "Schweiz", "Europa", "USA", "Nahost", "Russland & Ukraine", "Asien", "Afrika", "Lateinamerika")
     val COUNTRIES = listOf("AT" to "Österreich", "DE" to "Deutschland", "CH" to "Schweiz", "GB" to "Großbritannien", "US" to "USA", "FR" to "Frankreich")
-    val TOPICS = listOf("Politik", "Wirtschaft", "Wissenschaft", "Technik", "Klima & Umwelt", "Gesundheit", "Kultur", "Sport", "Panorama")
+    val TOPICS = listOf("Politik", "Wirtschaft", "Wissenschaft", "Technik", "Klima & Umwelt", "Gesundheit", "Kultur", "Sport", "Promis", "Panorama")
 
     private fun w(vararg x: String) = x.toList()
 
@@ -118,15 +118,16 @@ object NewsFacets {
         topic to regions
     }
 
-    fun topic(f: FeedItem) = classify(f).first
+    /** From the Redaktion when it knows the story (same everywhere), else the phone's own keyword rules */
+    fun topic(f: FeedItem) = AppModel.story(f.id)?.let { if (it.celebrity) "Promis" else it.theme } ?: classify(f).first
 
     /** A story can be about several places ("Trump trifft Putin" = USA and Russland & Ukraine) */
-    fun regions(f: FeedItem) = classify(f).second
+    fun regions(f: FeedItem): Set<String> = AppModel.story(f.id)?.regions?.toSet() ?: classify(f).second
 
     fun region(f: FeedItem) = regions(f).firstOrNull() ?: "Welt"
 
     /** Where the outlet is from: the shared outlet catalog first, then the built-in list */
-    fun mediaCountry(f: FeedItem): String = Trust.outlet(f.sourceName)?.country?.uppercase()?.takeIf { it.length == 2 } ?: Kontrast.country(f.sourceName)
+    fun mediaCountry(f: FeedItem): String = AppModel.story(f.id)?.mediaCountry ?: Trust.outlet(f.sourceName)?.country?.uppercase()?.takeIf { it.length == 2 } ?: Kontrast.country(f.sourceName)
 }
 
 /** The photo of a news item: from the feed, else the page's preview image. Nothing (no placeholder) when there is none. */
@@ -140,14 +141,50 @@ fun NewsPhoto(f: FeedItem, modifier: Modifier) {
 
 @Composable
 private fun SourceLine(f: FeedItem, outlets: Int, until: String?, read: Boolean, topicId: String?) {
+    var showOutlets by remember { mutableStateOf(false) }
+    val story = AppModel.story(f.id)
+    if (showOutlets && story != null) OutletsDialog(f, story) { showOutlets = false }
     Row(verticalAlignment = Alignment.CenterVertically) {
-        val bits = listOfNotNull(f.sourceName.substringBefore(" – "), Daily.clock(f.published).ifEmpty { null }, if (outlets > 1) "$outlets Quellen" else null)
+        val bits = listOfNotNull(f.sourceName.substringBefore(" – "), Daily.clock(f.published).ifEmpty { null })
         Text(bits.joinToString(" · "), style = T.sans(12.5f), color = T.c.mute, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, false))
+        if (outlets > 1) Text(" · $outlets Quellen", style = T.sans(12.5f, FontWeight.Medium), color = if (story != null) T.c.accent else T.c.mute, maxLines = 1,
+            modifier = if (story != null && story.outlets.size > 1) Modifier.clickable { showOutlets = true } else Modifier)
         until?.let { Text(" · $it", style = T.sans(12.5f), color = T.c.amber, maxLines = 1) }
         if (read) Text("  ✓", style = T.sans(12.5f), color = T.c.good)
         Spacer(Modifier.weight(1f))
         TrustBadge(f.sourceName, f.title, f.link, f.summary, topicId, outlets)
     }
+}
+
+/** Who reports a story: every outlet with its own headline, trust (1–5, from surveys and press councils) and leaning */
+@Composable
+private fun OutletsDialog(f: FeedItem, story: EditionStory, close: () -> Unit) {
+    val nav = LocalNav.current
+    AlertDialog(onDismissRequest = close, confirmButton = { TextButton(onClick = close) { Text("Fertig") } },
+        title = { Text("${story.outlets.size} Medien berichten", style = T.serif(19, FontWeight.SemiBold)) },
+        text = {
+            LazyColumn {
+                items(story.outlets, key = { it.url }) { o ->
+                    Column(Modifier.fillMaxWidth().clickable {
+                        close()
+                        nav.open(AppModel.learnItem(FeedItem(title = o.title, link = o.url, summary = "", published = f.published, imageURL = null,
+                            sourceName = o.name, isVideo = false, paid = o.paid, sourceID = "edition")))
+                    }.padding(vertical = 8.dp)) {
+                        Text(o.title, style = T.serif(15.5f, FontWeight.SemiBold), color = T.c.fg, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                        val bits = listOfNotNull(o.name.substringBefore(" – "), o.trust?.let { "Vertrauen " + String.format(java.util.Locale.GERMANY, "%.1f", it) + " / 5" },
+                            o.leaning, if (o.paid) "Abo" else null)
+                        Text(bits.joinToString(" · "), style = T.sans(12.5f), color = T.c.mute)
+                    }
+                    Hairline()
+                }
+            }
+        })
+}
+
+/** Breaking news: a calm amber line above the story */
+@Composable
+private fun BreakingLabel() {
+    Text("EILMELDUNG", style = T.sans(10.5f, FontWeight.Bold), color = T.c.amber, modifier = Modifier.padding(start = 20.dp, top = 12.dp))
 }
 
 /** The lead story: photo across the full width, big serif title, teaser */
@@ -235,6 +272,17 @@ fun NewsTodayScreen() {
         val built = News.build(pool.filter { filter.matches(it) }, worthwhileOnly = !filter.wantsAll)
         (built.top.map { it.lead to (AppModel.outletCount(it.lead.id) ?: it.outlets.size) } + built.rest.map { it to (AppModel.outletCount(it.id) ?: 1) }).sortedByDescending { it.first.published ?: 0 }
     }.getOrElse { emptyList() } }
+    // With the Redaktion's edition: every relevant story (no cap), most important first; the rest under "Weitere Meldungen"
+    var moreShown by rememberSaveable { mutableIntStateOf(20) }
+    val edition = remember(feeds, v, filter, AppModel.editionUpdated) { runCatching {
+        if (!AppModel.editionFresh()) null else {
+            val items = pool.filter { filter.matches(it) }
+            val main = items.filter { f -> AppModel.story(f.id)?.let { s -> s.relevant || (filter.wantsAll && s.count >= 1) } == true }
+            val mainIds = main.map { it.id }.toSet()
+            val rest = items.filter { f -> f.id !in mainIds && AppModel.story(f.id)?.let { s -> filter.wantsAll || (!s.celebrity && !s.lowValue && s.theme != "Sport") } == true }
+            main to rest
+        }
+    }.getOrNull() }
     val minutes = remember(plan) { plan.stories.size + plan.background.sumOf { minOf(it.minutes ?: 3, 4) } }
     val standAt = if (AppModel.editionFresh()) AppModel.editionUpdated else AppModel.lastFetch
     val stand = if (standAt > 0) "Stand ${Daily.clock(standAt)} · etwa ${maxOf(2, minutes)} Min" else null
@@ -258,7 +306,36 @@ fun NewsTodayScreen() {
             }
             Hairline()
         }
-        if (tab == 0) {
+        if (tab == 0 && edition != null) {
+            val (main, rest) = edition
+            if (main.isEmpty()) item { Empty(if (!filter.isEmpty) "Dazu gibt es gerade keine wichtigen Meldungen." else "Gerade keine wichtigen Meldungen.") }
+            main.forEachIndexed { i, f ->
+                item(key = "em" + f.id) {
+                    val outlets = AppModel.outletCount(f.id) ?: 1
+                    val until = Daily.until(f, 2).removePrefix("aktuell ")
+                    if (AppModel.story(f.id)?.breaking == true) BreakingLabel()
+                    if (i == 0) LeadCard(f, outlets, until) else NewsCard(f, outlets, until)
+                }
+            }
+            if (plan.background.isNotEmpty() && filter.isEmpty) {
+                item { Label("Hintergrund") }
+                items(plan.background, key = { "ebg" + it.id }) { f ->
+                    NewsCard(f, 1, Daily.until(f, 7).removePrefix("aktuell "),
+                        eyebrow = (Daily.format(f) + (f.minutes?.let { " · $it Min" } ?: "")).uppercase())
+                }
+            }
+            if (rest.isNotEmpty()) {
+                item { Label("Weitere Meldungen · ${rest.size}") }
+                items(rest.take(moreShown), key = { "er" + it.id }) { f -> NewsCard(f, AppModel.outletCount(f.id) ?: 1, Daily.until(f, 2).removePrefix("aktuell ")) }
+                if (rest.size > moreShown) item {
+                    TextButton(onClick = { moreShown += 40 }, modifier = Modifier.padding(start = 12.dp)) { Text("Mehr anzeigen (${rest.size - moreShown})", style = T.sans(13.5f)) }
+                }
+            }
+            item {
+                Text("Wichtig ist, worüber mehrere Medien berichten, und alles aus Österreich. Sport und Promis nur über den Filter. Tippe auf „Quellen“, um zu sehen, wer berichtet.",
+                    style = T.sans(12), color = T.c.faint, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 32.dp))
+            }
+        } else if (tab == 0) {
             if (plan.stories.isEmpty()) item {
                 Empty(when {
                     AppModel.fetching -> "Lade die Nachrichten …"

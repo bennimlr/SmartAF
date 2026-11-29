@@ -39,7 +39,7 @@ sealed class Screen {
 }
 
 class Nav {
-    var tab by mutableStateOf<Screen>(Screen.Today)
+    var tab by mutableStateOf<Screen>(Screen.News)
     val stack = mutableStateListOf<Screen>()
     /** The "inspector" of the Mac as a bottom sheet */
     var sheet by mutableStateOf<LearnItem?>(null)
@@ -56,8 +56,8 @@ fun App() {
     val nav = remember { Nav() }
     LaunchedEffect(Unit) { if (AppModel.feeds.isEmpty()) AppModel.refreshFeeds() }
     CompositionLocalProvider(LocalNav provides nav) {
-        BackHandler(enabled = nav.stack.isNotEmpty() || nav.tab != Screen.Today) {
-            if (nav.stack.isNotEmpty()) nav.pop() else nav.tab = Screen.Today
+        BackHandler(enabled = nav.stack.isNotEmpty() || nav.tab != Screen.News) {
+            if (nav.stack.isNotEmpty()) nav.pop() else nav.tab = Screen.News
         }
         val screen = nav.current
         Scaffold(

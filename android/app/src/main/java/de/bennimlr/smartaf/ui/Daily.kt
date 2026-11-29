@@ -179,6 +179,10 @@ fun TodayScreen() {
                 DueCard("Keine Karten fällig", "Schicht Habits ist für heute erledigt.", null) {}
             }
             resurface?.let { r -> ResurfaceLine(r) }
+            Audio.nowItem?.let { p ->
+                Label("Weiterhören")
+                DueCard(p.title, p.source + " · Podcast", "Öffnen") { nav.open(p) }
+            }
         }
         item { Label("Heute lesen") }
         if (plan.isEmpty()) item { Empty(if (AppModel.fetching) "Lade deine Quellen …" else "Gerade nichts Neues aus deinen Quellen.") }
