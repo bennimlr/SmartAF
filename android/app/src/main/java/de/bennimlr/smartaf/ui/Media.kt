@@ -115,7 +115,16 @@ fun VideoScreen(item0: LearnItem, start: Double?) {
         val html = """<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;background:#000}iframe{border:0;width:100%;height:100%}</style></head>
 <body><iframe id="p" src="$src" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
 <script>function smartafSeek(t){document.getElementById('p').contentWindow.postMessage({smartafSeek:t},'*');}</script></body></html>"""
-        if (videoID != null) webView.loadDataWithBaseURL("https://smartaf.local/", html, "text/html", "utf-8", null)
+        // keep everything inside the app: YouTube's own links ("Auf YouTube ansehen", end screens) never open the YouTube app
+        webView.webViewClient = object : android.webkit.WebViewClient() {
+            override fun shouldOverrideUrlLoading(view: WebView, request: android.webkit.WebResourceRequest): Boolean {
+                val u = request.url.toString()
+                if (!request.isForMainFrame) return false
+                return !u.startsWith("https://de.bennimlr.smartaf/")
+            }
+        }
+        // YouTube wants embeds in apps to say who they are (referrer = the app id), otherwise it shows error 152/153
+        if (videoID != null) webView.loadDataWithBaseURL("https://de.bennimlr.smartaf/", html, "text/html", "utf-8", null)
         AppModel.change { it.markSeen(item0.id, AppModel.today) }
         onDispose {
             if (time > 10 && AppModel.progress.status(item0.id) != ItemStatus.DONE) AppModel.change { it.setProgress(item, time, AppModel.today) }
@@ -187,7 +196,9 @@ fun PodcastScreen(item0: LearnItem, start: Double?) {
     val v = AppModel.version
     val item = remember(v) { AppModel.progress.item(item0.id) ?: item0 }
     val feed = remember { AppModel.feedItem(item0.id) }
-    val audioURL = feed?.audioURL ?: item0.url
+    // the episode's audio: from the feed, else the same episode found by title in any loaded feed, else a direct audio link
+    val audioURL = remember { feed?.audioURL ?: AppModel.feeds.values.asSequence().flatten().firstOrNull { it.audioURL != null && it.title == item0.title }?.audioURL
+        ?: item0.url.takeIf { FeedParser.isAudio(it, null) } }
     var controller by remember { mutableStateOf(Audio.controller) }
     var pos by remember { mutableDoubleStateOf(start ?: item.progress) }
     var dur by remember { mutableDoubleStateOf((feed?.duration ?: 0).toDouble()) }
@@ -199,8 +210,10 @@ fun PodcastScreen(item0: LearnItem, start: Double?) {
 
     LaunchedEffect(Unit) {
         Audio.connect(ctx) { c ->
-            Audio.load(c, item, audioURL, start ?: item.progress)
-            if (start != null) c.seekTo((start * 1000).toLong())
+            if (audioURL != null) {
+                Audio.load(c, item, audioURL, start ?: item.progress)
+                if (start != null) c.seekTo((start * 1000).toLong())
+            }
             controller = c
             speed = c.playbackParameters.speed
         }
@@ -225,7 +238,9 @@ fun PodcastScreen(item0: LearnItem, start: Double?) {
         TopBar(item.source, onBack = { nav.pop() })
         Column(Modifier.weight(1f).padding(horizontal = 22.dp)) {
             Text(item.title, style = T.serif(24, FontWeight.SemiBold), color = T.c.fg, modifier = Modifier.padding(top = 18.dp))
-            feed?.summary?.takeIf { it.isNotBlank() }?.let { Text(it, style = T.serif(16), color = T.c.mute, modifier = Modifier.padding(top = 10.dp)) }
+            feed?.summary?.takeIf { it.isNotBlank() }?.let { Text(it, style = T.serif(16), color = T.c.mute, maxLines = 6, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.padding(top = 10.dp)) }
+            if (audioURL == null) Text("Die Audiodatei dieser Folge ist noch nicht geladen. Zieh auf „Heute“ die Feeds neu (oder schalte die Quelle unter Einstellungen → Quellen ein), dann läuft sie hier.",
+                style = T.sans(13), color = T.c.amber, modifier = Modifier.padding(top = 10.dp))
             Spacer(Modifier.height(24.dp))
             Slider(value = dragging ?: (if (dur > 0) (pos / dur).toFloat().coerceIn(0f, 1f) else 0f),
                 onValueChange = { dragging = it },
@@ -241,6 +256,7 @@ fun PodcastScreen(item0: LearnItem, start: Double?) {
                 Box(Modifier.size(68.dp).clip(RoundedCornerShape(34.dp)).background(T.c.accent), contentAlignment = Alignment.Center) {
                     IconButton(onClick = {
                         val c = controller ?: return@IconButton
+                        if (audioURL == null) return@IconButton
                         if (Audio.currentId != item0.id) Audio.load(c, item, audioURL, pos)
                         if (c.isPlaying) c.pause() else { if (c.playbackState == Player.STATE_ENDED) c.seekTo(0); c.play() }
                     }) {

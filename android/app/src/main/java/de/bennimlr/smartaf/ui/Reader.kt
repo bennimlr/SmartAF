@@ -198,6 +198,14 @@ fun ReaderScreen(item0: LearnItem) {
         webView.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 if (mode == Mode.READER && request.isForMainFrame && request.hasGesture()) {
+                    val u = request.url.toString()
+                    // a YouTube video or an audio file linked in the article plays in the app, not elsewhere
+                    if (YouTube.isVideoLink(u) || FeedParser.isAudio(u, null)) {
+                        val video = YouTube.isVideoLink(u)
+                        main.post { nav.open(LearnItem(u, if (video) "Video aus „${item0.title}“" else "Audio aus „${item0.title}“", if (video) "YouTube" else item0.source,
+                            if (video) "youtube" else "podcast", if (video) "video" else "podcast", u, null, item0.topicId, ItemStatus.NEW, AppModel.today, 0.0, false, 0.0)) }
+                        return true
+                    }
                     ctx.startActivity(Intent(Intent.ACTION_VIEW, request.url)); return true
                 }
                 return false
