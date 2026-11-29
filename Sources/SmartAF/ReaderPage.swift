@@ -187,6 +187,8 @@ struct ReaderPage: View {
     @State private var blocks: [WebController.Block] = []
     @State private var title = ""
     @State private var byline: String?
+    /// The article's lead photo (from the page, else the feed's picture)
+    @State private var photo: URL?
     @State private var failed = false
     @State private var progress: Double = 0
     @State private var request: HighlightRequest?
@@ -202,6 +204,15 @@ struct ReaderPage: View {
                 crumb
                 Text(title.isEmpty ? item.title : title).font(Theme.serif(30, weight: .semibold)).fixedSize(horizontal: false, vertical: true)
                 if let byline { Text(byline).font(Theme.sans(12.5)).foregroundStyle(Theme.mute) }
+                if let photo {
+                    AsyncImage(url: photo) { phase in
+                        if let img = phase.image {
+                            img.resizable().aspectRatio(contentMode: .fill)
+                                .frame(maxWidth: .infinity).frame(height: 300).clipped()
+                                .clipShape(RoundedRectangle(cornerRadius: 6))
+                        }
+                    }
+                }
                 if blocks.isEmpty {
                     if failed { failure } else {
                         HStack(spacing: 8) { ProgressView().controlSize(.small); Text("Lade den Text der Seite …").foregroundStyle(Theme.mute) }
@@ -280,6 +291,7 @@ struct ReaderPage: View {
         if let f = target.feed { model.selectedFeed = f }
         if !force, let cached = TextCache.loadBlocks(item.id), !cached.isEmpty {
             blocks = cached; title = TextCache.load(item.id, kind: "title") ?? item.title
+            photo = (TextCache.load(item.id, kind: "image") ?? target.feed?.imageURL).flatMap(URL.init(string:))
             primaryLinks = TextCache.load(item.id, kind: "primary").map { $0.split(separator: "\n").map(String.init) }
             return
         }
@@ -293,6 +305,10 @@ struct ReaderPage: View {
             if Task.isCancelled { return }
             if let a = await web.readArticle(), !a.blocks.isEmpty, a.text.count > 600 || !web.isLoading {
                 blocks = a.blocks; title = a.title; byline = a.byline
+                if let img = a.image ?? target.feed?.imageURL {
+                    photo = URL(string: img)
+                    TextCache.save(img, id: item.id, kind: "image")
+                }
                 let hrefs = PrimarySource.hrefs(inHTML: a.html)
                 primaryLinks = PrimarySource.links(in: hrefs)
                 TextCache.save(primaryLinks!.joined(separator: "\n"), id: item.id, kind: "primary")

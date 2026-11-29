@@ -18,7 +18,10 @@ enum Scripts {
         var x = (el.textContent || '').replace(/\\s+/g, ' ').trim();
         if (x) blocks.push({k: k, x: x});
       });
-      return JSON.stringify({title: a.title || '', html: a.content || '', text: a.textContent || '', byline: a.byline || '', blocks: blocks});
+      var im = d.querySelector('img'); var og = document.querySelector('meta[property="og:image"]');
+      var img = (im && (im.getAttribute('src') || '')) || (og && og.content) || '';
+      try { if (img) img = new URL(img, location.href).href; } catch(e) { img = ''; }
+      return JSON.stringify({title: a.title || '', html: a.content || '', text: a.textContent || '', byline: a.byline || '', blocks: blocks, image: img});
     } catch(e) { return null; }
     })()
     """

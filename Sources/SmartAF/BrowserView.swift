@@ -115,7 +115,7 @@ final class WebController: NSObject, WKScriptMessageHandler, WKUIDelegate {
     /// A paragraph-level block of the article: h1…h4, p, li, quote, pre, caption
     struct Block: Equatable, Codable { var kind: String; var text: String }
 
-    struct Article: Equatable { var title: String; var html: String; var text: String; var byline: String?; var blocks: [Block] = [] }
+    struct Article: Equatable { var title: String; var html: String; var text: String; var byline: String?; var blocks: [Block] = []; var image: String? = nil }
 
     /// Runs Readability on the page that is already open (your own login, nothing fetched again)
     func readArticle() async -> Article? {
@@ -128,7 +128,8 @@ final class WebController: NSObject, WKScriptMessageHandler, WKUIDelegate {
             return Block(kind: k, text: Highlights.normalized(x))
         }
         let byline = (obj["byline"] as? String).flatMap { $0.isEmpty ? nil : $0 }
-        return Article(title: obj["title"] as? String ?? "", html: html, text: text, byline: byline, blocks: blocks)
+        let image = (obj["image"] as? String).flatMap { $0.hasPrefix("http") ? $0 : nil }
+        return Article(title: obj["title"] as? String ?? "", html: html, text: text, byline: byline, blocks: blocks, image: image)
     }
 
     // MARK: messages from the page
