@@ -261,6 +261,7 @@ private fun Hero(f: FeedItem, done: Boolean) {
 private fun Meta(f: FeedItem, bits: List<String>, modifier: Modifier = Modifier) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         Text(bits.joinToString(" · "), style = T.sans(12.5f), color = T.c.mute, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, false))
+        TrustBadge(f.sourceName, f.title, f.link, f.summary, AppModel.learnItem(f).topicId, modifier = Modifier.padding(start = 4.dp))
         stars(f)?.let { Text(" · $it", style = T.sans(12.5f), color = T.c.amber) }
         if (f.paid) { Spacer(Modifier.width(6.dp)); AboBadge() }
     }
@@ -315,6 +316,7 @@ fun NewsTodayScreen() {
                         Text(bits.joinToString(" · ") + " · ", style = T.sans(12.5f), color = T.c.mute, maxLines = 1, overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f, false))
                         Text(Daily.until(f, 2).removePrefix("aktuell "), style = T.sans(12.5f), color = T.c.amber, maxLines = 1)
+                        TrustBadge(f.sourceName, f.title, f.link, f.summary, item.topicId, outlets, modifier = Modifier.padding(start = 4.dp))
                         if (read) Text("  ✓", style = T.sans(12.5f), color = T.c.good)
                     }
                 }

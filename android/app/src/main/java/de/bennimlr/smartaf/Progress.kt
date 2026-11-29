@@ -284,6 +284,13 @@ class Progress(val json: JSONObject = JSONObject()) {
         touch(t)
     }
 
+    /** Your average stars and how many items you rated, for one source */
+    fun sourceRating(source: String): Pair<Double, Int>? {
+        val m = json.optJSONObject("ratings") ?: return null
+        val stars = m.keys().asSequence().mapNotNull { m.optJSONObject(it) }.filter { it.optString("source") == source }.map { it.optInt("stars") }.filter { it > 0 }.toList()
+        return if (stars.isEmpty()) null else stars.average() to stars.size
+    }
+
     /** Average stars per source name (sorting signal) */
     fun sourceAverages(): Map<String, Double> {
         val m = json.optJSONObject("ratings") ?: return emptyMap()

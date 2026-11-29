@@ -100,6 +100,7 @@ object AppModel {
         ctx = context.applicationContext
         prefs = ctx.getSharedPreferences("smartaf", Context.MODE_PRIVATE)
         Catalog.load(ctx.assets.open("topics.json").bufferedReader().use { it.readText() })
+        runCatching { Trust.load(ctx.assets.open("outlets.json").bufferedReader().use { it.readText() }) }
         channelIDs.putAll(Catalog.channelIDs)
         readFile("channels.json")?.let { s -> runCatching { JSONObject(s) }.getOrNull()?.let { j -> j.keys().forEach { channelIDs[it] = j.getString(it) } } }
         dayStart = prefs.getInt("dayStart", 4)
@@ -296,6 +297,12 @@ object AppModel {
     }
 
     fun signal(f: FeedItem): Double? = progress.sourceAverages()[f.sourceName]
+
+    /** Trust score 1–5 for an item (outlet base + item signals + your stars for the source) */
+    fun trust(source: String, title: String, link: String, summary: String = "", outlets: Int? = null): Trust.Result {
+        val mine = progress.sourceRating(source)
+        return Trust.compute(source, title, link, summary, outlets, null, mine?.first, mine?.second ?: 0)
+    }
 
     fun feedItem(id: String): FeedItem? = feeds.values.asSequence().flatten().firstOrNull { it.id == id }
 

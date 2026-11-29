@@ -243,6 +243,7 @@ fun ReaderScreen(item0: LearnItem) {
 
     Column(Modifier.fillMaxSize().background(T.c.bg)) {
         TopBar(item.source, onBack = { nav.pop() }) {
+            TrustBadge(item.source, item.title, item.url, feed?.summary ?: "", item.topicId)
             if (feed != null) IconButton(onClick = { nav.push(Screen.Kontrast(feed)) }) { Text("◐", style = T.sans(18), color = T.c.amber) }
             TextButton(onClick = { if (mode == Mode.READER) showOriginal() else article?.let { showReader(it) } }) {
                 Text(if (mode == Mode.READER) "Original" else "Lesemodus", style = T.sans(13))
