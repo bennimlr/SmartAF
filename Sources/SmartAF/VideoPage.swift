@@ -35,6 +35,7 @@ struct VideoPage: View {
                 HStack(alignment: .firstTextBaseline) {
                     Button { model.closeOpen() } label: { Text("← Zurück").font(Theme.sans(12)) }.buttonStyle(.plain).foregroundStyle(Theme.mute)
                     Text(item.source).font(Theme.sans(12)).foregroundStyle(Theme.mute)
+                    TrustBadge(item: item)
                     Spacer()
                     Button { if let u = URL(string: item.url) { openURL(u) } } label: { Text("Auf YouTube öffnen").font(Theme.sans(12)) }
                         .buttonStyle(.plain).foregroundStyle(Theme.mute)

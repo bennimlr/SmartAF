@@ -191,6 +191,8 @@ struct ReaderPage: View {
     @State private var progress: Double = 0
     @State private var request: HighlightRequest?
     @State private var termDraft: GlossaryDraft?
+    /// Links to studies / authorities in the article (nil until the text is loaded)
+    @State private var primaryLinks: [String]?
 
     var item: LearnItem { target.item }
 
@@ -240,6 +242,7 @@ struct ReaderPage: View {
         HStack(spacing: 8) {
             Button { model.closeOpen() } label: { Text("← Zurück").font(Theme.sans(12)) }.buttonStyle(.plain).foregroundStyle(Theme.mute)
             Text(crumbText).font(Theme.sans(12)).foregroundStyle(Theme.mute)
+            TrustBadge(item: item, feed: target.feed, primaryLinks: primaryLinks)
             Spacer()
             Button { model.contrastQuery = nil; model.openContrast() } label: { Text("Kontrast ⌘⇧K").font(Theme.sans(12)) }
                 .buttonStyle(.plain).foregroundStyle(Theme.amber)
@@ -277,6 +280,7 @@ struct ReaderPage: View {
         if let f = target.feed { model.selectedFeed = f }
         if !force, let cached = TextCache.loadBlocks(item.id), !cached.isEmpty {
             blocks = cached; title = TextCache.load(item.id, kind: "title") ?? item.title
+            primaryLinks = TextCache.load(item.id, kind: "primary").map { $0.split(separator: "\n").map(String.init) }
             return
         }
         guard let url = URL(string: item.url) else { failed = true; return }
@@ -289,6 +293,9 @@ struct ReaderPage: View {
             if Task.isCancelled { return }
             if let a = await web.readArticle(), !a.blocks.isEmpty, a.text.count > 600 || !web.isLoading {
                 blocks = a.blocks; title = a.title; byline = a.byline
+                let hrefs = PrimarySource.hrefs(inHTML: a.html)
+                primaryLinks = PrimarySource.links(in: hrefs)
+                TextCache.save(primaryLinks!.joined(separator: "\n"), id: item.id, kind: "primary")
                 TextCache.saveBlocks(a.blocks, id: item.id)
                 TextCache.save(a.title, id: item.id, kind: "title")
                 model.saveText(ArticleTextView.plain(a.blocks), for: item.id)

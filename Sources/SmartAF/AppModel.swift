@@ -571,6 +571,9 @@ final class AppModel {
         return n
     }
     @ObservationIgnored private var topStoriesCache: (key: String, count: Int)?
+    /// Trust score: item id → number of outlets reporting the same story (news only)
+    @ObservationIgnored var coverageCache: (key: String, map: [String: Int])?
+    var trustKey: String { queueKey }
 
     var expiringNewsCount: Int { newsItems().filter { (Expiry.daysLeft(published: $0.published) ?? 9) <= 1 }.count }
 

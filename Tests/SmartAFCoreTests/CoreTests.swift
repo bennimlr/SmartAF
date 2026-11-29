@@ -1059,3 +1059,70 @@ final class NewsDeskTests: XCTestCase {
         XCTAssertEqual(DayBucket.of(nil), .aelter)
     }
 }
+
+final class TrustScoreTests: XCTestCase {
+    let cat = OutletCatalog.shared
+
+    func testCatalogLoadsAndMatchesSourceNames() {
+        XCTAssertGreaterThan(cat.outlets.count, 50)
+        XCTAssertEqual(cat.outlet(for: "ORF News")?.id, "orf")
+        XCTAssertEqual(cat.outlet(for: "science.ORF.at")?.id, "orf")
+        XCTAssertEqual(cat.outlet(for: "Der Standard – Wissenschaft")?.id, "derstandard")
+        XCTAssertEqual(cat.outlet(for: "SPIEGEL – Ausland")?.id, "spiegel")
+        XCTAssertEqual(cat.outlet(for: "DER SPIEGEL")?.id, "spiegel")
+        XCTAssertEqual(cat.outlet(for: "ZDFheute")?.id, "zdf")
+        XCTAssertEqual(cat.outlet(for: "DW (English)")?.id, "dw")
+        XCTAssertEqual(cat.outlet(for: "BBC News")?.id, "bbc")
+        XCTAssertEqual(cat.outlet(for: "The Guardian – The Long Read")?.id, "guardian")
+        XCTAssertEqual(cat.outlet(for: "Wikipedia (de)")?.id, "wikipedia")
+        XCTAssertNil(cat.outlet(for: "Kurzgesagt"))
+    }
+
+    func testBaseFromSurveyAndPresserat() {
+        let orf = TrustScore.compute(.init(source: "ORF News", title: "Budget beschlossen", link: "https://orf.at/stories/1"))
+        let krone = TrustScore.compute(.init(source: "Kronen Zeitung", title: "Budget beschlossen", link: "https://krone.at/1"))
+        XCTAssertGreaterThan(orf.score, krone.score)
+        XCTAssertFalse(orf.thinData)
+        XCTAssertTrue(krone.reasons.contains { $0.text.contains("9 Verstöße") })
+    }
+
+    func testItemSignals() {
+        let base = TrustScore.compute(.init(source: "tagesschau", title: "Wahl in X", link: "https://tagesschau.de/a")).score
+        let wide = TrustScore.compute(.init(source: "tagesschau", title: "Wahl in X", link: "https://tagesschau.de/a", outletsReporting: 4)).score
+        let alone = TrustScore.compute(.init(source: "tagesschau", title: "Wahl in X", link: "https://tagesschau.de/a", outletsReporting: 1)).score
+        let opinion = TrustScore.compute(.init(source: "tagesschau", title: "Kommentar: Wahl in X", link: "https://tagesschau.de/kommentar/a"))
+        let study = TrustScore.compute(.init(source: "tagesschau", title: "Wahl in X", link: "https://tagesschau.de/a", primaryLinks: ["https://doi.org/10.1/x"])).score
+        XCTAssertGreaterThan(wide, base)
+        XCTAssertLessThan(alone, base)
+        XCTAssertEqual(opinion.kind, .opinion)
+        XCTAssertLessThan(opinion.score, base)
+        XCTAssertGreaterThan(study, base)
+        XCTAssertEqual(PieceKind.of(title: "Regierung tritt zurück", link: "https://x.at/a", summary: "Wien (APA) – Die Regierung"), .agency)
+    }
+
+    func testMyRatingsPullTheScore() {
+        let unknown = TrustScore.compute(.init(source: "Kurzgesagt", title: "Black holes", link: "https://youtube.com/x"))
+        XCTAssertTrue(unknown.thinData)
+        XCTAssertEqual(unknown.score, 3, accuracy: 0.01)
+        let rated = TrustScore.compute(.init(source: "Kurzgesagt", title: "Black holes", link: "https://youtube.com/x", myAverage: 5, myCount: 6))
+        XCTAssertGreaterThan(rated.score, 3.9)
+        XCTAssertFalse(rated.thinData)
+        XCTAssertEqual(rated.dots, 4)
+        XCTAssertTrue(TrustScore.compute(.init(source: "Bild", title: "X", link: "https://bild.de/x")).isLow)
+    }
+
+    func testLeaning() {
+        if case let .rated(v, label, basis) = TrustScore.leaning(source: "The Guardian", topicId: "news") {
+            XCTAssertLessThan(v, -0.4); XCTAssertEqual(label, "links"); XCTAssertNotNil(basis)
+        } else { XCTFail() }
+        XCTAssertEqual(TrustScore.leaning(source: "Quanta Magazine", topicId: "science"), .unpolitical)
+        XCTAssertEqual(TrustScore.leaning(source: "Kurzgesagt", topicId: "science"), .unpolitical)
+        XCTAssertEqual(TrustScore.leaning(source: "Irgendein Blog", topicId: "news"), .unrated)
+        XCTAssertEqual(TrustScore.germanLabel(0), "Mitte")
+    }
+
+    func testPrimarySourceLinks() {
+        let l = PrimarySource.links(in: ["https://www.nature.com/articles/x", "https://www.bmi.gv.at/a", "https://example.com/b", "https://www.parlament.gv.at/x"])
+        XCTAssertEqual(l.count, 3)
+    }
+}

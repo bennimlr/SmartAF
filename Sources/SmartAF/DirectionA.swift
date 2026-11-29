@@ -134,6 +134,7 @@ struct MainRead: View {
             }
             HStack(spacing: 6) {
                 Text(model.metaLine(item)).font(Theme.sans(12)).foregroundStyle(Theme.mute)
+                TrustBadge(item: item)
                 if let s = model.stars(for: item) {
                     Text("·").foregroundStyle(Theme.mute)
                     Text("★").foregroundStyle(Theme.amber)
@@ -165,7 +166,10 @@ struct CalmRow: View {
             Text(item.title).font(titleFont).lineLimit(2)
             Spacer(minLength: 12)
             if hover { HoverActions(item: item) } else {
-                Text(meta).font(Theme.sans(12)).foregroundStyle(Theme.mute).lineLimit(1)
+                HStack(spacing: 8) {
+                    TrustBadge(item: item, feed: feed)
+                    Text(meta).font(Theme.sans(12)).foregroundStyle(Theme.mute).lineLimit(1)
+                }
             }
         }
         .padding(.vertical, 11)
@@ -272,6 +276,7 @@ struct StoryRow: View {
                 Text(ContrastRanking.outlet(f.sourceName) == ContrastRanking.outlet(f.sourceName) ? (f.sourceName.components(separatedBy: " – ").first ?? f.sourceName) : f.sourceName)
                 if let d = f.published { Text("· \(d.formatted(date: .omitted, time: .shortened))") }
                 if cluster.outlets.count > 1 { Text("· \(cluster.outlets.count) Quellen") }
+                TrustBadge(item: item, feed: f, outlets: cluster.outlets.count).padding(.leading, 2)
                 if let until = model.validUntil(f) { Text("· aktuell bis \(until)").foregroundStyle(Theme.amber) }
                 Spacer()
                 if hover { HoverActions(item: item) }
