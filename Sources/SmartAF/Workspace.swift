@@ -17,67 +17,40 @@ enum QuickFilter: String, CaseIterable, Codable {
     }
 }
 
-/// The main window: left nav (220) · centre · right inspector (320); `[` and `]` collapse the outer columns.
+/// The main window (direction A): top bar with Heute · News · Bibliothek, one calm centre column.
+/// The Co-Pilot inspector appears only inside the reader / video workspace (toggle with `]`).
 struct Workspace: View {
     @Environment(AppModel.self) private var model
-    @AppStorage("navCollapsed") private var navCollapsed = false
     @AppStorage("inspectorCollapsed") private var inspectorCollapsed = false
-
     @State private var width: CGFloat = 1400
 
-    /// Too narrow for three columns: the inspector folds away first, then the nav (your [ ] choice is kept)
-    var showNav: Bool { !navCollapsed && width >= 820 }
-    var showInspector: Bool { !inspectorCollapsed && width >= 1180 }
+    var readerOpen: Bool { model.page == .reader || model.page == .video }
+    var showInspector: Bool { readerOpen && !inspectorCollapsed && width >= 1100 }
 
     var body: some View {
-        HStack(spacing: 0) {
-            if showNav {
-                LeftNav()
-                    .frame(width: Theme.navWidth)
-                    .background(Theme.side)
-                    .transition(.move(edge: .leading).combined(with: .opacity))
-                Rectangle().fill(Theme.line).frame(width: 1)
-            }
-            CenterColumn()
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(Theme.bg)
-                .overlay(alignment: .top) { collapsedHints }
-            if showInspector {
-                Rectangle().fill(Theme.line).frame(width: 1)
-                Inspector()
-                    .frame(width: Theme.inspectorWidth)
+        VStack(spacing: 0) {
+            TopBar()
+            HStack(spacing: 0) {
+                CenterColumn()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(Theme.bg)
-                    .transition(.move(edge: .trailing).combined(with: .opacity))
+                if showInspector {
+                    Rectangle().fill(Theme.line).frame(width: 1)
+                    Inspector()
+                        .frame(width: Theme.inspectorWidth)
+                        .background(Theme.bg)
+                        .transition(.move(edge: .trailing).combined(with: .opacity))
+                }
             }
         }
         .foregroundStyle(Theme.fg)
+        .background(Theme.bg)
         .background(GeometryReader { g in Color.clear.onAppear { width = g.size.width }.onChange(of: g.size.width) { width = g.size.width } })
         .background(KeyMonitor { key in
-            switch key {
-            case "[": withAnimation(Motion.spring) { navCollapsed.toggle() }; return true
-            case "]": withAnimation(Motion.spring) { inspectorCollapsed.toggle() }; return true
-            default: return false
-            }
+            if key == "]" && readerOpen { withAnimation(Motion.spring) { inspectorCollapsed.toggle() }; return true }
+            return false
         })
         .ignoresSafeArea(edges: .top)
-    }
-
-    @ViewBuilder var collapsedHints: some View {
-        HStack {
-            if !showNav {
-                Button("[ Navigation") { withAnimation(Motion.spring) { navCollapsed = false } }
-                    .padding(.leading, 78)
-            }
-            Spacer()
-            if !showInspector {
-                Button("Co-Pilot ]") { withAnimation(Motion.spring) { inspectorCollapsed = false } }
-                    .padding(.trailing, 14)
-            }
-        }
-        .buttonStyle(.plain)
-        .font(Theme.mono(11))
-        .foregroundStyle(Theme.faint)
-        .padding(.top, 10)
     }
 }
 
@@ -110,28 +83,46 @@ struct KeyMonitor: NSViewRepresentable {
 
 struct CenterColumn: View {
     @Environment(AppModel.self) private var model
-    var body: some View {
-        Group {
-            switch model.page {
-            case .today: TodayView()
-            case .inbox: QueuePage(kind: .inbox)
-            case .news: NewsPage()
-            case .review: ReviewView(categories: nil, title: "Alle fälligen Karten")
-            case .topic(let id): if let t = Topics.byID(id) { TopicView(topic: t).id(t.id) }
-            case .allCards: AllCardsView()
-            case .myList: MyListView()
-            case .highlights: HighlightsPage()
-            case .glossary: GlossaryPage()
-            case .settings: SettingsView()
-            case .briefing: BriefingPage()
-            case .graph: GraphPage()
-            case .recap: RecapPage()
-            case .contrast: if let it = model.contrastItem { ContrastPage(item: it).id(it.id) }
-            case .reader: if let o = model.open { ReaderPage(target: o).id(o.item.id) }
-            case .video: if let o = model.open { VideoPage(target: o).id(o.item.id) }
-            }
+
+    /// Pages reached from Bibliothek get a quiet back link
+    var fromLibrary: Bool {
+        switch model.page {
+        case .today, .news, .library, .reader, .video, .contrast: return false
+        default: return true
         }
-        .padding(.top, 28)   // room for the window buttons (hidden title bar)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if fromLibrary {
+                Button { model.page = .library } label: { Text("← Bibliothek").font(Theme.sans(12)) }
+                    .buttonStyle(.plain).foregroundStyle(Theme.mute)
+                    .padding(.horizontal, 32).padding(.top, 14)
+            }
+            Group {
+                switch model.page {
+                case .today: HeuteView()
+                case .news: NewsBriefView()
+                case .library: LibraryView()
+                case .allNews: NewsPage()
+                case .inbox: QueuePage(kind: .inbox)
+                case .review: ReviewView(categories: nil, title: "Alle fälligen Karten")
+                case .topic(let id): if let t = Topics.byID(id) { TopicView(topic: t).id(t.id) }
+                case .allCards: AllCardsView()
+                case .myList: MyListView()
+                case .highlights: HighlightsPage()
+                case .glossary: GlossaryPage()
+                case .settings: SettingsView()
+                case .briefing: BriefingPage()
+                case .graph: GraphPage()
+                case .recap: RecapPage()
+                case .contrast: if let it = model.contrastItem { ContrastPage(item: it).id(it.id) }
+                case .reader: if let o = model.open { ReaderPage(target: o).id(o.item.id) }
+                case .video: if let o = model.open { VideoPage(target: o).id(o.item.id) }
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
         .scrollContentBackground(.hidden)
         .buttonStyle(QuietButtonStyle())
         .safeAreaInset(edge: .bottom, spacing: 0) { NowPlayingBar() }

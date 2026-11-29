@@ -3,7 +3,7 @@ import Observation
 import SmartAFCore
 
 enum Page: Hashable {
-    case today, review, topic(String), allCards, myList, highlights, inbox, news, reader, video, glossary, settings, briefing, graph, recap, contrast
+    case today, review, topic(String), allCards, myList, highlights, inbox, news, reader, video, glossary, settings, briefing, graph, recap, contrast, library, allNews
 
     init?(launchArgument s: String) {
         switch s {
@@ -19,6 +19,8 @@ enum Page: Hashable {
         case "briefing": self = .briefing
         case "graph": self = .graph
         case "recap": self = .recap
+        case "library": self = .library
+        case "allnews": self = .allNews
         default:
             guard s.hasPrefix("topic:") else { return nil }
             self = .topic(String(s.dropFirst(6)))
@@ -764,6 +766,114 @@ final class AppModel {
             return Contrast.others(for: fake, in: pool, labels: aiActive ? labels : [:])
         }
         return Contrast.others(for: feed, in: pool, labels: aiActive ? labels : [:])
+    }
+
+    // MARK: Direction A (Heute · News · Bibliothek)
+
+    /// Which top tab a page belongs to
+    var section: Page {
+        switch page {
+        case .today: return .today
+        case .news: return .news
+        case .reader, .video, .contrast: return previousSection
+        default: return .library
+        }
+    }
+    @ObservationIgnored private var previousSection: Page = .today
+
+    /// Opens anything in the right place (reader, video workspace, podcast player)
+    func openItem(_ item: LearnItem, feed: FeedItem? = nil) {
+        previousSection = section
+        let f = feed ?? feedItems.values.joined().first { $0.id == item.id }
+        if let f, f.isPodcast { player.play(f); started(item); return }
+        if item.format == .video || f?.isVideo == true { openVideo(item, feed: f) } else { openReader(item, feed: f) }
+    }
+
+    /// HEUTE LESEN: the Wikipedia discovery of the day, else the best unseen article of "Dein Tag"
+    func todayMain(topic: Topic) -> LearnItem? {
+        if let a = discoveries[topic.id] { return learnItem(a, topic: topic) }
+        return dailyPicks(count: 6).first { !$0.isVideo && !$0.isPodcast }.map { learnItem($0) }
+    }
+
+    /// FALLS NOCH ZEIT IST: exactly two items, preferably one video and one article
+    func todayExtras(excluding ids: [String]) -> [FeedItem] {
+        let picks = dailyPicks(count: 8).filter { !ids.contains($0.id) && !$0.isPodcast }
+        var out: [FeedItem] = []
+        if let v = picks.first(where: \.isVideo) { out.append(v) }
+        for p in picks where out.count < 2 && !out.contains(where: { $0.id == p.id }) { out.append(p) }
+        return out
+    }
+
+    func metaLine(_ f: FeedItem) -> String {
+        let source = f.sourceName.components(separatedBy: " – ").first ?? f.sourceName
+        let kind = f.isPodcast ? "Podcast" : (f.isVideo ? "Video" : "Artikel")
+        let m = minutes(f).map { "\($0.estimated ? "≈ " : "")\($0.minutes) Min" }
+        return [source, kind, m].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    func metaLine(_ item: LearnItem) -> String {
+        if let f = feedItems.values.joined().first(where: { $0.id == item.id }) { return metaLine(f) }
+        let source = item.format == .wiki ? "Wikipedia" : (item.source.components(separatedBy: " – ").first ?? item.source)
+        let words = TextCache.load(item.id).map { ReadingTime.words($0) } ?? 0
+        // for Wikipedia only the extract is known until the article was opened once – no misleading "1 Min"
+        let m = words > 0 ? ReadingTime.minutes(words: words) : (item.format == .wiki ? nil : item.durationMinutes)
+        return [source, m.map { "\($0) Min" }].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    /// Original extract / teaser (never generated)
+    func extract(for item: LearnItem) -> String {
+        if item.format == .wiki, let a = discoveries.values.first(where: { "wiki:\($0.enTitle)" == item.id }) { return a.extract }
+        return feedItems.values.joined().first { $0.id == item.id }?.summary ?? ""
+    }
+
+    func stars(for item: LearnItem) -> Double? {
+        if let f = feedItems.values.joined().first(where: { $0.id == item.id }) { return signal(f) }
+        return sourceStars(item.source)
+    }
+
+    /// "aktuell bis Dienstag" (news expire after 3 days)
+    func validUntil(_ f: FeedItem) -> String? {
+        guard let d = f.published else { return nil }
+        let until = d.addingTimeInterval(Double(Expiry.newsDays) * 86400)
+        guard until > Date() else { return nil }
+        return Calendar.current.isDateInTomorrow(until) ? "morgen" : until.formatted(.dateTime.weekday(.wide).locale(.de))
+    }
+
+    struct NewsBrief { var stories: [StoryClusters.Cluster]; var background: [FeedItem]; var updated: Date; var minutes: Int }
+
+    /// DAS WICHTIGSTE HEUTE (≤ 3 stories by outlets × value × freshness, duplicates merged) and HINTERGRUND (2 explainers)
+    func newsBrief() -> NewsBrief {
+        let items = newsItems().filter { !isNoise($0) }
+        var clusters = StoryClusters.build(items, labels: aiActive ? labels : [:], minOutlets: 1, limit: 40)
+        func importance(_ c: StoryClusters.Cluster) -> Double {
+            let age = Date().timeIntervalSince(c.freshest ?? .distantPast) / 3600
+            return Double(c.outlets.count) * 2 + (signal(c.main) ?? 2.5) - min(3, age / 12)
+        }
+        clusters.sort { importance($0) > importance($1) }
+        let stories = Array(clusters.prefix(3))
+        let words = stories.reduce(into: Set<String>()) { $0.formUnion(Contrast.keywords($1.main.title + " " + $1.main.summary)) }
+        let newsIDs = Set(sourceEntries.filter { $0.topicId == "news" }.map(\.id))
+        let explainers = feedItems.values.joined().filter { f in
+            !newsIDs.contains(f.sourceID ?? "") && progress.status(f.id) == .new && !YouTube.isShort(f)
+                && (f.isPodcast || (minutes(f)?.minutes ?? 0) >= 10 || ["Our World in Data", "Aeon", "The Conversation", "Deutschlandfunk"].contains { f.sourceName.hasPrefix($0) })
+        }
+        let ranked = explainers.map { f in (f, Double(words.intersection(Contrast.keywords(f.title + " " + f.summary)).count) * 2 + (signal(f) ?? 2.5)) }
+            .sorted { $0.1 > $1.1 }
+        var bg: [FeedItem] = []
+        for (f, _) in ranked where bg.count < 2 && !bg.contains(where: { ContrastRanking.outlet($0.sourceName) == ContrastRanking.outlet(f.sourceName) }) { bg.append(f) }
+        let updated = fetchStatus.values.compactMap(\.lastLoaded).max() ?? Date()
+        let mins = max(1, stories.reduce(0) { $0 + (minutes($1.main)?.minutes ?? 3) } / 2)
+        return NewsBrief(stories: stories, background: bg, updated: updated, minutes: mins)
+    }
+
+    /// Amber dot on "News": one of today's top stories is new since you last looked
+    var hasUnreadNews: Bool {
+        let seen = Set(UserDefaults.standard.stringArray(forKey: "newsSeen") ?? [])
+        return newsBrief().stories.contains { !seen.contains($0.main.id) && progress.status($0.main.id) == .new }
+    }
+
+    func markNewsSeen() {
+        UserDefaults.standard.set(newsBrief().stories.map(\.main.id), forKey: "newsSeen")
     }
 
     // MARK: Wiederentdecken

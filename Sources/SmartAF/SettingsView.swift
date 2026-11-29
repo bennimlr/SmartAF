@@ -65,6 +65,7 @@ struct HabitsSettings: View {
 struct GeneralSettings: View {
     @Environment(AppModel.self) private var model
     @AppStorage("showMenuBar") private var showMenuBar = true
+    @AppStorage("appearanceMode") private var appearanceMode = "system"
 
     var body: some View {
         @Bindable var model = model
@@ -89,6 +90,15 @@ struct GeneralSettings: View {
                 }
                 Text("Im SmartAF-Browser meldest du dich einmal ganz normal an (z. B. bei der FT) und bleibst angemeldet. SmartAF sieht deine Passwörter nicht.")
                     .font(.caption).foregroundStyle(.secondary)
+            }
+
+            Section("Darstellung") {
+                Picker("Darstellung", selection: $appearanceMode) {
+                    ForEach(Appearance.allCases, id: \.self) { Text($0.label).tag($0.rawValue) }
+                }
+                .pickerStyle(.segmented)
+                .onChange(of: appearanceMode) { Appearance.apply(appearanceMode) }
+                Text("Auch über Darstellung im Menü „Darstellung“ oder ⌘⇧L.").font(.caption).foregroundStyle(.secondary)
             }
 
             Section("Erinnerung & Menüleiste") {

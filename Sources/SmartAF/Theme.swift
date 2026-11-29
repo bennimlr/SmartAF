@@ -12,10 +12,10 @@ enum Theme {
 
     /// AppKit versions for the native reader text view
     enum NS {
-        static let bg = Theme.dynamicNS(0xFAF9F6, 0x121212)
+        static let bg = Theme.dynamicNS(0xFAF9F6, 0x131312)
         static let fg = Theme.dynamicNS(0x1D1C1A, 0xE8E5DF)
-        static let mute = Theme.dynamicNS(0x76716A, 0x8D8981)
-        static let accent = Theme.dynamicNS(0x2E56C9, 0x7E9CFF)
+        static let mute = Theme.dynamicNS(0x77726A, 0x8F8A82)
+        static let accent = Theme.dynamicNS(0x2E56C9, 0x86A2FF)
         static let amberSoft = Theme.dynamicNS(0xE8AA28, 0xF0B43C, alpha: 0.28, darkAlpha: 0.26)
         static let selection = Theme.dynamicNS(0x2E56C9, 0x7E9CFF, alpha: 0.18, darkAlpha: 0.28)
 
@@ -33,24 +33,25 @@ enum Theme {
         })
     }
 
-    /// Reading area
-    static let bg = dynamic(0xFAF9F6, 0x121212)
-    /// Left nav, title bar
-    static let side = dynamic(0xF3F1EC, 0x171717)
-    /// Hairlines
-    static let line = dynamic(0xE4E1DA, 0x262626)
+    // Direction A tokens (docs/ui-spec-a.md)
+    /// paper
+    static let bg = dynamic(0xFAF9F6, 0x131312)
+    /// same paper for bars (no sidebar any more)
+    static let side = dynamic(0xF4F2EE, 0x181817)
+    static let line = dynamic(0xE6E2DA, 0x2A2927)
+    /// ink
     static let fg = dynamic(0x1D1C1A, 0xE8E5DF)
-    static let mute = dynamic(0x76716A, 0x8D8981)
-    static let faint = dynamic(0xB3AEA5, 0x55524D)
-    static let accent = dynamic(0x2E56C9, 0x7E9CFF)
-    static let accentSoft = dynamic(0x2E56C9, 0x7E9CFF, alpha: 0.09, darkAlpha: 0.12)
-    /// Only for highlights and the contrast mode
-    static let amber = dynamic(0xC98A0E, 0xF0B43C)
-    static let amberSoft = dynamic(0xE8AA28, 0xF0B43C, alpha: 0.28, darkAlpha: 0.26)
+    static let mute = dynamic(0x77726A, 0x8F8A82)
+    static let faint = dynamic(0xA9A49B, 0x5C5953)
+    static let accent = dynamic(0x2E56C9, 0x86A2FF)
+    static let accentSoft = dynamic(0x2E56C9, 0x86A2FF, alpha: 0.08, darkAlpha: 0.12)
+    /// Only for highlights, expiry and the star
+    static let amber = dynamic(0xC98A0E, 0xEBB24A)
+    static let amberSoft = dynamic(0xE8AA28, 0xEBB24A, alpha: 0.26, darkAlpha: 0.24)
     static let good = dynamic(0x2D8A57, 0x5CC08A)
     static let goodSoft = dynamic(0x2D8A57, 0x5CC08A, alpha: 0.10, darkAlpha: 0.12)
     /// Cards
-    static let raise = dynamic(0xFFFFFF, 0x1B1B1B)
+    static let raise = dynamic(0xFFFFFF, 0x1A1A19)
 
     // MARK: type
 
@@ -138,5 +139,30 @@ struct PrimaryPillStyle: ButtonStyle {
             .padding(.horizontal, 12).padding(.vertical, 5)
             .background(Theme.accent, in: Capsule())
             .opacity(configuration.isPressed ? 0.75 : 1)
+    }
+}
+
+/// Darstellung: System · Hell · Dunkel
+enum Appearance: String, CaseIterable {
+    case system, light, dark
+    var label: String { switch self { case .system: "System"; case .light: "Hell"; case .dark: "Dunkel" } }
+
+    @MainActor static func apply(_ raw: String) {
+        switch Appearance(rawValue: raw) ?? .system {
+        case .system: NSApplication.shared.appearance = nil
+        case .light: NSApplication.shared.appearance = NSAppearance(named: .aqua)
+        case .dark: NSApplication.shared.appearance = NSAppearance(named: .darkAqua)
+        }
+    }
+
+    var next: Appearance { switch self { case .system: .light; case .light: .dark; case .dark: .system } }
+}
+
+/// Small uppercase section label ("ZUERST", "HEUTE LESEN" …)
+struct SectionLabel: View {
+    let text: String
+    init(_ text: String) { self.text = text }
+    var body: some View {
+        Text(text.uppercased()).font(Theme.sans(11, weight: .semibold)).kerning(0.9).foregroundStyle(Theme.mute)
     }
 }

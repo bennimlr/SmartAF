@@ -11,10 +11,10 @@ struct SmartAFApp: App {
         // needed when started as a bare executable (swift run); harmless inside the .app bundle
         NSApplication.shared.setActivationPolicy(.regular)
         // screenshots: -appearance light|dark
-        switch UserDefaults.standard.string(forKey: "appearance") {
+        switch UserDefaults.standard.string(forKey: "appearance") {   // screenshots: -appearance light|dark
         case "light": NSApplication.shared.appearance = NSAppearance(named: .aqua)
         case "dark": NSApplication.shared.appearance = NSAppearance(named: .darkAqua)
-        default: break
+        default: Appearance.apply(UserDefaults.standard.string(forKey: "appearanceMode") ?? "system")
         }
         Snapshot.scheduleIfRequested()
     }
@@ -156,12 +156,27 @@ struct SmartAFCommands: Commands {
         CommandGroup(replacing: .appSettings) {
             Button("Einstellungen …") { model.openSettings() }.keyboardShortcut(",")
         }
+        CommandGroup(after: .toolbar) {
+            Menu("Darstellung") {
+                ForEach(Appearance.allCases, id: \.self) { a in
+                    Button(a.label) { UserDefaults.standard.set(a.rawValue, forKey: "appearanceMode"); Appearance.apply(a.rawValue) }
+                }
+            }
+            Button("Darstellung wechseln") {
+                let next = (Appearance(rawValue: UserDefaults.standard.string(forKey: "appearanceMode") ?? "system") ?? .system).next
+                UserDefaults.standard.set(next.rawValue, forKey: "appearanceMode")
+                Appearance.apply(next.rawValue)
+            }
+            .keyboardShortcut("l", modifiers: [.command, .shift])
+        }
         CommandMenu("Lernen") {
             Button("Suchen / Befehl …") { model.showPalette = true }.keyboardShortcut("k")
             Button("Kontrast-Modus") { model.contrastQuery = nil; model.openContrast() }.keyboardShortcut("k", modifiers: [.command, .shift])
             Button("Audio-Briefing") { model.startBriefing() }.keyboardShortcut("a", modifiers: [.command, .shift])
             Button("Heute") { model.page = .today }.keyboardShortcut("1")
-            Button("Wiederholen") { model.page = .review }.keyboardShortcut("2")
+            Button("News") { model.page = .news }.keyboardShortcut("2")
+            Button("Bibliothek") { model.page = .library }.keyboardShortcut("3")
+            Button("Wiederholen") { model.page = .review }.keyboardShortcut("4")
             Button("Synchronisieren") { Task { await model.sync() } }.keyboardShortcut("r")
         }
     }

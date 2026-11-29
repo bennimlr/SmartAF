@@ -241,6 +241,8 @@ struct ReaderPage: View {
             Button { model.closeOpen() } label: { Text("← Zurück").font(Theme.sans(12)) }.buttonStyle(.plain).foregroundStyle(Theme.mute)
             Text(crumbText).font(Theme.sans(12)).foregroundStyle(Theme.mute)
             Spacer()
+            Button { model.contrastQuery = nil; model.openContrast() } label: { Text("Kontrast ⌘⇧K").font(Theme.sans(12)) }
+                .buttonStyle(.plain).foregroundStyle(Theme.amber)
             Button { openWindow(id: "browser", value: BrowserTarget(url: URL(string: item.url)!, title: item.title, doneID: item.id)) } label: {
                 Text("Original öffnen").font(Theme.sans(12))
             }
