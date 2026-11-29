@@ -128,6 +128,7 @@ struct TrustDetail: View {
                 case let .rated(v, label, basis):
                     LeaningScale(value: v)
                     Text("\(label) – laut \(basis?.label ?? "externer Einstufung")").font(Theme.sans(11.5)).foregroundStyle(Theme.mute)
+                        .fixedSize(horizontal: false, vertical: true)
                 case .unrated:
                     LeaningScale(value: nil)
                     Text("Noch nicht eingestuft. Es gibt keinen erfundenen Wert.").font(Theme.sans(11.5)).foregroundStyle(Theme.mute)
@@ -141,13 +142,17 @@ struct TrustDetail: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("QUELLEN").font(Theme.sans(10.5)).kerning(0.8).foregroundStyle(Theme.mute)
                     ForEach(links, id: \.url) { b in
-                        if let u = URL(string: b.url) { Link(b.label, destination: u).font(Theme.sans(11.5)) }
+                        if let u = URL(string: b.url) {
+                            Link(b.label, destination: u).font(Theme.sans(11.5))
+                                .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                        }
                     }
                 }
             }
         }
         .padding(16)
-        .frame(width: 340)
+        .frame(width: 340, alignment: .leading)
+        .background(Theme.bg)
     }
 
     var sources: [OutletBasis] {
