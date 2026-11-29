@@ -807,6 +807,17 @@ final class AppModel {
         return out
     }
 
+    /// News items are "gelesen", learning content (Wikipedia, videos, podcasts, long reads) "gelernt"
+    func isNewsItem(_ item: LearnItem) -> Bool {
+        if item.format != .article { return false }
+        let names = Set(sourceEntries.filter { $0.topicId == "news" }.map(\.source.name))
+        if names.contains(item.source) { return true }
+        if let f = feedItems.values.joined().first(where: { $0.id == item.id }) { return isNews(f) }
+        return false
+    }
+
+    func doneLabel(_ item: LearnItem) -> String { isNewsItem(item) ? "Gelesen" : "Gelernt" }
+
     func metaLine(_ f: FeedItem) -> String {
         let source = f.sourceName.components(separatedBy: " – ").first ?? f.sourceName
         let kind = f.isPodcast ? "Podcast" : (f.isVideo ? "Video" : "Artikel")
@@ -845,8 +856,8 @@ final class AppModel {
     struct NewsBrief { var stories: [StoryClusters.Cluster]; var background: [FeedItem]; var updated: Date; var minutes: Int }
 
     /// DAS WICHTIGSTE HEUTE (≤ 3 stories by outlets × value × freshness, duplicates merged) and HINTERGRUND (2 explainers)
-    func newsBrief() -> NewsBrief {
-        let items = newsItems().filter { !isNoise($0) }
+    func newsBrief(filter: (FeedItem) -> Bool = { _ in true }) -> NewsBrief {
+        let items = newsItems().filter { !isNoise($0) && filter($0) }
         var clusters = StoryClusters.build(items, labels: aiActive ? labels : [:], minOutlets: 1, limit: 40)
         func importance(_ c: StoryClusters.Cluster) -> Double {
             let age = Date().timeIntervalSince(c.freshest ?? .distantPast) / 3600

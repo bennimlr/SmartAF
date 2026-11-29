@@ -186,7 +186,7 @@ struct HoverActions: View {
     var body: some View {
         HStack(spacing: 2) {
             Button("Später") { model.setStatus(item, .queued) }.disabled(model.status(item.id) == .queued)
-            Button("Gelernt") { model.setStatus(item, .done) }.disabled(model.status(item.id) == .done)
+            Button(model.doneLabel(item)) { model.setStatus(item, .done) }.disabled(model.status(item.id) == .done)
             Button("Ausblenden") { model.setStatus(item, .dropped) }
         }
         .buttonStyle(QuietButtonStyle())
@@ -199,7 +199,7 @@ struct ItemMenu: View {
     var body: some View {
         Button("Öffnen") { model.openItem(item) }
         Button("Später") { model.setStatus(item, .queued) }
-        Button("Gelernt") { model.setStatus(item, .done) }
+        Button(model.doneLabel(item)) { model.setStatus(item, .done) }
         Button("Ausblenden") { model.setStatus(item, .dropped) }
         Divider()
         Button("Kontrast") { model.selected = item; model.contrastQuery = nil; model.openContrast() }

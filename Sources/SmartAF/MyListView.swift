@@ -8,7 +8,8 @@ struct ItemActions: View {
 
     var body: some View {
         let status = model.status(item.id)
-        Button(status == .done ? "Gelernt" : "Gelernt ✓", systemImage: status == .done ? "checkmark.circle.fill" : "checkmark.circle") {
+        let label = model.doneLabel(item)
+        Button(status == .done ? label : "\(label) ✓", systemImage: status == .done ? "checkmark.circle.fill" : "checkmark.circle") {
             model.setStatus(item, .done)
         }
         .disabled(status == .done)
@@ -50,36 +51,44 @@ struct MyListView: View {
             (topic == nil || $0.topicId == topic) && model.settings.timeBudget.fits($0.durationMinutes)
         }
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                Text("Meine Liste").font(Theme.serif(28, weight: .semibold))
-                Picker("", selection: $filter) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Meine Liste").font(Theme.serif(32, weight: .semibold))
+                HStack(spacing: 2) {
                     ForEach(Filter.allCases, id: \.self) { f in
-                        Text("\(f.rawValue) (\(model.listItems(f.states).count))").tag(f)
+                        let on = filter == f
+                        Button { withAnimation(Motion.fade) { filter = f } } label: {
+                            HStack(spacing: 4) {
+                                Text(f.rawValue)
+                                Text("\(model.listItems(f.states).count)").font(Theme.mono(10.5)).foregroundStyle(on ? Theme.accent : Theme.faint)
+                            }
+                            .font(Theme.sans(12.5, weight: on ? .semibold : .regular))
+                            .foregroundStyle(on ? Theme.accent : Theme.mute)
+                            .padding(.horizontal, 10).padding(.vertical, 4)
+                            .background(on ? Theme.accentSoft : .clear, in: RoundedRectangle(cornerRadius: 7))
+                        }
+                        .buttonStyle(.plain)
                     }
-                }
-                .pickerStyle(.segmented).labelsHidden()
-                HStack {
-                    Picker("Thema", selection: $topic) {
-                        Text("Alle Themen").tag(String?.none)
-                        ForEach(Topics.all) { t in Text("\(t.emoji) \(t.name)").tag(Optional(t.id)) }
-                    }
-                    .fixedSize()
                     Spacer()
-                    TimePicker()
+                    PillMenu(title: "Thema", options: ["Alle"] + Topics.all.map(\.name),
+                             selection: Binding(get: { topic.flatMap(Topics.byID)?.name ?? "Alle" },
+                                                set: { n in topic = Topics.all.first { $0.name == n }?.id }))
                 }
+                .padding(.top, 14).padding(.bottom, 18)
+
                 if items.isEmpty {
-                    Text(emptyText).foregroundStyle(.secondary).frame(maxWidth: .infinity, minHeight: 120)
+                    Text(emptyText).font(Theme.serif(15)).foregroundStyle(Theme.mute).padding(.vertical, 20)
                 } else {
-                    LazyVStack(alignment: .leading, spacing: 8) {
-                        ForEach(items) { row($0) }
+                    ForEach(items) { it in
+                        Divider().overlay(Theme.line)
+                        ListRow(item: it)
                     }
+                    Divider().overlay(Theme.line)
                 }
             }
-            .padding(28)
-            .frame(maxWidth: 820, alignment: .leading)
+            .padding(.top, 18).padding(.bottom, 40)
+            .frame(width: 640, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
-        .navigationTitle("Meine Liste")
     }
 
     var emptyText: String {
@@ -89,33 +98,6 @@ struct MyListView: View {
         case .done: "Noch nichts erledigt."
         case .archive: "Archiv ist leer."
         }
-    }
-
-    @ViewBuilder func row(_ item: LearnItem) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            Image(systemName: Self.icon(item.format)).font(.title2).foregroundStyle(.secondary).frame(width: 30)
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 6) {
-                    Text(item.title).font(.headline).lineLimit(2)
-                    if item.paid { AboBadge() }
-                }
-                HStack(spacing: 6) {
-                    Text(item.source)
-                    if let m = item.durationMinutes { Text("· \(m) min") }
-                    if let t = item.topicId.flatMap(Topics.byID) { Text("· \(t.emoji) \(t.name)") }
-                    if item.status == .dropped { Text("· verworfen") }
-                }
-                .font(.caption).foregroundStyle(.secondary)
-                HStack {
-                    Button("Öffnen", systemImage: "arrow.up.right.square") { open(item) }
-                    ItemActions(item: item)
-                }
-                .controlSize(.small)
-            }
-            Spacer(minLength: 0)
-        }
-        .padding(12)
-        .raisedCard(12)
     }
 
     func open(_ item: LearnItem) { Jump(model: model, openWindow: openWindow, openURL: openURL).item(item) }
@@ -128,5 +110,52 @@ struct MyListView: View {
         case .wiki: "book"
         case .pdf: "doc.richtext"
         }
+    }
+}
+
+/// Hairline row of Meine Liste: title (serif) + meta; actions on hover / context menu
+struct ListRow: View {
+    @Environment(AppModel.self) private var model
+    let item: LearnItem
+    @State private var hover = false
+
+    var body: some View {
+        let status = model.status(item.id)
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(item.title).font(Theme.serif(16, weight: .semibold)).lineLimit(2)
+                Text(meta).font(Theme.sans(12)).foregroundStyle(Theme.mute).lineLimit(1)
+            }
+            Spacer(minLength: 12)
+            if hover {
+                HStack(spacing: 2) {
+                    Button("Öffnen") { model.openItem(item) }
+                    if status != .done { Button(model.doneLabel(item)) { model.setStatus(item, .done) } }
+                    if status != .archived { Button("Archivieren") { model.setStatus(item, .archived) } }
+                    if status != .queued && status != .new { Button("Wieder auf die Liste") { model.setStatus(item, .queued) } }
+                }
+                .buttonStyle(QuietButtonStyle())
+            } else if item.paid { AboBadge() }
+        }
+        .padding(.vertical, 12)
+        .contentShape(Rectangle())
+        .onHover { hover = $0 }
+        .onTapGesture { model.openItem(item) }
+        .contextMenu { ItemMenu(item: item) }
+    }
+
+    var meta: String {
+        var parts = [item.source.components(separatedBy: " – ").first ?? item.source]
+        switch item.format {
+        case .video: parts.append("Video")
+        case .podcast: parts.append("Podcast")
+        case .wiki: parts.append("Wikipedia")
+        default: break
+        }
+        if let m = item.durationMinutes { parts.append("\(m) Min") }
+        if let t = item.topicId.flatMap(Topics.byID) { parts.append(t.name) }
+        if model.status(item.id) == .done, let d = model.progress.done[item.id] { parts.append("\(model.doneLabel(item)) am \(d)") }
+        if model.status(item.id) == .dropped { parts.append("verworfen") }
+        return parts.joined(separator: " · ")
     }
 }

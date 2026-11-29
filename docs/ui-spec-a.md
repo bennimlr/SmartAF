@@ -43,18 +43,33 @@ Darstellung: System · Hell · Dunkel (Einstellungen and View menu, ⌘⇧L cycl
 
 No button rows. Actions (Später, Gelernt, Ausblenden) via hover, context menu or shortcuts. Click opens the reader.
 
-## News (single column 600 px)
+## News (calm newspaper, column up to 980 px)
 
-- Header: date (uppercase, mute) + serif „News“ left; right „Stand 10:30 · etwa 5 Min“.
-- Label **DAS WICHTIGSTE HEUTE** → at most 3 stories ranked by importance across your sources (outlets covering it,
-  learning value, freshness), duplicates merged: source line 11.5 px mute „tagesschau · 08:12 · aktuell bis Dienstag“
-  (expiry in amber), serif headline 19 px (lead story 24 px); the lead story also shows its original teaser (serif 15
-  mute). Hairlines between stories.
-- Label **HINTERGRUND** → 2 explanatory pieces on the same topics (podcast / explainer / long read, e.g.
-  Deutschlandfunk, Our World in Data) as hairline rows.
-- End line with accent ✓, serif italic: „Du bist auf dem Stand. Neue Meldungen kommen morgen früh.“
-- News expire („aktuell bis …“), then drop out quietly. Kontrast opens inside the article (button / ⌘⇧K).
-- The full queue (Top-Themen, Ressorts, time view) stays in Bibliothek as „Alle Meldungen“.
+- Header: date (uppercase, mute) + serif „News“ left; right „Stand 10:30 · etwa 5 Min“ and a small tab pair
+  **Das Wichtigste | Alle Meldungen** (active = accent-soft + accent text, radius 7).
+- **Filter bar** of calm pills (hairline capsule; active = accent-soft, accent text): **Region** (Österreich,
+  Deutschland, Europa, USA, Welt), **Land** (outlet countries), **Thema** (Politik, Wirtschaft, Wissenschaft,
+  Gesundheit, Kultur, Sport) + „zurücksetzen“. Region/Land from the outlet catalog and the feed section, Thema from the
+  section and the on-device labels. Remembered.
+- **Das Wichtigste**: lead story with a big photo (16:9, radius 8, max 420 px high), source line, serif headline 27,
+  original teaser (serif 15.5 mute); below a 2-column grid with the other (max 2) top stories as cards; then
+  **Hintergrund** as 2 cards with a square thumbnail (84 px) left. End line „✓ Du bist auf dem Stand …“.
+- **Alle Meldungen**: the same story cards in an adaptive grid (min 250 px), grouped by section (Welt, Europa, Österreich
+  & Deutschland, Wirtschaft, Wissenschaft & Tech, Gesundheit, Kultur) with count, newest 6 + „alle n anzeigen“.
+- **Story card**: photo on top (feed image → article og:image, fetched lazily and cached → else a calm source-coloured
+  placeholder with the outlet name, never a broken box), source line, serif headline, 2-line original teaser; actions
+  on hover / context menu.
+- **Source line** (always visible): outlet · time · „n Quellen“ · **trust dots (1–5)** · **leaning marker + label**
+  („Mitte-links“) · „Meinung“ for opinion pieces · Abo · „aktuell bis …“ (amber). Clicking the dots opens the
+  explanation (where the score comes from). Same badge in the reader crumb.
+- News expire, then drop out quietly. Kontrast opens inside the article (button / ⌘⇧K).
+
+## Meine Liste
+
+Column 640 px: serif „Meine Liste“, calm tab pills Queue · In Arbeit · Erledigt · Archiv (with counts) and a Thema
+pill; hairline rows with serif title (16 semibold) and a meta line (source · format · length · topic · „Gelesen am …“);
+actions on hover (Öffnen, Gelesen/Gelernt, Archivieren, Wieder auf die Liste) and in the context menu.
+**Wording**: news items are „Gelesen“, learning content (Wikipedia, videos, podcasts, long reads) „Gelernt“.
 
 ## Bibliothek (single column 600 px)
 
