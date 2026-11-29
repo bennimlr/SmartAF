@@ -68,7 +68,7 @@ object Daily {
             val savedBg = AppModel.dayList("news-bg-v2")
             if (!saved.isNullOrEmpty()) return NewsPlan(saved, savedBg ?: emptyList(), countsFor(saved))
         }
-        val built = News.build(AppModel.newsItems().filter { filter.matches(it) }, worthwhileOnly = true)
+        val built = News.build(AppModel.newsItems().filter { filter.matches(it) }, worthwhileOnly = !filter.wantsAll)
         val stories = (built.top.map { it.lead } + built.rest).take(3)
         if (stories.isEmpty()) return NewsPlan(emptyList(), emptyList(), emptyMap())
         val today = todayPlan().map { it.id }.toSet()

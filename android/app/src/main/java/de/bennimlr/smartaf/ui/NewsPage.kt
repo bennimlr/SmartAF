@@ -25,56 +25,108 @@ import androidx.compose.ui.unit.dp
 import coil.compose.SubcomposeAsyncImage
 import de.bennimlr.smartaf.*
 
-/** Region · Land der Medien · Thema – plain keyword rules, the same idea as the Mac */
+/** Region · Land der Medien · Thema – plain keyword rules, the same taxonomy as the Mac (docs/ui-spec-a.md) */
 data class NewsFilter(val region: String? = null, val country: String? = null, val topic: String? = null) {
     val isEmpty get() = region == null && country == null && topic == null
-    fun matches(f: FeedItem) = (region == null || NewsFacets.region(f) == region) &&
-        (country == null || Kontrast.country(f.sourceName) == country) && (topic == null || NewsFacets.topic(f) == topic)
+    /** Sport is hidden from "Nur Lohnendes" – but when you ask for it, you get it */
+    val wantsAll get() = topic == "Sport"
+    fun matches(f: FeedItem) = (region == null || region in NewsFacets.regions(f)) &&
+        (country == null || NewsFacets.mediaCountry(f) == country) && (topic == null || NewsFacets.topic(f) == topic)
 }
 
 object NewsFacets {
-    val REGIONS = listOf("Österreich", "Deutschland", "Europa", "Welt")
-    val COUNTRIES = listOf("AT" to "Österreich", "DE" to "Deutschland", "GB" to "Großbritannien", "US" to "USA")
-    val TOPICS = listOf("Politik", "Wirtschaft", "Wissenschaft & Tech", "Gesundheit", "Kultur", "Panorama")
+    val REGIONS = listOf("Österreich", "Deutschland", "Schweiz", "Europa", "USA", "Nahost", "Russland & Ukraine", "Asien", "Afrika", "Lateinamerika")
+    val COUNTRIES = listOf("AT" to "Österreich", "DE" to "Deutschland", "CH" to "Schweiz", "GB" to "Großbritannien", "US" to "USA", "FR" to "Frankreich")
+    val TOPICS = listOf("Politik", "Wirtschaft", "Wissenschaft", "Technik", "Klima & Umwelt", "Gesundheit", "Kultur", "Sport", "Panorama")
 
-    /** Only real politics is "Politik"; everything else without a clear topic (deaths, accidents, people) is "Panorama" */
-    private val political = listOf("wahl", "election", "regierung", "government", "minister", "parlament", "parliament", "präsident", "president",
-        "partei", "party", "koalition", "coalition", "krieg", " war in ", " war on ", "warfare", "gesetz", "senat", "senate", "kanzler", "chancellor", "abstimmung", "vote",
-        "sanktion", "sanction", "diplomat", "gipfel", "summit", "nato", " eu ", "eu-", "uno", "united nations", "protest", "militär", "military",
-        "armee", "army", "angriff", "attack", "waffenruhe", "ceasefire", "leadership", "deadlock", "regime", "ukraine", "russland", "russia",
-        "gaza", "israel", "iran", "china", "trump", "putin", "netanjahu", "netanyahu", "selenskyj", "zelensky", "politik", "politic", "budget",
-        "bundestag", "nationalrat", "kongress", "congress", "white house", "weißes haus", "asyl", "asylum", "migration", "grenze", "border")
+    private fun w(vararg x: String) = x.toList()
 
-    private val at = listOf("österreich", "wien", "nationalrat", "övp", "spö", "fpö", "neos", "stocker", "babler", "kickl", "steiermark", "tirol",
-        "salzburg", "kärnten", "vorarlberg", "burgenland", "niederösterreich", "oberösterreich", "linz", "graz", "innsbruck", "austria")
-    private val de = listOf("deutschland", "berlin", "bundestag", "bundesregierung", "merz", "scholz", "cdu", "csu", "spd", "afd", "fdp", "bsw",
-        "bayern", "hamburg", "sachsen", "nrw", "münchen", "germany", "german ")
-    private val abroad = listOf("ausland", "world", "international", "europe")
+    private val regionWords: List<Pair<String, List<String>>> = listOf(
+        "Österreich" to w("österreich", "wien", "wiener", "nationalrat", "övp", "spö", "fpö", "neos", "stocker", "babler", "kickl", "steiermark", "tirol",
+            "salzburg", "kärnten", "vorarlberg", "burgenland", "niederösterreich", "oberösterreich", "linz", "graz", "innsbruck", "austria", "austrian"),
+        "Deutschland" to w("deutschland", "deutsche ", "berlin", "bundestag", "bundesregierung", "merz", "scholz", "cdu", "csu", "spd", "afd", " fdp", "bsw",
+            "bayern", "hamburg", "sachsen", "nrw", "münchen", "köln", "frankfurt", "germany", "german "),
+        "Schweiz" to w("schweiz", "schweizer", "zürich", " bern ", "genf", "basel", "switzerland", "swiss"),
+        "Europa" to w(" eu ", " eu-", "europa", "europäisch", "brüssel", "von der leyen", "frankreich", " paris", "macron", "italien", " rom ", "meloni",
+            "spanien", "madrid", "polen", "ungarn", "orbán", "orban", "niederlande", "belgien", "griechenland", "tschechien", "slowakei", "rumänien",
+            "großbritannien", "london", "starmer", "europe", "european", "brussels", "france", "french", "italy", "spain", "poland", "hungary",
+            "britain", "british", " uk ", "netherlands", "ireland", "irland", "schweden", "sweden", "dänemark", "norwegen", "finnland"),
+        "USA" to w(" usa", " us-", " u.s.", "united states", " amerika", "washington", "trump", "white house", "weißes haus", "kongress", "congress",
+            "senat", "senate", "new york", "kalifornien", "california", "texas", "florida", "democrats", "republicans", "demokraten", "republikaner"),
+        "Nahost" to w("israel", "gaza", "hamas", "hisbollah", "hezbollah", "libanon", "lebanon", "iran", "teheran", "syrien", "syria", "jemen", "yemen",
+            "saudi", "netanjahu", "netanyahu", "westjordanland", "west bank", "irak", "iraq", "jordanien", "katar", "qatar", "türkei", "turkey", "erdogan"),
+        "Russland & Ukraine" to w("russland", "russia", "russisch", "russian", "moskau", "moscow", "kreml", "kremlin", "putin", "ukraine", "ukrain",
+            "kiew", "kyiv", "selenskyj", "zelensky", "belarus"),
+        "Asien" to w("china", "chinesisch", "chinese", "peking", "beijing", "taiwan", "japan", "tokio", "tokyo", "korea", "indien", "india", "pakistan",
+            "afghanistan", "taliban", "vietnam", "thailand", "indonesien", "indonesia", "philippinen", "philippines", "hongkong", "hong kong", "myanmar", "xi jinping"),
+        "Afrika" to w("afrika", "africa", "nigeria", "kenia", "kenya", "südafrika", "south africa", "äthiopien", "ethiopia", "sudan", "kongo", "congo",
+            " mali", "ägypten", "egypt", "libyen", "libya", "somalia", "ruanda", "rwanda", "ghana", "marokko", "morocco", "algerien", "tunesien"),
+        "Lateinamerika" to w("brasilien", "brazil", "mexiko", "mexico", "argentinien", "argentina", "venezuela", "kolumbien", "colombia", "chile",
+            "peru", "kuba", " cuba", "lula", "milei", "lateinamerika", "latin america", "ecuador", "bolivien", "haiti"),
+    )
 
-    fun region(f: FeedItem): String {
-        val text = " " + (f.title + " " + f.summary.take(200)).lowercase() + " "
+    private val topicWords: List<Pair<String, List<String>>> = listOf(
+        "Sport" to w("fußball", "fussball", "bundesliga", "champions league", "europa league", "premier league", "tennis", "formel 1", "formel-1", "formula 1",
+            "ski-", "skirennen", "weltcup", "world cup", "olympia", "olympic", "nba", "nfl", "nhl", "spieltag", "trainer", "torjäger", "elfmeter",
+            "football", "soccer", " match ", " goal", " tor ", "sieg gegen", "win over", "medaille", "medal", " rennen", " race ", "wm-", "em-", " finale"),
+        "Wirtschaft" to w("wirtschaft", "konjunktur", "inflation", "zinsen", "ezb", "börse", "aktie", "dax", "unternehmen", "konzern", "bank", "arbeitsmarkt",
+            "arbeitslos", "insolvenz", "zoll", "zölle", " handel", "steuer", "economy", "economic", "market", "stocks", "shares", "interest rate", "tariff",
+            "trade", "company", "profit", "earnings", "recession", "gdp", "bip", "umsatz", " gewinn", " jobs ", "pleite", "investor", "preise", "prices"),
+        "Technik" to w(" ki ", "künstliche intelligenz", " ai ", "artificial intelligence", "software", "internet", "digital", "smartphone", "apple", "google",
+            "microsoft", "openai", "meta ", " chip", "halbleiter", "cyber", "hacker", " app ", "social media", "tiktok", "roboter", "robot", "tesla", "elektroauto",
+            "electric car", "computer", " daten", " data ", "quantum", "quanten"),
+        "Klima & Umwelt" to w("klima", "climate", "erderwärmung", "global warming", "co2", "emission", "umwelt", "environment", "hitze", "heatwave",
+            "dürre", "drought", "überschwemmung", "hochwasser", "flood", "waldbrand", "wildfire", "artensterben", "biodiversity", "energiewende",
+            "solar", "windkraft", "wind power", "plastik", "plastic", "gletscher", "glacier", "cop3"),
+        "Wissenschaft" to w("forsch", "studie", "wissenschaft", "weltraum", "nasa", " esa ", "rakete", "physik", "astronom", "science", "research", "study",
+            "space", "scientist", "archäolog", "archaeolog", "fossil", "dinosaur", "universität", "university", "entdeckt", "discovered", "teleskop", "telescope"),
+        "Gesundheit" to w("gesundheit", "krankheit", "virus", "impf", "klinik", "spital", "krankenhaus", "ärzt", "medizin", "pflege", "health", "disease",
+            "vaccine", "hospital", "doctor", "cancer", "krebs", "nhs", "patient", "pandemie", "pandemic", "medikament", "drug", "therapie"),
+        "Kultur" to w("kultur", "film", "kino", "musik", "konzert", "buch", "roman", "literatur", "theater", " oper", "museum", "ausstellung", "kunst",
+            "culture", "music", "book", "novel", "theatre", "exhibition", "artist", "festival", " band", "sänger", "singer", "musiker", "musician",
+            "album", " song", " hits", "schauspieler", "actor", "actress", "regisseur", "oscar", "grammy", "rockstar", "popstar", "komponist",
+            "composer", "dirigent", "serie", "netflix", "streaming"),
+        "Politik" to w(" wahl", "election", "regierung", "government", "minister", "parlament", "parliament", "präsident", "president", "partei", "party",
+            "koalition", "coalition", "krieg", " war in ", " war on ", "warfare", "gesetz", "senat", "senate", "kanzler", "chancellor", "abstimmung",
+            "vote", "sanktion", "sanction", "diplomat", "gipfel", "summit", " nato", " eu ", " uno ", "united nations", "protest", "militär", "military",
+            "armee", "army", "angriff", "attack", "waffenruhe", "ceasefire", "leadership", "regime", "politik", "politic", "bundestag", "nationalrat",
+            "kongress", "congress", "asyl", "asylum", "migration", "grenze", "border", "trump", "putin", "selenskyj", "zelensky", "netanjahu", "netanyahu"),
+    )
+
+    /** Section of the feed ("tagesschau – Wirtschaft") wins over keywords */
+    private val sectionTopic = listOf("sport" to "Sport", "wirtschaft" to "Wirtschaft", "business" to "Wirtschaft", "economy" to "Wirtschaft",
+        "markets" to "Wirtschaft", "technolog" to "Technik", "tech" to "Technik", "digital" to "Technik", "climate" to "Klima & Umwelt",
+        "klima" to "Klima & Umwelt", "environment" to "Klima & Umwelt", "science" to "Wissenschaft", "wissen" to "Wissenschaft",
+        "health" to "Gesundheit", "gesundheit" to "Gesundheit", "kultur" to "Kultur", "culture" to "Kultur", "entertainment" to "Kultur",
+        "arts" to "Kultur", "panorama" to "Panorama", "politik" to "Politik", "politics" to "Politik")
+
+    private val cache = java.util.concurrent.ConcurrentHashMap<String, Pair<String, Set<String>>>()
+
+    private fun text(f: FeedItem) = " " + (f.title + " " + f.summary.take(300)).lowercase() + " "
+
+    private fun classify(f: FeedItem): Pair<String, Set<String>> = cache.getOrPut(f.id) {
+        val t = text(f)
         val section = f.sourceName.lowercase().substringAfter(" – ", "")
-        if (at.any { text.contains(it) }) return "Österreich"
-        if (de.any { text.contains(it) }) return "Deutschland"
-        if (News.ressort(f) == "Europa") return "Europa"
-        if (abroad.none { section.contains(it) }) {
-            // domestic sections of a national outlet ("Inland", plain "ORF News") count for its country
-            val c = Kontrast.country(f.sourceName)
-            if (section.contains("inland") || section.contains("österreich") || section.contains("deutschland")) {
-                if (c == "AT") return "Österreich"
-                if (c == "DE") return "Deutschland"
-            }
+        val topic = sectionTopic.firstOrNull { section.contains(it.first) }?.second
+            ?: topicWords.map { (name, words) -> name to words.count { t.contains(it) } }.filter { it.second > 0 }
+                .maxWithOrNull(compareBy<Pair<String, Int>> { it.second }.thenBy { if (it.first == "Politik") 0 else 1 })?.first
+            ?: "Panorama"
+        val regions = regionWords.filter { (_, words) -> words.any { t.contains(it) } }.map { it.first }.toMutableSet()
+        if (regions.isEmpty() && (section.contains("inland") || section.isEmpty())) {
+            when (mediaCountry(f)) { "AT" -> regions += "Österreich"; "DE" -> regions += "Deutschland"; "CH" -> regions += "Schweiz" }
         }
-        return "Welt"
+        topic to regions
     }
 
-    fun topic(f: FeedItem): String = when (val r = News.ressort(f)) {
-        "Welt", "Europa", "Österreich & Deutschland" -> {
-            val text = " " + (f.title + " " + f.summary.take(200)).lowercase() + " "
-            if (political.any { text.contains(it) }) "Politik" else "Panorama"
-        }
-        else -> r
-    }
+    fun topic(f: FeedItem) = classify(f).first
+
+    /** A story can be about several places ("Trump trifft Putin" = USA and Russland & Ukraine) */
+    fun regions(f: FeedItem) = classify(f).second
+
+    fun region(f: FeedItem) = regions(f).firstOrNull() ?: "Welt"
+
+    /** Where the outlet is from: the shared outlet catalog first, then the built-in list */
+    fun mediaCountry(f: FeedItem): String = Trust.outlet(f.sourceName)?.country?.uppercase()?.takeIf { it.length == 2 } ?: Kontrast.country(f.sourceName)
 }
 
 /** The photo of a news item: from the feed, else the page's preview image. Nothing (no placeholder) when there is none. */
@@ -144,11 +196,15 @@ private fun NewsCard(f: FeedItem, outlets: Int, until: String?, eyebrow: String?
 }
 
 @Composable
-private fun FilterRow(label: String, options: List<Pair<String, String>>, selected: String?, onSelect: (String?) -> Unit) {
+private fun FilterRow(label: String, options: List<Pair<String, String>>, counts: Map<String, Int>, selected: String?, onSelect: (String?) -> Unit) {
     Row(Modifier.horizontalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, style = T.sans(12), color = T.c.faint, modifier = Modifier.width(64.dp))
         Pill("Alle", selected == null) { onSelect(null) }
-        for ((k, text) in options) Pill(text, selected == k) { onSelect(if (selected == k) null else k) }
+        for ((k, text) in options) {
+            val n = counts[k] ?: 0
+            if (n == 0 && selected != k) continue
+            Pill("$text $n", selected == k) { onSelect(if (selected == k) null else k) }
+        }
     }
 }
 
@@ -165,8 +221,18 @@ fun NewsTodayScreen() {
     var showFilter by rememberSaveable { mutableStateOf(false) }
     val filter = NewsFilter(region, country, topic)
     val plan = remember(feeds, today, filter) { runCatching { Daily.newsPlan(filter) }.getOrElse { Daily.NewsPlan(emptyList(), emptyList(), emptyMap()) } }
+    // how many messages each filter option would show, given the other two choices
+    val pool = remember(feeds, v) { AppModel.newsItems() }
+    fun counts(pick: (FeedItem) -> Collection<String>, without: NewsFilter): Map<String, Int> =
+        pool.filter { without.matches(it) && (without.wantsAll || News.worthwhile(it)) }.flatMap(pick).groupingBy { it }.eachCount()
+    val regionCounts = remember(pool, country, topic) { counts({ NewsFacets.regions(it) }, NewsFilter(null, country, topic)) }
+    val countryCounts = remember(pool, region, topic) { counts({ listOf(NewsFacets.mediaCountry(it)) }, NewsFilter(region, null, topic)) }
+    val topicCounts = remember(pool, region, country) {
+        pool.filter { NewsFilter(region, country, null).matches(it) }.filter { News.worthwhile(it) || NewsFacets.topic(it) == "Sport" }
+            .map { NewsFacets.topic(it) }.groupingBy { it }.eachCount()
+    }
     val all = remember(feeds, v, filter) { runCatching {
-        val built = News.build(AppModel.newsItems().filter { filter.matches(it) }, worthwhileOnly = true)
+        val built = News.build(pool.filter { filter.matches(it) }, worthwhileOnly = !filter.wantsAll)
         (built.top.map { it.lead to it.outlets.size } + built.rest.map { it to 1 }).sortedByDescending { it.first.published ?: 0 }
     }.getOrElse { emptyList() } }
     val minutes = remember(plan) { plan.stories.size + plan.background.sumOf { minOf(it.minutes ?: 3, 4) } }
@@ -184,9 +250,9 @@ fun NewsTodayScreen() {
                 TextButton(onClick = { showFilter = !showFilter }) { Text(if (showFilter) "Fertig" else "Filter", style = T.sans(13, FontWeight.Medium)) }
             }
             if (showFilter) {
-                FilterRow("Region", NewsFacets.REGIONS.map { it to it }, region) { region = it }
-                FilterRow("Medien", NewsFacets.COUNTRIES.map { it.first to Kontrast.flag(it.first) + " " + it.second }, country) { country = it }
-                FilterRow("Thema", NewsFacets.TOPICS.map { it to it }, topic) { topic = it }
+                FilterRow("Thema", NewsFacets.TOPICS.map { it to it }, topicCounts, topic) { topic = it }
+                FilterRow("Region", NewsFacets.REGIONS.map { it to it }, regionCounts, region) { region = it }
+                FilterRow("Medien", NewsFacets.COUNTRIES.map { it.first to Kontrast.flag(it.first) + " " + it.second }, countryCounts, country) { country = it }
                 Spacer(Modifier.height(8.dp))
             }
             Hairline()
