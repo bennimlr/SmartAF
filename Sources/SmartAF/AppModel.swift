@@ -155,6 +155,7 @@ final class AppModel {
         settings = DiskStore.load(LocalSettings.self, "settings") ?? LocalSettings()
         cards = DiskStore.load([Card].self, "cards") ?? []
         progress = DiskStore.load(LearnProgress.self, "progress") ?? LearnProgress()
+        progress.expireNews(today: DayKey.logicalToday(dayStart: settings.dayStart))
         pending = DiskStore.load([PendingGrade].self, "pending") ?? []
         pendingCards = DiskStore.load([Card].self, "pendingcards") ?? []
         vitalCache = (DiskStore.load([String: [String]].self, "vital") ?? [:]).filter { $0.value.count >= 20 }
@@ -245,18 +246,40 @@ final class AppModel {
         }
     }
 
+    /// tracker/smartaf (the whole copy, as before) plus the small shard documents in smartaf/ (see SyncShards).
+    /// Fields written by the phone that this app does not know are kept, nothing is removed from the cloud.
     private func syncProgress() async throws {
         guard let client else { return }
-        if let doc = try await client.get("tracker/smartaf"), let json = doc["data"] as? String,
-           let remote = try? JSONDecoder().decode(LearnProgress.self, from: Data(json.utf8)) {
-            let merged = progress.merged(with: remote)
-            if merged != progress { progress = merged; DiskStore.save(progress, "progress") }
-            if merged == remote && !progressDirty { return }
+        let remoteText = try await client.get("tracker/smartaf")?["data"] as? String
+        let blob = remoteText.flatMap { try? JSONDecoder().decode(LearnProgress.self, from: Data($0.utf8)) }
+        var shards: [String: String] = [:]
+        for doc in try await client.list(SyncShards.collection) {
+            if let id = doc["id"] as? String, SyncShards.isShard(id), let data = doc["data"] as? String { shards[id] = data }
         }
-        let data = String(data: try JSONEncoder().encode(progress), encoding: .utf8) ?? "{}"
-        try await client.commit([.update(path: "tracker/smartaf", fields: ["data": data, "app": "SmartAF macOS"], mask: ["data", "app"])])
+        let remote = SyncShards.apply(shards, to: blob ?? LearnProgress())
+        var merged = progress.merged(with: remote)
+        merged.expireNews(today: today)
+        if merged != progress { progress = merged; DiskStore.save(progress, "progress") }
+
+        let now = Date().timeIntervalSince1970 * 1000
+        var writes: [FirestoreWrite] = SyncShards.changes(merged, remote: shards).map { id, data in
+            .set(path: "\(SyncShards.collection)/\(id)", fields: ["data": data, "updatedAt": now, "app": "SmartAF macOS"])
+        }
+        if blob == nil || merged != blob || progressDirty {
+            let data = SyncShards.preservingUnknown(try JSONEncoder().encode(merged), remote: remoteText)
+            writes.append(.update(path: "tracker/smartaf", fields: ["data": String(data: data, encoding: .utf8) ?? "{}", "app": "SmartAF macOS"], mask: ["data", "app"]))
+        }
+        // a commit takes at most 500 writes; there are at most 33 here
+        if !writes.isEmpty { try await client.commit(writes) }
         progressDirty = false
     }
+
+    func setPinned(_ item: LearnItem, _ on: Bool) {
+        progress.setPinned(item, on, day: today)
+        pushProgressSoon()
+    }
+
+    func isPinned(_ id: String) -> Bool { progress.items[id]?.pinned ?? false }
 
     private func pushProgressSoon() {
         progressDirty = true

@@ -201,6 +201,9 @@ struct ItemMenu: View {
         Button("Später") { model.setStatus(item, .queued) }
         Button(model.doneLabel(item)) { model.setStatus(item, .done) }
         Button("Ausblenden") { model.setStatus(item, .dropped) }
+        if item.topicId == "news" {
+            Button(model.isPinned(item.id) ? "Nicht mehr anpinnen" : "Als zeitloses Wissen anpinnen") { model.setPinned(item, !model.isPinned(item.id)) }
+        }
         Divider()
         Button("Kontrast") { model.selected = item; model.contrastQuery = nil; model.openContrast() }
     }
