@@ -169,7 +169,7 @@ public enum TrustScore {
             value = (value ?? 3) - minus
             let text = r.count == 0
                 ? "Presserat \(r.year): kein Verstoß" + (r.cases.map { " bei \($0) Beschwerden" } ?? "")
-                : "Presserat \(r.year): \(r.count) Verstoß\(r.count == 1 ? "" : "e") gegen den Ehrenkodex"
+                : "Presserat \(r.year): \(r.count) \(r.count == 1 ? "Verstoß" : "Verstöße") gegen den Ehrenkodex"
             reasons.append(Reason(text: text, delta: -minus, basis: catalog.basis[r.basis]))
         }
         return value.map { ($0, reasons) }
