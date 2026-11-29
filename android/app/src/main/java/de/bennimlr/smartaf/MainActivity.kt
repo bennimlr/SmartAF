@@ -15,6 +15,12 @@ import de.bennimlr.smartaf.ui.SmartTheme
 class SmartApp : Application() {
     override fun onCreate() {
         super.onCreate()
+        // keep the last crash on the phone so it can be shown (and copied) under Einstellungen
+        val previous = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { t, e ->
+            runCatching { java.io.File(filesDir, "crash.txt").writeText(java.text.SimpleDateFormat("d.M. HH:mm", java.util.Locale.GERMANY).format(System.currentTimeMillis()) + "\n" + e.stackTraceToString().take(6000)) }
+            previous?.uncaughtException(t, e)
+        }
         AppModel.init(this)
         // whenever the app comes to the front: pull what the Mac did, fetch new items if the list is old
         ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {

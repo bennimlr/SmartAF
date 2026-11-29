@@ -30,7 +30,9 @@ import java.security.MessageDigest
 object Net {
     const val UA = "Mozilla/5.0 (Linux; Android 14; SM-S921B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36"
 
-    fun get(url: String, timeout: Int = 15000): String? {
+    fun get(url: String, timeout: Int = 15000): String? = try { fetch(url, timeout) } catch (_: Exception) { null }
+
+    private fun fetch(url: String, timeout: Int): String? {
         var u = url
         repeat(6) {
             val c = (URL(u).openConnection() as HttpURLConnection).apply {
@@ -227,6 +229,24 @@ object AppModel {
 
     fun saveDayList(key: String, items: List<FeedItem>) {
         prefs.edit().putString("plan-$key", JSONObject().put("day", today).put("items", JSONArray(items.map { it.toJson() })).toString()).apply()
+    }
+
+    private val pageImages = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    /** Photo for a news item: the feed's own image, else the page's og:image (fetched once, kept in memory) */
+    suspend fun pageImage(link: String): String? {
+        pageImages[link]?.let { return it.ifEmpty { null } }
+        if (!link.startsWith("http")) return null
+        val found = try { withContext(Dispatchers.IO) {
+            val html = Net.get(link, 8000)?.take(200_000) ?: return@withContext null
+            listOf("<meta[^>]+property=[\"']og:image[\"'][^>]+content=[\"']([^\"']+)", "<meta[^>]+content=[\"']([^\"']+)[\"'][^>]+property=[\"']og:image",
+                "<meta[^>]+name=[\"']twitter:image[\"'][^>]+content=[\"']([^\"']+)")
+                .firstNotNullOfOrNull { Regex(it, RegexOption.IGNORE_CASE).find(html)?.groupValues?.get(1) }
+                ?.replace("&amp;", "&")?.let { if (it.startsWith("//")) "https:$it" else if (it.startsWith("/")) java.net.URL(java.net.URL(link), it).toString() else it }
+        } } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { null }
+            ?.takeIf { it.startsWith("http") }
+        pageImages[link] = found ?: ""
+        return found
     }
 
     fun seen(id: String) = progress.json.optJSONObject("seen")?.has(id) == true

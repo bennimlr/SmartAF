@@ -216,6 +216,16 @@ class Progress(val json: JSONObject = JSONObject()) {
         if (!s.has(id)) { s.put(id, day); touch() }
     }
 
+    /** News: "Gelesen" – off the page, but it does not count as learned */
+    fun markRead(item: LearnItem, day: String) {
+        val t = now()
+        val old = item(item.id) ?: item
+        obj("items").put(item.id, old.copy(status = ItemStatus.DONE, updatedAt = t, addedAt = old.addedAt.ifEmpty { day }).toJson())
+        if (!obj("seen").has(item.id)) obj("seen").put(item.id, day)
+        touch(t)
+        pruneItems()
+    }
+
     fun markDone(id: String, day: String) {
         item(id)?.let { if (it.status != ItemStatus.DONE) obj("items").put(id, it.copy(status = ItemStatus.DONE, updatedAt = now()).toJson()) }
         val done = obj("done")
