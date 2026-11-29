@@ -363,7 +363,8 @@ object AppModel {
         val counts = mutableMapOf<String, Int>()
         for (i in 0 until stories.length()) {
             val st = stories.optJSONObject(i) ?: continue
-            val url = st.optString("url").ifEmpty { continue }
+            val url = st.optString("url")
+            if (url.isEmpty()) continue
             val country = st.optString("country")
             val firstOutlet = st.optJSONArray("outlets")?.optJSONObject(0)
             items += FeedItem(title = st.optString("title"), link = url, summary = st.optString("teaser"), published = time(st.optString("published")),
