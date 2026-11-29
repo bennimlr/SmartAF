@@ -39,6 +39,7 @@ jobs:
           SMARTAF_CONNECT: ${{ secrets.SMARTAF_CONNECT }}
           # pushes (also on branches) only build and print the edition, they never upload
           DRY_RUN: ${{ github.event_name == 'push' && '1' || '' }}
+          PROBE: ${{ github.event_name == 'push' && '1' || '' }}
           OUT: edition.json
         run: .build/release/Redaktion
       - uses: actions/upload-artifact@v4

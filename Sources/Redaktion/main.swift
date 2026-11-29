@@ -210,6 +210,16 @@ for st in stories.prefix(12) {
     log("  \(st.count)× \(st.breaking == true ? "EIL " : "")[\(st.regions.joined(separator: "/")) · \(st.theme)] \(st.title.prefix(90)) – \(st.outlets.map(\.name).joined(separator: ", ").prefix(80))")
 }
 
+// One-off check for the sync redesign: may the app write its own collection under users/{uid}/? (logs only)
+if env["PROBE"] == "1", let client {
+    for path in ["smartaf/probe", "smartafItems/probe", "tracker/smartaf-probe"] {
+        do {
+            try await client.commit([.set(path: path, fields: ["probe": iso.string(from: now)])])
+            log("PROBE \(path): schreiben erlaubt")
+        } catch { log("PROBE \(path): \(error)") }
+    }
+}
+
 if env["DRY_RUN"] == "1" { log("Probelauf (push): nichts hochgeladen") } else if let client {
     let json = String(data: data, encoding: .utf8) ?? "{}"
     do {
