@@ -256,6 +256,15 @@ fun SettingsScreen() {
             Section("Inhalte")
             MoreRow("Quellen", "Ein- und ausschalten, eigene hinzufügen (RSS, @YouTube, Podcast)") { nav.push(Screen.Sources) }
             MoreRow("Feeds neu laden", if (AppModel.lastFetch > 0) "Zuletzt ${ago(AppModel.lastFetch)}" else "Noch nie") { AppModel.refreshFeeds() }
+            val crash = remember { runCatching { java.io.File(ctx.filesDir, "crash.txt").takeIf { it.exists() }?.readText() }.getOrNull() }
+            if (crash != null) {
+                Section("Letzter Absturz")
+                Text(crash.lines().take(8).joinToString("\n"), style = T.mono(11), color = T.c.mute, modifier = Modifier.padding(horizontal = 20.dp))
+                Row(Modifier.padding(horizontal = 12.dp)) {
+                    TextButton(onClick = { ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, crash), null)) }) { Text("Teilen") }
+                    TextButton(onClick = { java.io.File(ctx.filesDir, "crash.txt").delete() }) { Text("Löschen", color = T.c.mute) }
+                }
+            }
             Section("Über")
             Text("SmartAF für Android · ${BuildConfigInfo.version(ctx)}\nNur von Menschen gemachte Quellen. Nichts wird generiert: Sortierung nach einfachen Regeln und deinen Sternen, direkt auf dem Handy.",
                 style = T.sans(13), color = T.c.mute, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))

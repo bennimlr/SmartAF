@@ -153,11 +153,11 @@ fun NewsTodayScreen() {
     var topic by rememberSaveable { mutableStateOf<String?>(null) }
     var showFilter by rememberSaveable { mutableStateOf(false) }
     val filter = NewsFilter(region, country, topic)
-    val plan = remember(feeds, today, filter) { Daily.newsPlan(filter) }
-    val all = remember(feeds, v, filter) {
+    val plan = remember(feeds, today, filter) { runCatching { Daily.newsPlan(filter) }.getOrElse { Daily.NewsPlan(emptyList(), emptyList(), emptyMap()) } }
+    val all = remember(feeds, v, filter) { runCatching {
         val built = News.build(AppModel.newsItems().filter { filter.matches(it) }, worthwhileOnly = true)
         (built.top.map { it.lead to it.outlets.size } + built.rest.map { it to 1 }).sortedByDescending { it.first.published ?: 0 }
-    }
+    }.getOrElse { emptyList() } }
     val minutes = remember(plan) { plan.stories.size + plan.background.sumOf { minOf(it.minutes ?: 3, 4) } }
     val stand = if (AppModel.lastFetch > 0) "Stand ${Daily.clock(AppModel.lastFetch)} · etwa ${maxOf(2, minutes)} Min" else null
 
