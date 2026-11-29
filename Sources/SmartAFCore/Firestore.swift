@@ -37,7 +37,9 @@ public enum FirestoreValue {
             if d == d.rounded(), abs(d) < 1e15 { return ["integerValue": String(Int(d))] }
             return ["doubleValue": d]
         case let n as NSNumber:
+            #if canImport(Darwin)
             if CFGetTypeID(n) == CFBooleanGetTypeID() { return ["booleanValue": n.boolValue] }
+            #endif
             return encode(n.doubleValue)
         case let s as String: return ["stringValue": s]
         case let a as [Any]: return ["arrayValue": ["values": a.map(encode)]]
