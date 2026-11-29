@@ -65,7 +65,7 @@ public struct LearnItem: Codable, Hashable, Identifiable, Sendable {
         self.addedAt = addedAt; self.progress = progress; self.paid = paid; self.updatedAt = updatedAt
     }
 
-    enum CodingKeys: String, CodingKey { case id, title, source, sourceKind, format, url, durationMinutes, topicId, status, addedAt, progress, paid, updatedAt }
+    enum CodingKeys: String, CodingKey { case id, title, source, sourceKind, format, url, durationMinutes, topicId, status, addedAt, progress, paid, updatedAt, pinned }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
