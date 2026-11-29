@@ -102,7 +102,7 @@ struct CenterColumn: View {
             Group {
                 switch model.page {
                 case .today: HeuteView()
-                case .news: NewsBriefView()
+                case .news: NewsSiteView()
                 case .library: LibraryView()
                 case .allNews: NewsPage()
                 case .inbox: QueuePage(kind: .inbox)
