@@ -79,9 +79,9 @@ object News {
 
     data class Story(val items: List<FeedItem>) {
         val outlets = items.map { Contrast.outlet(it.sourceName) }.distinct()
-        val freshest = items.maxOfOrNull { it.published ?: 0 }
+        val freshest = items.maxOfOrNull { it.published ?: 0L }
         /** The lead: a free article with a teaser if there is one, else the freshest */
-        val lead = items.filter { !it.paid && it.summary.length > 40 }.maxByOrNull { it.published ?: 0 } ?: items.maxByOrNull { it.published ?: 0 }!!
+        val lead = items.filter { !it.paid && it.summary.length > 40 }.maxByOrNull { it.published ?: 0L } ?: items.maxByOrNull { it.published ?: 0L }!!
         val names = items.map { it.sourceName.substringBefore(" – ") }.distinct()
     }
 
@@ -93,7 +93,7 @@ object News {
         // a story = items with similar words, or the same names across languages ("Mike Love" in BBC and ZDF)
         class Cluster(val words: MutableSet<String>, val names: MutableSet<String>, val items: MutableList<FeedItem>)
         val clusters = mutableListOf<Cluster>()
-        for (f in shown.sortedByDescending { it.published ?: 0 }) {
+        for (f in shown.sortedByDescending { it.published ?: 0L }) {
             val k = Contrast.keywords(f.title + " " + f.summary.take(120))
             val n = names(f.title)
             if (k.size < 2) { clusters += Cluster(mutableSetOf(), n.toMutableSet(), mutableListOf(f)); continue }
@@ -110,7 +110,7 @@ object News {
             } else clusters += Cluster(k.toMutableSet(), n.toMutableSet(), mutableListOf(f))
         }
         val stories = clusters.map { Story(it.items) }
-        val top = stories.filter { it.outlets.size >= 2 }.sortedWith(compareByDescending<Story> { it.outlets.size }.thenByDescending { it.freshest ?: 0 }).take(8)
+        val top = stories.filter { it.outlets.size >= 2 }.sortedWith(compareByDescending<Story> { it.outlets.size }.thenByDescending { it.freshest ?: 0L }).take(8)
         val inTop = top.flatMap { s -> s.items.map { it.id } }.toSet()
         return Built(top, shown.filter { it.id !in inTop }, lang.size - shown.size, shown)
     }

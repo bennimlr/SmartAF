@@ -364,7 +364,7 @@ object AppModel {
     /** Everything loaded from switched-on sources, newest first */
     fun pool(): List<FeedItem> {
         val on = enabledSources().map { it.source.id }.toSet()
-        return feeds.filterKeys { it in on }.values.flatten().distinctBy { it.id }.sortedByDescending { it.published ?: 0 }
+        return feeds.filterKeys { it in on }.values.flatten().distinctBy { it.id }.sortedByDescending { it.published ?: 0L }
     }
 
     /** Sources whose topic is "Nachrichten" (built-in or moved there) */
@@ -378,7 +378,7 @@ object AppModel {
         val cutoff = System.currentTimeMillis() - 2L * 86_400_000
         return feeds.filterKeys { it in ids }.values.flatten().distinctBy { it.id }
             .filter { (it.published ?: System.currentTimeMillis()) >= cutoff && progress.status(it.id) == ItemStatus.NEW }
-            .sortedByDescending { it.published ?: 0 }
+            .sortedByDescending { it.published ?: 0L }
     }
 
     /** Inbox: new, not yet triaged items from your other sources (last 3 weeks), by signal (your stars) then newest */
@@ -389,7 +389,7 @@ object AppModel {
         val avg = progress.sourceAverages()
         return feeds.filterKeys { it in on }.values.flatten().distinctBy { it.id }
             .filter { (it.published ?: System.currentTimeMillis()) >= cutoff && progress.status(it.id) == ItemStatus.NEW }
-            .sortedWith(compareByDescending<FeedItem> { avg[it.sourceName] ?: 2.5 }.thenByDescending { it.published ?: 0 })
+            .sortedWith(compareByDescending<FeedItem> { avg[it.sourceName] ?: 2.5 }.thenByDescending { it.published ?: 0L })
     }
 
     fun signal(f: FeedItem): Double? = progress.sourceAverages()[f.sourceName]

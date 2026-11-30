@@ -239,8 +239,9 @@ private fun FilterRow(label: String, options: List<Pair<String, String>>, counts
         Pill("Alle", selected == null) { onSelect(null) }
         for ((k, text) in options) {
             val n = counts[k] ?: 0
-            if (n == 0 && selected != k) continue
-            Pill("$text $n", selected == k) { onSelect(if (selected == k) null else k) }
+            // counts unknown (nothing loaded yet): show every option without a number
+            if (counts.isNotEmpty() && n == 0 && selected != k) continue
+            Pill(if (counts.isEmpty()) text else "$text $n", selected == k) { onSelect(if (selected == k) null else k) }
         }
     }
 }
@@ -259,7 +260,7 @@ fun NewsTodayScreen() {
     val filter = NewsFilter(region, country, topic)
     val plan = remember(feeds, today, filter) { runCatching { Daily.newsPlan(filter) }.getOrElse { Daily.NewsPlan(emptyList(), emptyList(), emptyMap()) } }
     // how many messages each filter option would show, given the other two choices
-    val pool = remember(feeds, v) { AppModel.newsItems() }
+    val pool = remember(feeds, v, AppModel.edition) { AppModel.newsItems() }
     fun counts(pick: (FeedItem) -> Collection<String>, without: NewsFilter): Map<String, Int> =
         pool.filter { without.matches(it) && (without.wantsAll || News.worthwhile(it)) }.flatMap(pick).groupingBy { it }.eachCount()
     val regionCounts = remember(pool, country, topic) { counts({ NewsFacets.regions(it) }, NewsFilter(null, country, topic)) }
@@ -270,7 +271,7 @@ fun NewsTodayScreen() {
     }
     val all = remember(feeds, v, filter) { runCatching {
         val built = News.build(pool.filter { filter.matches(it) }, worthwhileOnly = !filter.wantsAll)
-        (built.top.map { it.lead to (AppModel.outletCount(it.lead.id) ?: it.outlets.size) } + built.rest.map { it to (AppModel.outletCount(it.id) ?: 1) }).sortedByDescending { it.first.published ?: 0 }
+        (built.top.map { it.lead to (AppModel.outletCount(it.lead.id) ?: it.outlets.size) } + built.rest.map { it to (AppModel.outletCount(it.id) ?: 1) }).sortedByDescending { it.first.published ?: 0L }
     }.getOrElse { emptyList() } }
     // With the Redaktion's edition: every relevant story (no cap), most important first; the rest under "Weitere Meldungen"
     var moreShown by rememberSaveable { mutableIntStateOf(20) }
