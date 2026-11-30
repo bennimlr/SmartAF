@@ -1227,6 +1227,9 @@ final class MarketsTests: XCTestCase {
         let ids = Markets.allReadings.map(\.id)
         XCTAssertEqual(Set(ids).count, ids.count)
         XCTAssertEqual(Markets.modules.map(\.number), Array(1...Markets.modules.count))
+        // investor.gov glossary slugs render an empty page (seen on the phone, 30 Nov)
+        XCTAssertFalse(Markets.modules.flatMap(\.readings).contains { $0.url.contains("/glossary/") })
+        XCTAssertEqual(Markets.modules.flatMap(\.readings).filter(\.isVideo).count, 9)
         XCTAssertFalse(Topics.byID(Markets.topicId)!.hasDiscovery, "no Wikipedia rotation on Heute")
     }
 

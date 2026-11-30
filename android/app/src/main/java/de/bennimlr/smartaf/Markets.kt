@@ -13,6 +13,7 @@ object Markets {
     data class Reading(val title: String, val source: String, val url: String, val minutes: Int) {
         val id get() = "lp:$url"
         val isWikipedia get() = url.contains("wikipedia.org/wiki/")
+        val isVideo get() = url.startsWith("https://www.youtube.com/watch?v=")
     }
 
     data class Term(val name: String, val wiki: String, val module: String, val aliases: List<String>) {

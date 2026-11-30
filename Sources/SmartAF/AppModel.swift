@@ -1291,8 +1291,8 @@ final class AppModel {
 extension AppModel {
     /// A reading of the learning path as an item (opens in the reader, counts as "gelernt")
     func readingItem(_ r: Markets.Reading) -> LearnItem {
-        progress.items[r.id] ?? LearnItem(id: r.id, title: r.title, source: r.source, sourceKind: r.isWikipedia ? "wikipedia" : "feed",
-                                          format: r.isWikipedia ? .wiki : .article, url: r.url, durationMinutes: r.minutes,
+        progress.items[r.id] ?? LearnItem(id: r.id, title: r.title, source: r.source, sourceKind: r.isVideo ? "youtube" : (r.isWikipedia ? "wikipedia" : "feed"),
+                                          format: r.isVideo ? .video : (r.isWikipedia ? .wiki : .article), url: r.url, durationMinutes: r.minutes,
                                           topicId: Markets.topicId, addedAt: today)
     }
 
