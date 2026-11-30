@@ -119,10 +119,11 @@ object NewsFacets {
     }
 
     /** From the Redaktion when it knows the story (same everywhere), else the phone's own keyword rules */
-    fun topic(f: FeedItem) = AppModel.story(f.id)?.let { if (it.celebrity) "Promis" else it.theme } ?: classify(f).first
+    // an older edition has no theme / regions: then the phone's own keywords decide
+    fun topic(f: FeedItem) = AppModel.story(f.id)?.let { if (it.celebrity) "Promis" else it.theme.ifEmpty { null } } ?: classify(f).first
 
     /** A story can be about several places ("Trump trifft Putin" = USA and Russland & Ukraine) */
-    fun regions(f: FeedItem): Set<String> = AppModel.story(f.id)?.regions?.toSet() ?: classify(f).second
+    fun regions(f: FeedItem): Set<String> = AppModel.story(f.id)?.regions?.takeIf { it.isNotEmpty() }?.toSet() ?: classify(f).second
 
     fun region(f: FeedItem) = regions(f).firstOrNull() ?: "Welt"
 
