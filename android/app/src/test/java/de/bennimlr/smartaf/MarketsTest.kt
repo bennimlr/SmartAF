@@ -27,6 +27,8 @@ class MarketsTest {
         assertTrue(ids.all { it.startsWith("lp:https://") })
         for (t in Markets.terms) assertNotNull(t.name, Markets.module(t.module))
         assertTrue(Markets.allReadings.count { it.isWikipedia } <= 4)
+        assertTrue(Markets.allReadings.none { it.url.contains("/glossary/") })
+        assertEquals(9, Markets.allReadings.count { it.isVideo })
     }
 
     @Test fun pathProgress() {

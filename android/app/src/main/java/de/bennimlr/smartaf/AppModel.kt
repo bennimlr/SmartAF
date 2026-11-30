@@ -390,7 +390,7 @@ object AppModel {
 
     /** A reading of the learning path as an item (same id as on the Mac) */
     fun readingItem(r: Markets.Reading): LearnItem = progress.item(r.id) ?: LearnItem(r.id, r.title, r.source,
-        if (r.isWikipedia) "wikipedia" else "feed", if (r.isWikipedia) "wiki" else "article", r.url, r.minutes, Markets.TOPIC,
+        if (r.isVideo) "youtube" else if (r.isWikipedia) "wikipedia" else "feed", if (r.isVideo) "video" else if (r.isWikipedia) "wiki" else "article", r.url, r.minutes, Markets.TOPIC,
         ItemStatus.NEW, today, 0.0, false, 0.0)
 
     fun termItem(t: Markets.Term): LearnItem {

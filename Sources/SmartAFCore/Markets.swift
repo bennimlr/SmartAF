@@ -12,6 +12,8 @@ public enum Markets {
         public var minutes: Int
         public var id: String { "lp:\(url)" }
         public var isWikipedia: Bool { url.contains("wikipedia.org/wiki/") }
+        /// Lectures are linked straight to YouTube so both apps play them in their own player
+        public var isVideo: Bool { url.hasPrefix("https://www.youtube.com/watch?v=") }
     }
 
     /// A term you meet in the news, linked to the module that explains it and to its Wikipedia article
@@ -45,79 +47,70 @@ public enum Markets {
         Reading(title: title, source: source, url: url, minutes: minutes)
     }
 
-    // Sources: central banks (EZB, Bundesbank, Fed), IWF, Börsen (Wiener Börse, Deutsche Börse), US-Börsenaufsicht (SEC /
+    // Sources: central banks (EZB, Fed), IWF, Börsen (Wiener Börse, Deutsche Börse), US-Börsenaufsicht (SEC /
     // investor.gov), Universitäten (MIT, Yale, NYU Stern), bpb, BMF, WKO, FMA, Investoren-Primärtexte (Buffett, Marks).
-    // Wikipedia only as a supplement at the end of a module. All links checked 2026-11-30.
+    // Wikipedia only as a supplement at the end of a module. All links checked in a real browser 2026-11-30: each page must show its text, a soft 404 does not count.
     public static let modules: [Module] = [
         Module(id: "basics", number: 1, title: "Wie die Börse funktioniert",
                blurb: "Aktien, Börsen, Indizes, Orders und ETFs",
                readings: [web("Einmaleins der Wiener Börse und Börsebegriffe", "Wiener Börse", "https://www.wienerborse.at/uploads/u/cms/files/wissen/publikationen/einmaleins-der-wiener-boerse-und-boersebegriffe.pdf", 30),
-                          web("Aktie", "Wiener Börse – Börsenlexikon", "https://www.wienerborse.at/wissen/boersenlexikon/buchstabe-a/aktie/", 5),
                           web("Learn About Investment Options", "SEC / investor.gov", "https://www.investor.gov/introduction-investing/investing-basics/save-and-invest/learn-about-investment-options", 15),
-                          web("Mutual Funds and ETFs – A Guide for Investors", "SEC / investor.gov", "https://www.investor.gov/introduction-investing/investing-basics/glossary/mutual-funds-and-exchange-traded-funds-etfs-guide-investors", 25),
-                          web("Financial Markets, Vorlesung 1 (Video)", "Yale, Robert Shiller", "https://oyc.yale.edu/economics/econ-252-11/lecture-1", 70),
+                          web("Mutual Funds", "SEC / investor.gov", "https://www.investor.gov/introduction-investing/investing-basics/investment-products/mutual-funds-and-exchange-traded-1", 10),
+                          web("Exchange-Traded Funds (ETFs)", "SEC / investor.gov", "https://www.investor.gov/introduction-investing/investing-basics/investment-products/mutual-funds-and-exchange-traded-2", 10),
+                          web("Financial Markets, Vorlesung 1 (Video)", "Yale, Robert Shiller", "https://www.youtube.com/watch?v=WQui_3Hpmmc", 70),
                           web("Börse von A bis Z", "Deutsche Börse", "https://live.deutsche-boerse.com/boerseaz", 15),
                           wiki("Aktie", 15)]),
         Module(id: "statements", number: 2, title: "Bilanz, GuV und Cashflow lesen",
                blurb: "Was in einem Geschäftsbericht steht und wie die drei Rechenwerke zusammenhängen",
-               readings: [web("Beginners' Guide to Financial Statements", "SEC / investor.gov", "https://www.investor.gov/introduction-investing/investing-basics/glossary/beginners-guide-financial-statements", 25),
-                          web("How do I look up a company's financial statements?", "SEC / investor.gov", "https://www.investor.gov/introduction-investing/investing-basics/glossary/how-do-i-look-companys-financial-statements", 5),
+               readings: [web("Beginners' Guide to Financial Statements", "SEC / investor.gov", "https://www.sec.gov/about/reports-publications/beginners-guide-financial-statements", 25),
+                          web("Using EDGAR to Research Investments", "SEC / investor.gov", "https://www.investor.gov/introduction-investing/getting-started/researching-investments/using-edgar-research-investments", 10),
                           web("A Primer on Financial Statements", "Aswath Damodaran, NYU Stern", "https://pages.stern.nyu.edu/~adamodar/New_Home_Page/AccPrimer/accstate.htm", 30),
-                          web("Bilanz", "Wiener Börse – Börsenlexikon", "https://www.wienerborse.at/wissen/boersenlexikon/buchstabe-b/bilanz/", 3),
-                          web("Cashflow", "Wiener Börse – Börsenlexikon", "https://www.wienerborse.at/wissen/boersenlexikon/buchstabe-c/cashflow/", 3),
                           wiki("Kapitalflussrechnung", 10)]),
         Module(id: "ratios", number: 3, title: "Kennzahlen verstehen",
                blurb: "KGV, Margen, Free Cashflow, Rendite auf das Kapital, Verschuldung",
                readings: [web("Kurs-Gewinn-Verhältnis", "bpb – Lexikon der Wirtschaft", "https://www.bpb.de/kurz-knapp/lexika/lexikon-der-wirtschaft/19874/kurs-gewinn-verhaeltnis/", 3),
-                          web("Was sagt das KGV aus?", "Wiener Börse – Börsenlexikon", "https://www.wienerborse.at/wissen/boersenlexikon/buchstabe-k/kurs-gewinn-verhaeltnis/", 4),
                           web("Price-to-Earnings Ratio", "Investopedia", "https://www.investopedia.com/terms/p/price-earningsratio.asp", 10),
                           web("Operating Margin", "Investopedia", "https://www.investopedia.com/terms/o/operatingmargin.asp", 8),
                           web("Free Cash Flow", "Investopedia", "https://www.investopedia.com/terms/f/freecashflow.asp", 10),
                           web("Return on Equity", "Investopedia", "https://www.investopedia.com/terms/r/returnonequity.asp", 8),
                           web("Return on Invested Capital", "Investopedia", "https://www.investopedia.com/terms/r/returnoninvestmentcapital.asp", 8),
-                          web("Debt-to-Equity Ratio", "Investopedia", "https://www.investopedia.com/terms/d/debtequityratio.asp", 8),
-                          web("Gewinn je Aktie", "Wiener Börse – Börsenlexikon", "https://www.wienerborse.at/wissen/boersenlexikon/buchstabe-g/gewinn-je-aktie/", 3)]),
+                          web("Debt-to-Equity Ratio", "Investopedia", "https://www.investopedia.com/terms/d/debtequityratio.asp", 8)]),
         Module(id: "valuation", number: 4, title: "Unternehmen bewerten",
                blurb: "Was eine Firma wert ist: Barwert, Discounted Cashflow, Multiples, Burggraben",
-               readings: [web("Present Value Relations (Video)", "MIT, Andrew Lo", "https://ocw.mit.edu/courses/15-401-finance-theory-i-fall-2008/pages/video-lectures-and-slides/present-value-relations/", 80),
-                          web("Equities (Video)", "MIT, Andrew Lo", "https://ocw.mit.edu/courses/15-401-finance-theory-i-fall-2008/pages/video-lectures-and-slides/equities/", 80),
+               readings: [web("Present Value Relations, Teil 1 (Video)", "MIT, Andrew Lo", "https://www.youtube.com/watch?v=U03Md5enU-0", 75),
+                          web("Equities (Video)", "MIT, Andrew Lo", "https://www.youtube.com/watch?v=cny-1yDbQno", 75),
                           web("Discounted Cash Flow", "Investopedia", "https://www.investopedia.com/terms/d/dcf.asp", 10),
                           web("Economic Moat", "Investopedia", "https://www.investopedia.com/terms/e/economicmoat.asp", 8),
                           web("Online-Kurs Bewertung (Videos)", "Aswath Damodaran, NYU Stern", "https://pages.stern.nyu.edu/~adamodar/New_Home_Page/webcastvalonline.htm", 60),
                           web("Owner's Manual", "Berkshire Hathaway (Warren Buffett)", "https://www.berkshirehathaway.com/ownman.pdf", 30),
-                          web("Briefe an die Aktionäre", "Berkshire Hathaway (Warren Buffett)", "https://www.berkshirehathaway.com/letters/letters.html", 30),
+                          web("Brief an die Aktionäre 2024", "Berkshire Hathaway (Warren Buffett)", "https://www.berkshirehathaway.com/letters/2024ltr.pdf", 30),
                           web("Memos", "Howard Marks, Oaktree Capital", "https://www.oaktreecapital.com/insights/memos", 30)]),
         Module(id: "macro", number: 5, title: "Zinsen, Inflation und Notenbanken",
                blurb: "Warum Leitzinsen, Inflation und Konjunktur die Kurse bewegen",
                readings: [web("Was ist Geldpolitik?", "Europäische Zentralbank", "https://www.ecb.europa.eu/ecb-and-you/explainers/tell-me/html/what-is-monetary-policy.de.html", 5),
                           web("Was ist Inflation?", "Europäische Zentralbank", "https://www.ecb.europa.eu/ecb-and-you/explainers/tell-me-more/html/what_is_inflation.de.html", 6),
                           web("Inflation: Prices on the Rise", "IWF – Back to Basics", "https://www.imf.org/en/publications/fandd/issues/series/back-to-basics/inflation", 10),
-                          web("Geld und Geldpolitik (Buch, online)", "Deutsche Bundesbank", "https://www.bundesbank.de/de/service/schule-und-bildung/unterrichtsmaterialien/sekundarstufe-ii/geld-und-geldpolitik-online-901282", 120),
-                          web("The Fed Explained", "Federal Reserve", "https://www.federalreserve.gov/aboutthefed/the-fed-explained.htm", 60),
+                          web("The Fed Explained", "Federal Reserve", "https://www.federalreserve.gov/aboutthefed/files/the-fed-explained.pdf", 60),
                           web("Alle Erklärungen der EZB", "Europäische Zentralbank", "https://www.ecb.europa.eu/ecb-and-you/explainers/html/index.de.html", 10)]),
         Module(id: "assets", number: 6, title: "Anleihen, Rohstoffe, Währungen, Derivate",
                blurb: "Die anderen Märkte neben Aktien und wie sie zusammenhängen",
                readings: [web("Bonds and Yields", "IWF – Back to Basics", "https://www.imf.org/en/publications/fandd/issues/2025/03/back-to-basics-bonds-and-yields-s-ali-abbas", 10),
                           web("Bonds", "SEC / investor.gov", "https://www.investor.gov/introduction-investing/investing-basics/investment-products/bonds-or-fixed-income-products/bonds", 10),
-                          web("Anleihe", "Wiener Börse – Börsenlexikon", "https://www.wienerborse.at/wissen/boersenlexikon/buchstabe-a/anleihe/", 3),
-                          web("Fixed-Income Securities (Video)", "MIT, Andrew Lo", "https://ocw.mit.edu/courses/15-401-finance-theory-i-fall-2008/pages/video-lectures-and-slides/fixed-income-securities/", 80),
-                          web("Options (Video)", "MIT, Andrew Lo", "https://ocw.mit.edu/courses/15-401-finance-theory-i-fall-2008/pages/video-lectures-and-slides/options/", 80),
-                          web("Forward and Futures Contracts (Video)", "MIT, Andrew Lo", "https://ocw.mit.edu/courses/15-401-finance-theory-i-fall-2008/pages/video-lectures-and-slides/forward-and-futures-contracts/", 80),
-                          web("Derivate", "Wiener Börse – Börsenlexikon", "https://www.wienerborse.at/wissen/boersenlexikon/buchstabe-d/derivate/", 3),
+                          web("Fixed-Income Securities, Teil 1 (Video)", "MIT, Andrew Lo", "https://www.youtube.com/watch?v=hyc8h5T76BE", 75),
+                          web("Options, Teil 1 (Video)", "MIT, Andrew Lo", "https://www.youtube.com/watch?v=IwA7nVEwqto", 75),
+                          web("Forward and Futures Contracts, Teil 1 (Video)", "MIT, Andrew Lo", "https://www.youtube.com/watch?v=i_pLF9J3QPE", 75),
                           wiki("Zinsstrukturkurve", 8)]),
         Module(id: "risk", number: 7, title: "Risiko, Streuung und Psychologie",
                blurb: "Warum Streuen hilft und welche Denkfehler Anleger Geld kosten",
-               readings: [web("Risk and Return (Video)", "MIT, Andrew Lo", "https://ocw.mit.edu/courses/15-401-finance-theory-i-fall-2008/pages/video-lectures-and-slides/risk-and-return/", 80),
-                          web("Portfolio Theory (Video)", "MIT, Andrew Lo", "https://ocw.mit.edu/courses/15-401-finance-theory-i-fall-2008/pages/video-lectures-and-slides/portfolio-theory/", 80),
-                          web("Efficient Markets (Video)", "MIT, Andrew Lo", "https://ocw.mit.edu/courses/15-401-finance-theory-i-fall-2008/pages/video-lectures-and-slides/efficient-markets/", 80),
+               readings: [web("Risk and Return, Teil 1 (Video)", "MIT, Andrew Lo", "https://www.youtube.com/watch?v=Q2qjnLO3I_M", 75),
+                          web("Portfolio Theory, Teil 1 (Video)", "MIT, Andrew Lo", "https://www.youtube.com/watch?v=tL7Lcl90Sc0", 75),
+                          web("Efficient Markets, Teil 1 (Video)", "MIT, Andrew Lo", "https://www.youtube.com/watch?v=sMKQywwkIjQ", 75),
                           web("Risk Revisited", "Howard Marks, Oaktree Capital", "https://www.oaktreecapital.com/docs/default-source/memos/2014-09-03-risk-revisited.pdf", 30),
-                          web("Bogleheads investment philosophy", "Bogleheads Wiki", "https://www.bogleheads.org/wiki/Bogleheads%C2%AE_investment_philosophy", 10),
-                          web("Volatilität", "Wiener Börse – Börsenlexikon", "https://www.wienerborse.at/wissen/boersenlexikon/buchstabe-v/volatilitaet/", 3),
+                          web("Beginners' Guide to Asset Allocation, Diversification and Rebalancing", "SEC / investor.gov", "https://www.investor.gov/sites/investorgov/files/2019-02/Beginners-Guide-to-Asset-Allocation.pdf", 20),
                           wiki("Behavioral Finance", 10)]),
         Module(id: "practice", number: 8, title: "Praxis in Österreich",
                blurb: "Depot, Broker, Sparplan und Steuern (KESt)",
                readings: [web("Vermögen aufbauen, sinnvoll investieren", "WU Wien – Moneywise", "https://www.wu.ac.at/moneywise/6-vermoegen-aufbauen-sinnvoll-investieren", 15),
-                          web("Services für Anleger", "oesterreich.gv.at", "https://www.oesterreich.gv.at/themen/steuern_und_finanzen/services_fuer_anleger.html", 10),
                           web("Einkünfte aus Kapitalvermögen", "Finanzministerium (BMF)", "https://www.bmf.gv.at/themen/steuern/sparen-veranlagen/information-zu-einkuenften-aus-kapitalvermoegen.html", 10),
                           web("Realisierte Wertsteigerungen (Kursgewinne)", "Finanzministerium (BMF)", "https://www.bmf.gv.at/themen/steuern/sparen-veranlagen/substanzgewinne-bzw-einkuenfte-aus-realisierten-wertsteigerungen.html", 10),
                           web("Die Besteuerung von Wertpapieren", "WKO", "https://www.wko.at/steuern/besteuerung-wertpapieren", 15),
@@ -126,11 +119,11 @@ public enum Markets {
 
     /// Term look-ups: the Wiener Börse lexicon where it has the term, else Wikipedia
     public static let lexicon: [String: String] = [
-        "KGV": "https://www.wienerborse.at/wissen/boersenlexikon/buchstabe-k/kurs-gewinn-verhaeltnis/", "Dividende": "https://www.wienerborse.at/wissen/boersenlexikon/buchstabe-d/dividende/", "ETF": "https://www.wienerborse.at/wissen/boersenlexikon/buchstabe-e/etf/",
-        "Börsengang": "https://www.wienerborse.at/wissen/boersenlexikon/buchstabe-i/ipo/", "Marktkapitalisierung": "https://www.wienerborse.at/wissen/boersenlexikon/buchstabe-m/marktkapitalisierung/", "Leerverkauf": "https://www.wienerborse.at/wissen/boersenlexikon/buchstabe-l/leerverkauf/",
+        "KGV": "https://www.wienerborse.at/wissen/boersenlexikon/buchstabe-k/kurs-gewinn-verhaeltnis/", "Dividende": "https://www.wienerborse.at/wissen/boersenlexikon/buchstabe-d/dividende/",
+        "Marktkapitalisierung": "https://www.wienerborse.at/wissen/boersenlexikon/buchstabe-m/marktkapitalisierung/", "Leerverkauf": "https://www.wienerborse.at/wissen/boersenlexikon/buchstabe-l/leerverkauf/",
         "Aktienindex": "https://www.wienerborse.at/wissen/boersenlexikon/buchstabe-a/aktienindex/", "Anleihe": "https://www.wienerborse.at/wissen/boersenlexikon/buchstabe-a/anleihe/", "Rating": "https://www.wienerborse.at/wissen/boersenlexikon/buchstabe-r/rating/", "Derivat": "https://www.wienerborse.at/wissen/boersenlexikon/buchstabe-d/derivate/",
         "Volatilität": "https://www.wienerborse.at/wissen/boersenlexikon/buchstabe-v/volatilitaet/", "Aktienrückkauf": "https://www.wienerborse.at/wissen/boersenlexikon/buchstabe-a/aktienrueckkauf/", "Free Cashflow": "https://www.wienerborse.at/wissen/boersenlexikon/buchstabe-c/cashflow/", "KESt": "https://www.wienerborse.at/wissen/boersenlexikon/buchstabe-k/kest/",
-        "Inflation": "https://www.wienerborse.at/wissen/boersenlexikon/buchstabe-i/inflation/", "Wechselkurs": "https://www.wienerborse.at/wissen/boersenlexikon/buchstabe-w/wechselkurs/",
+        "Inflation": "https://www.wienerborse.at/wissen/boersenlexikon/buchstabe-i/inflation/",
     ]
 
     public static let terms: [Term] = [

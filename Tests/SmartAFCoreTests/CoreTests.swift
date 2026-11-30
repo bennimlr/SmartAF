@@ -1227,6 +1227,9 @@ final class MarketsTests: XCTestCase {
         let ids = Markets.allReadings.map(\.id)
         XCTAssertEqual(Set(ids).count, ids.count)
         XCTAssertEqual(Markets.modules.map(\.number), Array(1...Markets.modules.count))
+        // investor.gov glossary slugs render an empty page (seen on the phone, 30 Nov)
+        XCTAssertFalse(Markets.modules.flatMap(\.readings).contains { $0.url.contains("/glossary/") })
+        XCTAssertEqual(Markets.modules.flatMap(\.readings).filter(\.isVideo).count, 9)
         XCTAssertFalse(Topics.byID(Markets.topicId)!.hasDiscovery, "no Wikipedia rotation on Heute")
     }
 
@@ -1240,5 +1243,25 @@ final class MarketsTests: XCTestCase {
         XCTAssertEqual(p.done, first.count)
         XCTAssertEqual(p.nextModule, Markets.modules[1].id)
         XCTAssertEqual(Markets.cleanTitle("Stocks rally - Reuters"), "Stocks rally")
+    }
+}
+
+final class PDFTextTests: XCTestCase {
+    func testParagraphsFromPrintedLines() {
+        let raw = """
+        Die Aktie ist ein Wertpapier, das einen Anteil am Grund-
+        kapital einer Aktiengesellschaft verbrieft und dem Inhaber
+        Rechte gibt.
+
+        12
+        Ein zweiter Absatz beginnt hier und läuft über mehrere Zeilen
+        weiter, bis er endet.
+        """
+        let p = PDFText.paragraphs(raw)
+        XCTAssertEqual(p.count, 2)
+        XCTAssertTrue(p[0].contains("Grundkapital"))
+        XCTAssertTrue(p[1].hasPrefix("Ein zweiter Absatz"))
+        XCTAssertTrue(PDFText.isPDF("https://www.berkshirehathaway.com/ownman.pdf"))
+        XCTAssertFalse(PDFText.isPDF("https://www.ecb.europa.eu/x.html"))
     }
 }
