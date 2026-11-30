@@ -59,6 +59,14 @@ object Net {
     }
 }
 
+/** One story of the Redaktion's edition (docs/redaktion.md) */
+data class EditionStory(
+    val regions: List<String>, val theme: String, val mediaCountry: String, val relevant: Boolean, val celebrity: Boolean,
+    val lowValue: Boolean, val breaking: Boolean, val count: Int, val outlets: List<EditionOutlet>,
+)
+
+data class EditionOutlet(val name: String, val title: String, val url: String, val trust: Double?, val leaning: String?, val paid: Boolean)
+
 /** The whole app state. Lives as long as the process; screens read it through Compose state. */
 object AppModel {
     private lateinit var ctx: Context
@@ -86,6 +94,8 @@ object AppModel {
         private set
     /** Story id → independent outlets reporting it (from the edition) */
     private var editionCounts: Map<String, Int> = emptyMap()
+    /** Story id → facets, relevance and the outlets of the story (from the edition) */
+    private var editionMeta: Map<String, EditionStory> = emptyMap()
     /** When the edition was built (ms), 0 = none */
     var editionUpdated by mutableStateOf(0L)
         private set
@@ -145,7 +155,38 @@ object AppModel {
     private fun hash(s: String) = MessageDigest.getInstance("SHA-1").digest(s.toByteArray()).joinToString("") { "%02x".format(it) }
 
     /** Reader texts and transcripts: local only, never synced */
-    fun saveText(id: String, kind: String, text: String) = writeFile("texts/$kind-${hash(id)}.txt", text)
+    fun saveText(id: String, kind: String, text: String) {
+        writeFile("texts/$kind-${hash(id)}.txt", text)
+        if (kind == "transcript") runCatching {
+            // remember which videos have a transcript, for the search across all of them
+            val index = readFile("texts/transcripts.json")?.let { JSONObject(it) } ?: JSONObject()
+            val item = progress.item(id)
+            val f = feedItem(id)
+            index.put(id, JSONObject().put("title", item?.title ?: f?.title ?: id).put("source", item?.source ?: f?.sourceName ?: ""))
+            writeFile("texts/transcripts.json", index.toString())
+        }
+    }
+
+    data class TranscriptHit(val id: String, val title: String, val source: String, val start: Double, val text: String)
+
+    /** Search every transcript on this phone; each hit jumps to its second in the video */
+    fun searchTranscripts(query: String, limit: Int = 60): List<TranscriptHit> {
+        val q = query.trim().lowercase()
+        if (q.length < 3) return emptyList()
+        val index = readFile("texts/transcripts.json")?.let { runCatching { JSONObject(it) }.getOrNull() } ?: return emptyList()
+        val hits = mutableListOf<TranscriptHit>()
+        for (id in index.keys()) {
+            val meta = index.optJSONObject(id) ?: continue
+            val lines = loadText(id, "transcript")?.let { Transcript.fromJson(it) } ?: continue
+            for ((i, l) in lines.withIndex()) if (l.text.lowercase().contains(q)) {
+                // a little context: the line before and after
+                val text = listOfNotNull(lines.getOrNull(i - 1)?.text, l.text, lines.getOrNull(i + 1)?.text).joinToString(" ")
+                hits += TranscriptHit(id, meta.optString("title"), meta.optString("source"), l.start, text)
+                if (hits.size >= limit) return hits
+            }
+        }
+        return hits
+    }
     fun loadText(id: String, kind: String): String? = readFile("texts/$kind-${hash(id)}.txt")
 
     // MARK: connection
@@ -184,8 +225,17 @@ object AppModel {
                 }
                 val doc = c.get("tracker/smartaf")
                 val remoteText = doc?.optString("data")?.ifEmpty { null }
+                // small documents (SyncShards): items and highlights, also those dropped from the big block
+                val shards = c.list(SyncShards.COLLECTION, listOf("data"))
+                    .filter { SyncShards.isShard(it.optString("id")) }
+                    .associate { it.optString("id") to it.optString("data") }
+                val remote = SyncShards.apply(shards, Progress.parse(remoteText))
                 val local = progress
-                val merged = if (remoteText != null) Progress.merged(local, Progress.parse(remoteText)) else local
+                val merged = Progress.merged(local, remote)
+                merged.expireNews(today)
+                val now = System.currentTimeMillis()
+                c.setAll(SyncShards.changes(merged, shards).mapKeys { "${SyncShards.COLLECTION}/${it.key}" }
+                    .mapValues { JSONObject().put("data", it.value).put("updatedAt", now).put("app", "SmartAF Android") })
                 val mergedCanon = Progress.canonical(merged.json)
                 if (mergedCanon != Progress.canonical(local.json)) {
                     progress = merged
@@ -292,14 +342,29 @@ object AppModel {
 
     fun enabledSources() = entries().filter { it.enabled }
 
-    fun topicOf(f: FeedItem): String? = f.sourceID?.let { sid -> entries().firstOrNull { it.source.id == sid }?.topicId }
+    fun topicOf(f: FeedItem): String? = if (f.sourceID == "edition") "news" else f.sourceID?.let { sid -> entries().firstOrNull { it.source.id == sid }?.topicId }
+
+    /** A story counts as read on every device once it or any outlet's article was marked "Gelesen" (the Mac picks its own lead article) */
+    fun storyHandled(id: String): Boolean {
+        if (progress.status(id) != ItemStatus.NEW) return true
+        return editionMeta[id]?.outlets?.any { progress.status(it.url) == ItemStatus.DONE } == true
+    }
+
+    /** "Gelesen" for a news story: also for every outlet's article, so the Mac hides the story too */
+    fun markNewsRead(item: LearnItem) = change { p ->
+        p.markRead(item, today)
+        for (o in editionMeta[item.id]?.outlets ?: emptyList()) {
+            if (o.url == item.id || o.url.isEmpty() || p.status(o.url) == ItemStatus.DONE) continue
+            p.markRead(LearnItem(o.url, o.title, o.name, "feed", "article", o.url, null, "news", ItemStatus.NEW, today, 0.0, o.paid, 0.0), today)
+        }
+    }
 
     fun learnItem(f: FeedItem): LearnItem = progress.item(f.id) ?: LearnItem.from(f, topicOf(f), today)
 
     /** Everything loaded from switched-on sources, newest first */
     fun pool(): List<FeedItem> {
         val on = enabledSources().map { it.source.id }.toSet()
-        return feeds.filterKeys { it in on }.values.flatten().distinctBy { it.id }.sortedByDescending { it.published ?: 0 }
+        return feeds.filterKeys { it in on }.values.flatten().distinctBy { it.id }.sortedByDescending { it.published ?: 0L }
     }
 
     /** Sources whose topic is "Nachrichten" (built-in or moved there) */
@@ -307,12 +372,13 @@ object AppModel {
 
     /** News: from news sources, at most 3 days old, not triaged yet (older ones disappear silently) */
     fun newsItems(): List<FeedItem> {
-        if (editionFresh()) return edition.filter { progress.status(it.id) == ItemStatus.NEW }
+        if (editionFresh()) return edition.filter { !storyHandled(it.id) }
         val ids = newsSourceIDs()
-        val cutoff = System.currentTimeMillis() - 3L * 86_400_000
+        // news stay visible for 48 hours, like the Redaktion's edition
+        val cutoff = System.currentTimeMillis() - 2L * 86_400_000
         return feeds.filterKeys { it in ids }.values.flatten().distinctBy { it.id }
             .filter { (it.published ?: System.currentTimeMillis()) >= cutoff && progress.status(it.id) == ItemStatus.NEW }
-            .sortedByDescending { it.published ?: 0 }
+            .sortedByDescending { it.published ?: 0L }
     }
 
     /** Inbox: new, not yet triaged items from your other sources (last 3 weeks), by signal (your stars) then newest */
@@ -323,7 +389,7 @@ object AppModel {
         val avg = progress.sourceAverages()
         return feeds.filterKeys { it in on }.values.flatten().distinctBy { it.id }
             .filter { (it.published ?: System.currentTimeMillis()) >= cutoff && progress.status(it.id) == ItemStatus.NEW }
-            .sortedWith(compareByDescending<FeedItem> { avg[it.sourceName] ?: 2.5 }.thenByDescending { it.published ?: 0 })
+            .sortedWith(compareByDescending<FeedItem> { avg[it.sourceName] ?: 2.5 }.thenByDescending { it.published ?: 0L })
     }
 
     fun signal(f: FeedItem): Double? = progress.sourceAverages()[f.sourceName]
@@ -344,6 +410,9 @@ object AppModel {
     /** Outlets reporting a story, when the edition knows it */
     fun outletCount(id: String): Int? = if (editionFresh()) editionCounts[id] else null
 
+    /** What the Redaktion knows about a story (null without a fresh edition) */
+    fun story(id: String): EditionStory? = if (editionFresh()) editionMeta[id] else null
+
     private suspend fun loadEdition() {
         val c = client ?: return
         try {
@@ -361,6 +430,8 @@ object AppModel {
         val stories = j.optJSONArray("stories") ?: JSONArray()
         val items = mutableListOf<FeedItem>()
         val counts = mutableMapOf<String, Int>()
+        val meta = mutableMapOf<String, EditionStory>()
+        fun strings(a: JSONArray?) = (0 until (a?.length() ?: 0)).mapNotNull { a?.optString(it)?.ifEmpty { null } }
         for (i in 0 until stories.length()) {
             val st = stories.optJSONObject(i) ?: continue
             val url = st.optString("url")
@@ -372,8 +443,27 @@ object AppModel {
                 paid = firstOutlet?.optBoolean("paid", false) ?: false, sourceID = "edition",
                 language = if (country in setOf("AT", "DE", "CH")) "de" else "en")
             counts[url] = st.optInt("count", 1)
+            val outlets = st.optJSONArray("outlets")
+            meta[url] = EditionStory(
+                regions = strings(st.optJSONArray("regions")),
+                theme = st.optString("theme").ifEmpty { "Panorama" },
+                mediaCountry = st.optString("mediaCountry").ifEmpty { "INT" },
+                relevant = st.optBoolean("relevant", false),
+                celebrity = st.optBoolean("celebrity", false),
+                lowValue = st.optBoolean("lowValue", false),
+                breaking = st.optBoolean("breaking", false),
+                count = st.optInt("count", 1),
+                outlets = (0 until (outlets?.length() ?: 0)).mapNotNull { k ->
+                    outlets?.optJSONObject(k)?.let { o ->
+                        EditionOutlet(o.optString("name"), o.optString("title"), o.optString("url"),
+                            if (o.has("trust") && !o.isNull("trust")) o.optDouble("trust") else null,
+                            o.optString("leaning").ifEmpty { null }, o.optBoolean("paid", false))
+                    }
+                },
+            )
         }
         editionCounts = counts
+        editionMeta = meta
         edition = items
         editionUpdated = time(j.optString("updated")) ?: 0L
     }

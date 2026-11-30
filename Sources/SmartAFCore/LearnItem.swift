@@ -54,6 +54,8 @@ public struct LearnItem: Codable, Hashable, Identifiable, Sendable {
     public var paid: Bool
     /// Milliseconds since 1970; the newer copy wins when merging
     public var updatedAt: Double
+    /// Kept as timeless knowledge: news items that are pinned do not expire after 7 days
+    public var pinned: Bool = false
 
     public init(id: String, title: String, source: String, sourceKind: String, format: ItemFormat, url: String,
                 durationMinutes: Int? = nil, topicId: String? = nil, status: ItemStatus = .new, addedAt: String,
@@ -63,7 +65,7 @@ public struct LearnItem: Codable, Hashable, Identifiable, Sendable {
         self.addedAt = addedAt; self.progress = progress; self.paid = paid; self.updatedAt = updatedAt
     }
 
-    enum CodingKeys: String, CodingKey { case id, title, source, sourceKind, format, url, durationMinutes, topicId, status, addedAt, progress, paid, updatedAt }
+    enum CodingKeys: String, CodingKey { case id, title, source, sourceKind, format, url, durationMinutes, topicId, status, addedAt, progress, paid, updatedAt, pinned }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -80,6 +82,7 @@ public struct LearnItem: Codable, Hashable, Identifiable, Sendable {
         progress = try c.decodeIfPresent(Double.self, forKey: .progress) ?? 0
         paid = try c.decodeIfPresent(Bool.self, forKey: .paid) ?? false
         updatedAt = try c.decodeIfPresent(Double.self, forKey: .updatedAt) ?? 0
+        pinned = try c.decodeIfPresent(Bool.self, forKey: .pinned) ?? false
     }
 
     // MARK: mapping

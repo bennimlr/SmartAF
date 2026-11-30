@@ -63,6 +63,11 @@ final class ArchiveSearch {
 
     var count: Int { passages.count }
 
+    /// Paragraphs and transcript stretches of other items, most recently used items first (for the inspector)
+    func recentPassages(excluding itemId: String, limit: Int) -> [Passage] {
+        Array(passages.lazy.filter { $0.kind != .highlight && $0.itemId != itemId && $0.text.count >= 80 }.prefix(limit))
+    }
+
     func search(_ query: String, limit: Int = 8) -> [Passage] {
         let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard q.count >= 2 else { return [] }

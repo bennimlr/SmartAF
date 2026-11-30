@@ -98,6 +98,29 @@ log("\(items.count) Meldungen aus den letzten \(Int(hours)) Stunden")
 // MARK: stories
 
 var clusters = StoryClusters.build(items, labels: [:], minOutlets: 1, limit: 100_000)
+
+// The same story across languages ("Mike Love" at BBC and ZDF): merge clusters that share proper names
+// (≥ 3, or 2 with some word overlap), as the Android app does
+do {
+    var merged: [StoryClusters.Cluster] = []
+    var info: [(names: Set<String>, words: Set<String>)] = []
+    for c in clusters {
+        let names = c.items.prefix(4).reduce(into: Set<String>()) { $0.formUnion(Facets.names($1.title)) }
+        let words = Contrast.keywords(c.main.title + " " + String(c.main.summary.prefix(120)))
+        if let i = info.indices.first(where: { i in
+            let shared = names.intersection(info[i].names).count
+            return shared >= 3 || (shared >= 2 && Contrast.similarity(words, info[i].words) >= 0.08)
+        }) {
+            merged[i].items += c.items
+            info[i].names.formUnion(names)
+        } else {
+            merged.append(c)
+            info.append((names, words))
+        }
+    }
+    log("Über Sprachen zusammengeführt: \(clusters.count) → \(merged.count) Geschichten")
+    clusters = merged
+}
 func importance(_ c: StoryClusters.Cluster) -> Double {
     let age = now.timeIntervalSince(c.freshest ?? .distantPast) / 3600
     return Double(c.outlets.count) * 2 + 2.5 - min(3, age / 12)
@@ -149,15 +172,25 @@ var stories: [Edition.Story] = clusters.map { c in
                               trust: trust, leaning: leaning, paid: item.isPaid ? true : nil)
     }
     let count = outlets.count
-    // Relevant: several independent outlets, or Austria (always); Sport only when filtered
-    let relevant = topic != "Sport" && (count >= 2 || region == "Österreich")
+    let regions = Facets.regions(title: f.title, summary: f.summary, source: f.sourceName)
+    let theme = Facets.topic(title: f.title, summary: f.summary, source: f.sourceName)
+    let celebrity = Facets.isCelebrity(title: f.title, summary: f.summary)
+    let lowValue = Facets.isLowValue(f.title)
+    let fresh = c.freshest.map { now.timeIntervalSince($0) < 3 * 3600 } ?? false
+    let breaking = (count >= 5 && fresh) || ["eilmeldung", "breaking"].contains { f.title.lowercased().contains($0) }
+    // Relevant: several independent outlets, or Austria (always); Sport and celebrities only when filtered;
+    // sport results, weather and police briefs only when many outlets carry them
+    let austria = regions.contains("Österreich") || region == "Österreich"
+    let relevant = theme != "Sport" && topic != "Sport" && !celebrity && (count >= 2 || austria) && (!lowValue || count >= 3)
     return Edition.Story(id: c.id, title: f.title, teaser: Redaktion.short(f.summary, 280), url: f.link, source: f.sourceName,
                          published: f.published.map { iso.string(from: $0) }, image: images[c.id], outlets: outlets, count: count,
                          region: region, country: country, topic: topic, ressort: ressort.rawValue, relevant: relevant,
-                         importance: (importance(c) * 100).rounded() / 100)
+                         importance: (importance(c) * 100).rounded() / 100,
+                         regions: regions, theme: theme, mediaCountry: Facets.mediaCountry(f.sourceName), celebrity: celebrity ? true : nil,
+                         lowValue: lowValue ? true : nil, breaking: breaking ? true : nil)
 }
 
-var edition = Edition(version: 1, updated: iso.string(from: now), hours: Int(hours), sources: sources.count, stories: stories)
+var edition = Edition(version: 2, updated: iso.string(from: now), hours: Int(hours), sources: sources.count, stories: stories)
 let encoder = JSONEncoder()
 encoder.outputFormatting = [.sortedKeys]
 var data = try encoder.encode(edition)
@@ -169,13 +202,15 @@ while data.count > 900_000, !stories.isEmpty {
 }
 try data.write(to: URL(fileURLWithPath: outPath))
 let relevantCount = stories.filter(\.relevant).count
+let byTheme = Dictionary(grouping: stories.filter(\.relevant), by: \.theme).mapValues(\.count).sorted { $0.key < $1.key }.map { "\($0.key) \($0.value)" }.joined(separator: ", ")
+log("Relevant nach Thema: \(byTheme)")
 log("Ausgabe: \(stories.count) Geschichten, davon \(relevantCount) relevant, \(images.count) mit Foto, \(data.count / 1024) KB → \(outPath)")
 
 for st in stories.prefix(12) {
-    log("  \(st.count)× [\(st.region) · \(st.topic)] \(st.title.prefix(90)) – \(st.outlets.map(\.name).joined(separator: ", ").prefix(80))")
+    log("  \(st.count)× \(st.breaking == true ? "EIL " : "")[\(st.regions.joined(separator: "/")) · \(st.theme)] \(st.title.prefix(90)) – \(st.outlets.map(\.name).joined(separator: ", ").prefix(80))")
 }
 
-if let client {
+if env["DRY_RUN"] == "1" { log("Probelauf (push): nichts hochgeladen") } else if let client {
     let json = String(data: data, encoding: .utf8) ?? "{}"
     do {
         try await client.commit([.set(path: "tracker/news", fields: ["data": json, "updated": edition.updated, "app": "SmartAF Redaktion"])])

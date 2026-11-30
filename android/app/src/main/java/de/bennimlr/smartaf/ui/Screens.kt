@@ -138,7 +138,7 @@ fun TopicScreen(id: String) {
         sources.filter { source == null || it.source.id == source }.flatMap { feeds[it.source.id] ?: emptyList() }
             .filter { !AppModel.progress.status(it.id).hidden }
             .filter { when (kind) { "text" -> !it.isVideo && !it.isPodcast; "video" -> it.isVideo; "audio" -> it.isPodcast; else -> true } }
-            .distinctBy { it.id }.sortedByDescending { it.published ?: 0 }.take(150)
+            .distinctBy { it.id }.sortedByDescending { it.published ?: 0L }.take(150)
     }
     Column(Modifier.fillMaxSize()) {
         TopBar(topic.emoji + " " + topic.name, onBack = { nav.pop() })

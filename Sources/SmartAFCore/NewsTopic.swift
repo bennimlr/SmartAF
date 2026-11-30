@@ -12,7 +12,9 @@ public enum NewsTopic {
                           "kino", "movie", "regisseur", "director", "grammy", "rockband", "beach boys"]
 
     static func words(_ text: String) -> Set<String> {
-        Set(text.lowercased().components(separatedBy: CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "-")).inverted).filter { !$0.isEmpty })
+        // "Beach-Boys-Sänger" counts as itself and as its parts
+        let whole = text.lowercased().components(separatedBy: CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "-")).inverted).filter { !$0.isEmpty }
+        return Set(whole + whole.filter { $0.contains("-") }.flatMap { $0.split(separator: "-").map(String.init) })
     }
 
     public static func fallback(title: String, summary: String) -> String {

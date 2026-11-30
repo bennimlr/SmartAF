@@ -146,7 +146,7 @@ internal fun Label(text: String) {
 /** Schicht Habits on Android is "de.bennimlr.habits" (label "Habits"). Never any other habit app (e.g. SkyHabit). */
 private const val HABITS_PACKAGE = "de.bennimlr.habits"
 
-private fun openHabits(ctx: android.content.Context) {
+internal fun openHabits(ctx: android.content.Context) {
     val pm = ctx.packageManager
     val launch = pm.getLaunchIntentForPackage(HABITS_PACKAGE)
     if (launch != null) ctx.startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -179,6 +179,12 @@ fun TodayScreen() {
                 DueCard("Keine Karten fällig", "Schicht Habits ist für heute erledigt.", null) {}
             }
             resurface?.let { r -> ResurfaceLine(r) }
+            Text("Nur 10 Minuten? Karten, eine alte Markierung, ein kurzer Text →", style = T.sans(13.5f, FontWeight.Medium), color = T.c.accent,
+                modifier = Modifier.clickable { nav.push(Screen.Session) }.padding(start = 20.dp, end = 20.dp, top = 12.dp))
+            Audio.nowItem?.let { p ->
+                Label("Weiterhören")
+                DueCard(p.title, p.source + " · Podcast", "Öffnen") { nav.open(p) }
+            }
         }
         item { Label("Heute lesen") }
         if (plan.isEmpty()) item { Empty(if (AppModel.fetching) "Lade deine Quellen …" else "Gerade nichts Neues aus deinen Quellen.") }
@@ -315,6 +321,7 @@ fun LibraryScreen() {
                     Row(Modifier.horizontalScroll(rememberScrollState()).padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 24.dp)) {
                         Pill("Themen", false) { nav.push(Screen.Topics) }
                         Pill("Quellen", false) { nav.push(Screen.Sources) }
+                        Pill("In Videos suchen", false) { nav.push(Screen.VideoSearch) }
                     }
                 }
             }
@@ -329,3 +336,101 @@ fun ThemeChoice() {
     Segmented(modes.map { it.second }, modes.indexOfFirst { it.first == AppModel.themeMode }.coerceAtLeast(0)) { AppModel.setTheme(modes[it].first) }
 }
 
+
+
+/** "Ich habe 10 Minuten" (as on the Mac, Core TenMinutes): your due cards, one older highlight of yours to reflect on, one short read.
+ *  Everything shown is your own cards / highlights or original sources; the reflection question is a fixed template. */
+@Composable
+fun SessionScreen() {
+    val nav = LocalNav.current
+    val ctx = LocalContext.current
+    val today = AppModel.today
+    val highlight = remember(today) {
+        val older = AppModel.progress.highlights().filter { it.created.isNotEmpty() && DayKey.diffDays(today, it.created) >= 3 }.sortedBy { it.created }
+        if (older.isEmpty()) null else older[Math.abs(DayKey.diffDays(today, "2026-01-01")) % minOf(older.size, 5)]
+    }
+    val read = remember(today) {
+        AppModel.inboxItems().filter { !it.isVideo && !it.isPodcast && (it.minutes ?: 99) <= 3 }
+            .maxByOrNull { AppModel.signal(it) ?: 2.5 }
+    }
+    var step by rememberSaveable { mutableIntStateOf(0) }
+    var left by rememberSaveable { mutableIntStateOf(600) }
+    LaunchedEffect(Unit) { while (left > 0) { kotlinx.coroutines.delay(1000); left-- } }
+    val due = AppModel.dueCards ?: 0
+    val steps = listOfNotNull("cards".takeIf { due > 0 }, "reflect".takeIf { highlight != null }, "read".takeIf { read != null })
+    Column(Modifier.fillMaxSize()) {
+        TopBar("10 Minuten", onBack = { nav.pop() }) {
+            Text(if (left > 0) "noch %d:%02d".format(left / 60, left % 60) else "Zeit um", style = T.sans(13), color = if (left > 0) T.c.mute else T.c.amber,
+                modifier = Modifier.padding(end = 16.dp))
+        }
+        Hairline()
+        Column(Modifier.padding(20.dp)) {
+            if (steps.isEmpty() || step >= steps.size) {
+                Text(if (steps.isEmpty()) "Gerade gibt es nichts für eine Session: keine fälligen Karten, keine ältere Markierung, kein kurzer Text." else "✓ Fertig für heute.",
+                    style = T.serif(19), color = T.c.fg)
+                TextButton(onClick = { nav.pop() }) { Text("Zurück") }
+                return@Column
+            }
+            Text("SCHRITT ${step + 1} VON ${steps.size}", style = T.sans(11, FontWeight.SemiBold), color = T.c.faint)
+            Spacer(Modifier.height(10.dp))
+            when (steps[step]) {
+                "cards" -> {
+                    Text("$due Karte${if (due == 1) "" else "n"} wiederholen", style = T.serif(22, FontWeight.SemiBold), color = T.c.fg)
+                    Text("In Schicht Habits, danach hierher zurück.", style = T.sans(14), color = T.c.mute, modifier = Modifier.padding(top = 6.dp))
+                    Row(Modifier.padding(top = 16.dp)) {
+                        Button(onClick = { openHabits(ctx) }) { Text("Karten öffnen") }
+                        TextButton(onClick = { step++ }) { Text("Weiter") }
+                    }
+                }
+                "reflect" -> highlight?.let { h ->
+                    Text("Eine Markierung von dir", style = T.sans(13), color = T.c.mute)
+                    Text("„${h.quote}“", style = T.serif(18), color = T.c.fg, modifier = Modifier.padding(top = 8.dp))
+                    if (h.note.isNotBlank()) Text(h.note, style = T.sans(14), color = T.c.mute, modifier = Modifier.padding(top = 8.dp))
+                    Text("${h.source} · ${h.created}", style = T.sans(12), color = T.c.faint, modifier = Modifier.padding(top = 6.dp))
+                    Text("Was davon stimmt für dich heute noch – und wo hast du es seitdem gebraucht?", style = T.serif(16).copy(fontStyle = FontStyle.Italic),
+                        color = T.c.accent, modifier = Modifier.padding(top = 18.dp))
+                    TextButton(onClick = { step++ }, modifier = Modifier.padding(top = 12.dp)) { Text("Weiter") }
+                }
+                else -> read?.let { f ->
+                    Text("Kurz lesen", style = T.sans(13), color = T.c.mute)
+                    Text(f.title, style = T.serif(20, FontWeight.SemiBold), color = T.c.fg, modifier = Modifier.padding(top = 6.dp))
+                    Text("${f.sourceName} · ${f.minutes ?: 3} Min", style = T.sans(12.5f), color = T.c.mute, modifier = Modifier.padding(top = 4.dp))
+                    Row(Modifier.padding(top = 16.dp)) {
+                        Button(onClick = { nav.open(AppModel.learnItem(f)) }) { Text("Lesen") }
+                        TextButton(onClick = { step++ }) { Text("Fertig") }
+                    }
+                }
+            }
+        }
+    }
+}
+
+
+/** Search across the transcripts of every video watched on this phone; a hit plays from about 5 seconds before the line */
+@Composable
+fun VideoSearchScreen() {
+    val nav = LocalNav.current
+    var query by rememberSaveable { mutableStateOf("") }
+    val hits = remember(query) { runCatching { AppModel.searchTranscripts(query) }.getOrElse { emptyList() } }
+    Column(Modifier.fillMaxSize()) {
+        TopBar("In Videos suchen", onBack = { nav.pop() })
+        OutlinedTextField(query, { query = it }, placeholder = { Text("Begriff, z. B. Photosynthese") }, singleLine = true,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp))
+        LazyColumn(Modifier.fillMaxSize()) {
+            if (query.trim().length >= 3 && hits.isEmpty()) item { Empty("Nichts gefunden. Gesucht wird in den Transkripten der Videos, die du hier schon geöffnet hast.") }
+            if (query.trim().length < 3) item { Empty("Durchsucht die Transkripte aller Videos, die du schon geöffnet hast, und springt direkt zur Stelle.") }
+            items(hits, key = { it.id + it.start }) { h ->
+                Column(Modifier.fillMaxWidth().clickable {
+                    val item = AppModel.progress.item(h.id) ?: AppModel.feedItem(h.id)?.let { AppModel.learnItem(it) }
+                        ?: LearnItem(h.id, h.title, h.source, "youtube", "video", h.id, null, null, ItemStatus.NEW, AppModel.today, 0.0, false, 0.0)
+                    nav.open(item, maxOf(0.0, h.start - 5), clip = true)
+                }.padding(horizontal = 20.dp, vertical = 10.dp)) {
+                    Text("%d:%02d · %s".format((h.start / 60).toInt(), (h.start % 60).toInt(), h.title), style = T.sans(12.5f, FontWeight.Medium), color = T.c.accent,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(h.text, style = T.serif(15), color = T.c.fg, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp))
+                }
+                Hairline()
+            }
+        }
+    }
+}

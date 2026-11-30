@@ -836,9 +836,10 @@ final class SignalTests: XCTestCase {
 
     func testExpiry() {
         let now = Date()
-        XCTAssertEqual(Expiry.daysLeft(published: now, now: now), 3)
-        XCTAssertEqual(Expiry.daysLeft(published: now.addingTimeInterval(-1.5 * 86400), now: now), 1)
-        XCTAssertNil(Expiry.daysLeft(published: now.addingTimeInterval(-3.2 * 86400), now: now))
+        // news stay 48 hours
+        XCTAssertEqual(Expiry.daysLeft(published: now, now: now), 2)
+        XCTAssertEqual(Expiry.daysLeft(published: now.addingTimeInterval(-1.5 * 86400), now: now), 0)
+        XCTAssertNil(Expiry.daysLeft(published: now.addingTimeInterval(-2.2 * 86400), now: now))
         XCTAssertEqual(Expiry.label(daysLeft: 2), "läuft in 2 Tagen ab")
         XCTAssertEqual(Expiry.label(daysLeft: 0), "läuft heute ab")
     }
@@ -1142,5 +1143,68 @@ final class NewsTopicTests: XCTestCase {
     }
     func testOtherwisePanorama() {
         XCTAssertEqual(NewsTopic.fallback(title: "Lawine verschüttet Wanderer in Tirol", summary: ""), "Panorama")
+    }
+}
+
+final class SyncShardsTests: XCTestCase {
+    func item(_ id: String, status: ItemStatus = .queued, added: String = "2026-11-20", topic: String? = "news", t: Double = 10) -> LearnItem {
+        LearnItem(id: id, title: id, source: "ORF", sourceKind: "feed", format: .article, url: "https://x/\(id)",
+                  topicId: topic, status: status, addedAt: added, updatedAt: t)
+    }
+
+    func testHashIsStable() {
+        // the same values are checked on Android (SyncShards.kt)
+        XCTAssertEqual(SyncShards.shard(""), 0x811C9DC5 % 16)
+        XCTAssertEqual(SyncShards.shard("a"), Int(UInt32(0xE40C292C) % 16))
+        XCTAssertTrue(SyncShards.isShard("items-f"))
+        XCTAssertFalse(SyncShards.isShard("probe"))
+    }
+
+    func testMigrationWritesEverythingThenNothing() {
+        var p = LearnProgress()
+        for i in 0..<40 { p.items["i\(i)"] = item("i\(i)") }
+        let first = SyncShards.changes(p, remote: [:])
+        let back = SyncShards.apply(first, to: LearnProgress())
+        XCTAssertEqual(back.items, p.items)
+        XCTAssertTrue(SyncShards.changes(p, remote: first).isEmpty)
+    }
+
+    func testShardsKeepCloudEntriesAndUnknownFields() {
+        let remote = ["items-\(String(SyncShards.shard("x"), radix: 16))":
+            #"{"x":{"id":"x","title":"X","status":"queued","updatedAt":50,"fromPhone":"keep"}}"#]
+        var p = LearnProgress()
+        var x = item("x", t: 60); x.status = .done
+        p.items["x"] = x
+        let out = SyncShards.changes(p, remote: remote)
+        let e = SyncShards.entries(out.values.first)["x"] as? [String: Any]
+        XCTAssertEqual(e?["status"] as? String, "done")
+        XCTAssertEqual(e?["fromPhone"] as? String, "keep")
+        // an entry missing here (pruned) stays in the cloud
+        XCTAssertTrue(SyncShards.changes(LearnProgress(), remote: remote).isEmpty)
+    }
+
+    func testBlobKeepsUnknownFields() throws {
+        var p = LearnProgress()
+        p.items["x"] = item("x")
+        let remote = #"{"phoneOnly":{"a":1},"items":{"x":{"id":"x","extra":true}}}"#
+        let data = SyncShards.preservingUnknown(try JSONEncoder().encode(p), remote: remote)
+        let obj = try JSONSerialization.jsonObject(with: data) as? [String: Any]
+        XCTAssertNotNil(obj?["phoneOnly"])
+        XCTAssertEqual(((obj?["items"] as? [String: Any])?["x"] as? [String: Any])?["extra"] as? Bool, true)
+        XCTAssertNotNil(try? JSONDecoder().decode(LearnProgress.self, from: data))
+    }
+
+    func testNewsExpiresAfterSevenDaysUnlessPinned() {
+        var p = LearnProgress()
+        p.items["old"] = item("old", added: "2026-11-20")
+        p.items["fresh"] = item("fresh", added: "2026-11-25")
+        p.items["wiki"] = item("wiki", added: "2026-11-01", topic: "science")
+        p.items["kept"] = item("kept", added: "2026-11-01")
+        p.setPinned(p.items["kept"]!, true, day: "2026-11-01")
+        XCTAssertEqual(p.expireNews(today: "2026-11-27"), 1)
+        XCTAssertEqual(p.items["old"]?.status, .archived)
+        XCTAssertEqual(p.items["fresh"]?.status, .queued)
+        XCTAssertEqual(p.items["wiki"]?.status, .queued)
+        XCTAssertEqual(p.items["kept"]?.status, .queued)
     }
 }

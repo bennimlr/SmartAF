@@ -301,7 +301,7 @@ fun ReaderScreen(item0: LearnItem) {
                 Spacer(Modifier.width(12.dp))
                 // news is read, not learned: no summary check, it just leaves the page
                 val isNews = remember(item0.id) { item0.topicId == "news" || AppModel.feedItem(item0.id)?.sourceID in AppModel.newsSourceIDs() }
-                if (isNews) Button(onClick = { AppModel.change { it.markRead(item, AppModel.today) } }) { Text(if (status == ItemStatus.DONE) "Gelesen ✓" else "Gelesen") }
+                if (isNews) Button(onClick = { AppModel.markNewsRead(item) }) { Text(if (status == ItemStatus.DONE) "Gelesen ✓" else "Gelesen") }
                 else Button(onClick = { showDone = true }) { Text(if (status == ItemStatus.DONE) "Erledigt ✓" else "Fertig") }
             }
         }

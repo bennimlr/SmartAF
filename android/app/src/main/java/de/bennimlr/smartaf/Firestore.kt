@@ -178,7 +178,12 @@ class FirestoreClient(private var refreshToken: String, var uid: String?, privat
             val url = "$base/${userPath(collection)}?pageSize=300$m" + (page?.let { "&pageToken=" + URLEncoder.encode(it, "UTF-8") } ?: "")
             val json = request(url)
             val docs = json.optJSONArray("documents") ?: JSONArray()
-            for (i in 0 until docs.length()) out += FirestoreValue.decodeFields(docs.getJSONObject(i).optJSONObject("fields") ?: JSONObject())
+            for (i in 0 until docs.length()) {
+                val d = docs.getJSONObject(i)
+                val f = FirestoreValue.decodeFields(d.optJSONObject("fields") ?: JSONObject())
+                if (!f.has("id")) f.put("id", d.optString("name").substringAfterLast('/'))
+                out += f
+            }
             page = json.optString("nextPageToken").ifEmpty { null } ?: return out
         }
         return out
@@ -190,5 +195,15 @@ class FirestoreClient(private var refreshToken: String, var uid: String?, privat
         val write = JSONObject()
             .put("update", JSONObject().put("name", "$dbName/${userPath(docPath)}").put("fields", FirestoreValue.encodeFields(fields)))
         request("$base:commit", "POST", JSONObject().put("writes", JSONArray().put(write)))
+    }
+
+    /** Replaces several whole documents in one atomic request (at most 500) */
+    suspend fun setAll(docs: Map<String, JSONObject>) {
+        if (docs.isEmpty()) return
+        signIn()
+        val writes = JSONArray()
+        for ((path, fields) in docs) writes.put(JSONObject().put("update",
+            JSONObject().put("name", "$dbName/${userPath(path)}").put("fields", FirestoreValue.encodeFields(fields))))
+        request("$base:commit", "POST", JSONObject().put("writes", writes))
     }
 }

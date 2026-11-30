@@ -137,6 +137,35 @@ public struct LearnProgress: Codable, Equatable, Sendable {
         for it in removable.prefix(items.count - Self.maxItems) { items[it.id] = nil }
     }
 
+    /// News items stay on the list for this many days unless pinned as timeless knowledge
+    public static let newsExpiryDays = 7
+
+    /// Pin an item as "zeitloses Wissen" (or unpin it)
+    public mutating func setPinned(_ item: LearnItem, _ on: Bool, day: String, now: Double = Date().timeIntervalSince1970 * 1000) {
+        var it = items[item.id] ?? item
+        if it.addedAt.isEmpty { it.addedAt = day }
+        if items[item.id] == nil && it.status == .new { it.status = .queued }
+        it.pinned = on
+        it.updatedAt = now
+        items[item.id] = it
+        updatedAt = now
+    }
+
+    /// Open news items older than 7 days are archived automatically, unless pinned. Returns how many.
+    @discardableResult
+    public mutating func expireNews(today: String, now: Double = Date().timeIntervalSince1970 * 1000) -> Int {
+        var n = 0
+        for (id, var it) in items where it.topicId == "news" && !it.pinned && [.new, .queued, .inProgress].contains(it.status)
+            && !it.addedAt.isEmpty && DayKey.diffDays(today, it.addedAt) >= Self.newsExpiryDays {
+            it.status = .archived
+            it.updatedAt = now
+            items[id] = it
+            n += 1
+        }
+        if n > 0 { updatedAt = now }
+        return n
+    }
+
     /// Days in a row (up to today) with at least one thing learned
     public func streak(today: String) -> Int {
         var n = 0

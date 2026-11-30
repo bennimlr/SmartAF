@@ -29,24 +29,26 @@ sealed class Screen {
     data object News : Screen()
     data object Library : Screen()
     data object Settings : Screen()
+    data object Session : Screen()
+    data object VideoSearch : Screen()
     data object AllNews : Screen()
     data object Topics : Screen()
     data class Topic(val id: String) : Screen()
-    data class Open(val item: LearnItem, val start: Double? = null) : Screen()
+    data class Open(val item: LearnItem, val start: Double? = null, val clip: Boolean = false) : Screen()
     data object Sources : Screen()
     data class Kontrast(val item: FeedItem) : Screen()
     data class Compare(val a: FeedItem, val b: FeedItem) : Screen()
 }
 
 class Nav {
-    var tab by mutableStateOf<Screen>(Screen.Today)
+    var tab by mutableStateOf<Screen>(Screen.News)
     val stack = mutableStateListOf<Screen>()
     /** The "inspector" of the Mac as a bottom sheet */
     var sheet by mutableStateOf<LearnItem?>(null)
     val current: Screen get() = stack.lastOrNull() ?: tab
     fun push(s: Screen) { stack.add(s) }
     fun pop() { if (stack.isNotEmpty()) stack.removeAt(stack.size - 1) }
-    fun open(item: LearnItem, start: Double? = null) = push(Screen.Open(item, start))
+    fun open(item: LearnItem, start: Double? = null, clip: Boolean = false) = push(Screen.Open(item, start, clip))
 }
 
 val LocalNav = staticCompositionLocalOf { Nav() }
@@ -56,8 +58,8 @@ fun App() {
     val nav = remember { Nav() }
     LaunchedEffect(Unit) { if (AppModel.feeds.isEmpty()) AppModel.refreshFeeds() }
     CompositionLocalProvider(LocalNav provides nav) {
-        BackHandler(enabled = nav.stack.isNotEmpty() || nav.tab != Screen.Today) {
-            if (nav.stack.isNotEmpty()) nav.pop() else nav.tab = Screen.Today
+        BackHandler(enabled = nav.stack.isNotEmpty() || nav.tab != Screen.News) {
+            if (nav.stack.isNotEmpty()) nav.pop() else nav.tab = Screen.News
         }
         val screen = nav.current
         Scaffold(
@@ -77,6 +79,8 @@ fun App() {
                     Screen.News -> NewsTodayScreen()
                     Screen.Library -> LibraryScreen()
                     Screen.Settings -> SettingsScreen()
+                    Screen.Session -> SessionScreen()
+                    Screen.VideoSearch -> VideoSearchScreen()
                     Screen.AllNews -> Column(Modifier.fillMaxSize()) { TopBar("Alle Meldungen", onBack = { nav.pop() }); NewsScreen() }
                     Screen.Topics -> TopicsScreen()
                     Screen.Sources -> SourcesScreen()
@@ -93,7 +97,7 @@ fun App() {
                             }
                         }
                         when (kind) {
-                            "video" -> VideoScreen(screen.item, screen.start)
+                            "video" -> VideoScreen(screen.item, screen.start, screen.clip)
                             "podcast" -> PodcastScreen(screen.item, screen.start)
                             else -> ReaderScreen(screen.item)
                         }
@@ -337,6 +341,7 @@ fun InspectorSheet(item: LearnItem, onDismiss: () -> Unit) {
     val v = AppModel.version
     val feed = remember { AppModel.feedItem(item.id) }
     val status = remember(v) { AppModel.progress.status(item.id) }
+    val pinned = remember(v) { AppModel.progress.item(item.id)?.pinned == true }
     val others = remember { feed?.let { Contrast.others(it, AppModel.feeds.values.flatten().distinctBy { f -> f.id }).size } ?: 0 }
     val day = AppModel.today
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = T.c.bg, dragHandle = { BottomSheetDefaults.DragHandle(color = T.c.line) }) {
@@ -368,6 +373,11 @@ fun InspectorSheet(item: LearnItem, onDismiss: () -> Unit) {
                 TextButton(onClick = { AppModel.change { it.setStatus(item, ItemStatus.DONE, day) }; onDismiss() }) { Text("Erledigt") }
                 TextButton(onClick = { AppModel.change { it.setStatus(item, ItemStatus.ARCHIVED, day) }; onDismiss() }) { Text("Archivieren", color = T.c.mute) }
                 TextButton(onClick = { AppModel.change { it.setStatus(item, ItemStatus.DROPPED, day) }; onDismiss() }) { Text("Nicht interessiert", color = T.c.mute) }
+            }
+            if (item.topicId == "news") {
+                TextButton(onClick = { AppModel.change { it.setPinned(item, !pinned, day) } }) {
+                    Text(if (pinned) "📌 Angepinnt – bleibt als zeitloses Wissen" else "Anpinnen (sonst nach 7 Tagen archiviert)", color = if (pinned) T.c.fg else T.c.mute)
+                }
             }
         }
     }

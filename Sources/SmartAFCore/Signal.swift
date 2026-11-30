@@ -25,7 +25,7 @@ public enum Signal {
 
 /// News drop out after a few days ("läuft in 2 Tagen ab")
 public enum Expiry {
-    public static let newsDays = 3
+    public static let newsDays = 2
 
     /// Whole days left before the item expires (0 = expires today), nil = already expired
     public static func daysLeft(published: Date?, now: Date = Date(), days: Int = newsDays) -> Int? {
