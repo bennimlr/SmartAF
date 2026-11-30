@@ -5,4 +5,5 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: python3 .github/linkcheck.py .github/linkcheck-urls.txt
+      - run: npm i playwright@1.47.2 && npx playwright install --with-deps chromium
+      - run: node .github/linkcheck.js .github/linkcheck-urls.txt
