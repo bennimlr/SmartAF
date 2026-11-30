@@ -87,8 +87,7 @@ public enum Markets {
         Module(id: "practice", number: 8, title: "Praxis in Österreich",
                blurb: "Depot, Broker, Sparplan und Steuern (KESt)",
                readings: [wiki("Depot (Bank)", 5), wiki("Sparplan", 5), wiki("Thesaurierung", 4),
-                          wiki("Kapitalertragsteuer (Österreich)", 8),
-                          web("Kapitalertragsteuer", "oesterreich.gv.at", "https://www.oesterreich.gv.at/themen/steuern_und_finanzen/sonstige_steuern/Seite.3320100.html", 6)]),
+                          wiki("Kapitalertragsteuer (Österreich)", 8)]),
     ]
 
     public static let terms: [Term] = [

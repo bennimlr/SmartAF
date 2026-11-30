@@ -1208,3 +1208,36 @@ final class SyncShardsTests: XCTestCase {
         XCTAssertEqual(p.items["kept"]?.status, .queued)
     }
 }
+
+final class MarketsTests: XCTestCase {
+    func testTermsInHeadlines() {
+        XCTAssertEqual(Markets.terms(in: "EZB senkt den Leitzins erneut").map(\.name), ["Leitzins", "EZB"])
+        XCTAssertEqual(Markets.terms(in: "Fed holds rates as inflation cools").map(\.name), ["Leitzins", "Inflation", "Fed"])
+        // all-caps aliases match only in capitals; "fed up" is not the Fed
+        XCTAssertTrue(Markets.terms(in: "Investors are fed up with waiting").isEmpty)
+        XCTAssertEqual(Markets.terms(in: "Apple kündigt Aktienrückkauf an").map(\.name), ["Aktienrückkauf"])
+        XCTAssertEqual(Markets.terms(in: "DAX legt vor Inflationsdaten zu").map(\.name), ["Aktienindex"])
+        // whole words only
+        XCTAssertTrue(Markets.terms(in: "Goldene Zeiten für Bäcker").isEmpty)
+    }
+
+    func testEveryTermBelongsToAModuleAndIDsAreUnique() {
+        for t in Markets.terms { XCTAssertNotNil(Markets.module(t.module), t.name) }
+        let ids = Markets.allReadings.map(\.id)
+        XCTAssertEqual(Set(ids).count, ids.count)
+        XCTAssertEqual(Markets.modules.map(\.number), Array(1...Markets.modules.count))
+        XCTAssertFalse(Topics.byID(Markets.topicId)!.hasDiscovery, "no Wikipedia rotation on Heute")
+    }
+
+    func testPathProgress() {
+        let first = Markets.modules[0].readings
+        var p = Markets.progress { _ in false }
+        XCTAssertEqual(p.done, 0)
+        XCTAssertEqual(p.nextReading, first[0])
+        let done = Set(first.map(\.id))
+        p = Markets.progress { done.contains($0) }
+        XCTAssertEqual(p.done, first.count)
+        XCTAssertEqual(p.nextModule, Markets.modules[1].id)
+        XCTAssertEqual(Markets.cleanTitle("Stocks rally - Reuters"), "Stocks rally")
+    }
+}

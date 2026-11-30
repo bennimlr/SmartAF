@@ -190,7 +190,7 @@ public enum Topics {
         // "Börse & Wirtschaft" (Markets.swift): no Wikipedia discovery, its own page with the learning path
         Topic(id: "markets", emoji: "📈", name: "Börse & Wirtschaft", blurb: "Aktien, Märkte und Wirtschaft verstehen – von Grund auf",
               cardCategories: ["money"], vitalPages: [],
-              sources: [.feed("https://finance.yahoo.com/news/rssindex", "Yahoo Finance"),
+              sources: [.feed("https://de.finance.yahoo.com/rss/topstories", "Yahoo Finanzen", "de"),
                         .feed("https://news.google.com/rss/search?q=site:reuters.com+(markets+OR+business+OR+economy)+when:2d&hl=en-US&gl=US&ceid=US:en", "Reuters – Wirtschaft"),
                         .feed("https://www.cnbc.com/id/10000664/device/rss/rss.html", "CNBC – Finance"),
                         .feed("https://www.cnbc.com/id/20910258/device/rss/rss.html", "CNBC – Economy"),
@@ -254,6 +254,10 @@ public enum Topics {
         "GreatArtExplained": "UCePDFpCr78_qmVtpoB1Axaw", "12tone": "UCTUtqcDkzw7bisadh6AOx5w",
         "Nerdwriter1": "UCJkMlOu7faDgqh4PfzbpLdg", "NativLang": "UCMk_WSPy3EE16aK5HLzCJzw",
         "Langfocus": "UCNhX3WQEkraW3VHPyup8jkQ", "TomScottGo": "UCBa659QWEk1AI4Tg--mrJ2A",
+        // checked 2026-11-30
+        "Finanzfluss": "UCeARcCUiZg79SQQ-2_XNlXQ", "Finanztip": "UC-muQylmRx61Mt6U1oDSEVA",
+        "AswathDamodaranonValuation": "UCLvnJL8htRR1T9cbSccaoVw", "ThePlainBagel": "UCFCEuCsyWP0YkP3CZ3Mr01Q",
+        "BenFelixCSI": "UCDXTQ8nWmx_EhZ2v-kp7QxA", "PBoyle": "UCASM0cgfkJxQ1ICmRilfHLw",
     ]
 
     public static func byID(_ id: String) -> Topic? { all.first { $0.id == id } }
