@@ -86,6 +86,8 @@ struct NewsSourceLine: View {
     @Environment(AppModel.self) private var model
     let item: FeedItem
     var outlets: Int? = nil
+    /// Every article of the story (one per outlet): "n Quellen" opens a menu to read the one you want
+    var sources: [FeedItem] = []
 
     var body: some View {
         let learn = model.learnItem(item)
@@ -93,7 +95,27 @@ struct NewsSourceLine: View {
         HStack(spacing: 5) {
             Text(item.sourceName.components(separatedBy: " – ").first ?? item.sourceName).lineLimit(1)
             if let d = item.published { Text("· \(d.formatted(date: .omitted, time: .shortened))") }
-            if let o = outlets, o > 1 { Text("· \(o) Quellen") }
+            if let o = outlets, o > 1 {
+                let perOutlet = Self.onePerOutlet(sources)
+                if perOutlet.count > 1 {
+                    Text("·")
+                    Menu {
+                        ForEach(perOutlet, id: \.id) { f in
+                            Button {
+                                model.openItem(model.learnItem(f), feed: f)
+                            } label: {
+                                Text("\(ContrastRanking.outlet(f.sourceName)): \(f.title)" + (f.isPaid ? " (Abo)" : ""))
+                            }
+                        }
+                    } label: {
+                        Text("\(o) Quellen ▾")
+                    }
+                    .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+                    .help("Wähle, welche Zeitung du liest")
+                } else {
+                    Text("· \(o) Quellen")
+                }
+            }
             TrustBadge(item: learn, feed: item, outlets: outlets)
             if case let .rated(_, label, _) = TrustScore.leaning(source: item.sourceName, topicId: learn.topicId) {
                 Text(label).foregroundStyle(Theme.mute)
@@ -107,6 +129,11 @@ struct NewsSourceLine: View {
         }
         .font(Theme.sans(11.5)).foregroundStyle(Theme.mute)
     }
+
+    static func onePerOutlet(_ items: [FeedItem]) -> [FeedItem] {
+        var seen = Set<String>()
+        return items.filter { seen.insert(ContrastRanking.outlet($0.sourceName)).inserted }
+    }
 }
 
 /// Story card: photo on top, source line, serif headline, 2-line original teaser
@@ -114,6 +141,7 @@ struct StoryCard: View {
     @Environment(AppModel.self) private var model
     let item: FeedItem
     var outlets: Int? = nil
+    var sources: [FeedItem] = []
     var headline: CGFloat = 18
     var thumb = true
     @State private var hover = false
@@ -122,7 +150,7 @@ struct StoryCard: View {
         let learn = model.learnItem(item)
         VStack(alignment: .leading, spacing: 7) {
             if thumb { NewsImage(item: item) }
-            NewsSourceLine(item: item, outlets: outlets)
+            NewsSourceLine(item: item, outlets: outlets, sources: sources)
             Text(item.title).font(Theme.serif(headline, weight: .semibold)).lineLimit(3).fixedSize(horizontal: false, vertical: true)
             if !item.summary.isEmpty { Text(item.summary).font(Theme.serif(13.5)).foregroundStyle(Theme.mute).lineLimit(2) }
             if hover { HoverActions(item: learn).padding(.leading, -8) }
@@ -284,7 +312,7 @@ struct NewsSiteView: View {
             let item = model.learnItem(lead.main)
             VStack(alignment: .leading, spacing: 8) {
                 NewsImage(item: lead.main, large: true).frame(maxHeight: 420).clipped()
-                NewsSourceLine(item: lead.main, outlets: lead.outlets.count)
+                NewsSourceLine(item: lead.main, outlets: lead.outlets.count, sources: lead.items)
                 Text(lead.main.title).font(Theme.serif(27, weight: .semibold)).fixedSize(horizontal: false, vertical: true)
                 if !lead.main.summary.isEmpty { Text(lead.main.summary).font(Theme.serif(15.5)).foregroundStyle(Theme.mute).lineLimit(4) }
             }
@@ -294,7 +322,7 @@ struct NewsSiteView: View {
             let rest = Array(brief.stories.dropFirst())
             if !rest.isEmpty {
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 22), GridItem(.flexible(), spacing: 22)], alignment: .leading, spacing: 24) {
-                    ForEach(rest) { c in StoryCard(item: c.main, outlets: c.outlets.count) }
+                    ForEach(rest) { c in StoryCard(item: c.main, outlets: c.outlets.count, sources: c.items) }
                 }
                 .padding(.top, 26)
             }
