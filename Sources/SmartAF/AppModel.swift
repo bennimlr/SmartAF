@@ -430,7 +430,11 @@ final class AppModel {
     }
 
     /// Text the quote must appear in: reader text or transcript of the item (local cache)
-    func sourceText(for itemId: String) -> String? { TextCache.load(itemId) }
+    /// The reader text, plus for PDFs the raw page text (a selection in the page view keeps the PDF's own line breaks and hyphens)
+    func sourceText(for itemId: String) -> String? {
+        guard let text = TextCache.load(itemId) else { return TextCache.load(itemId, kind: "pdfraw") }
+        return TextCache.load(itemId, kind: "pdfraw").map { text + "\n" + $0 } ?? text
+    }
 
     /// Saves a highlight if the note is there and the quote is verbatim; returns the problem otherwise
     func addHighlight(_ r: HighlightRequest, note: String) -> String? {
