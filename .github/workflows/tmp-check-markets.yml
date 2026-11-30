@@ -16,22 +16,6 @@ jobs:
               try:
                   r=urllib.request.urlopen(urllib.request.Request(u,headers=UA),timeout=20); b=r.read(); return r.status,b.decode('utf-8','ignore'),r.geturl()
               except Exception as e: return str(e)[:60],'',''
-          m=open('Sources/SmartAFCore/Markets.swift').read()
-          titles=set(re.findall(r'wiki\("([^"]+)", \d+\)',m))|set(re.findall(r'wiki: "([^"]+)"',m))
-          for t in sorted(titles):
-              q='https://de.wikipedia.org/w/api.php?action=query&format=json&redirects=1&titles='+urllib.parse.quote(t)
-              s,b,_=get(q); d=json.loads(b) if b else {}
-              pages=d.get('query',{}).get('pages',{}); red=d.get('query',{}).get('redirects',[])
-              miss=any('missing' in p for p in pages.values())
-              print('WIKI', 'MISSING' if miss else 'ok', t, ('-> '+red[0]['to']) if red else '')
-          for u in re.findall(r'web\("[^"]+", "[^"]+", "([^"]+)"',m):
-              s,b,f=get(u); print('WEB',s,u,('-> '+f) if f and f!=u else '')
-          t=open('Sources/SmartAFCore/Topics.swift').read()
-          seg=t[t.index('id: "markets"'):t.index('id: "news"')]
-          for kind,u in re.findall(r'\.(feed|paid|pod)\("([^"]+)"',seg):
-              s,b,f=get(u); n=len(re.findall(r'<item[ >]|<entry[ >]',b)); print('FEED',s,n,u)
-              if n: print('   first:', re.findall(r'<title>(?:<!\[CDATA\[)?([^<\]]+)',b)[1:3])
-          for h in re.findall(r'\.yt\("([^"]+)"',seg):
-              s,b,f=get('https://www.youtube.com/@'+h); cid=re.findall(r'"externalId":"(UC[^"]+)"',b) or re.findall(r'channel/(UC[\w-]{22})',b)
-              print('YT',s,h,cid[:1])
+          for u in ["https://finance.yahoo.com/rss/topstories","https://finance.yahoo.com/news/rss","https://feeds.finance.yahoo.com/rss/2.0/headline?s=%5EGSPC,%5EGDAXI&region=US&lang=en-US","https://finance.yahoo.com/rss/","https://de.finance.yahoo.com/rss/topstories","https://www.sec.gov/about/reports-publications/beginners-guide-financial-statements"]:
+              s,b,f=get(u); print('Y',s,len(re.findall(r'<item[ >]',b)),u, re.findall(r'<title>(?:<!\[CDATA\[)?([^<\]]+)',b)[1:3])
           PY

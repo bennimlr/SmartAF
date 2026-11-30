@@ -3,7 +3,7 @@ import Observation
 import SmartAFCore
 
 enum Page: Hashable {
-    case today, review, topic(String), allCards, myList, highlights, inbox, news, reader, video, glossary, settings, briefing, graph, recap, contrast, library, allNews
+    case today, review, topic(String), allCards, myList, highlights, inbox, news, reader, video, glossary, settings, briefing, graph, recap, contrast, library, allNews, markets
 
     init?(launchArgument s: String) {
         switch s {
@@ -21,6 +21,7 @@ enum Page: Hashable {
         case "recap": self = .recap
         case "library": self = .library
         case "allnews": self = .allNews
+        case "markets": self = .markets
         default:
             guard s.hasPrefix("topic:") else { return nil }
             self = .topic(String(s.dropFirst(6)))
@@ -814,6 +815,7 @@ final class AppModel {
         switch page {
         case .today: return .today
         case .news: return .news
+        case .markets: return .markets
         case .reader, .video, .contrast: return previousSection
         default: return .library
         }
@@ -846,7 +848,7 @@ final class AppModel {
     /// News items are "gelesen", learning content (Wikipedia, videos, podcasts, long reads) "gelernt"
     func isNewsItem(_ item: LearnItem) -> Bool {
         if item.format != .article { return false }
-        let names = Set(sourceEntries.filter { $0.topicId == "news" }.map(\.source.name))
+        let names = Set(sourceEntries.filter { $0.topicId == "news" || ($0.topicId == Markets.topicId && $0.source.kind == .feed) }.map(\.source.name))
         if names.contains(item.source) { return true }
         if let f = feedItems.values.joined().first(where: { $0.id == item.id }) { return isNews(f) }
         return false
@@ -1226,6 +1228,8 @@ final class AppModel {
         var topicOfItem: [String: String] = [:]
         for t in Topics.all {
             for s in sources(for: t) {
+                // business news lives on "Börse & Wirtschaft", not in "Dein Tag"
+                if t.id == Markets.topicId && s.kind == .feed { continue }
                 for item in feedItems[s.id] ?? [] where !YouTube.isShort(item) && fits(item, budget) {
                     let l = useLabels[item.id]
                     let topic = l?.topic ?? sourceTopic[s.id] ?? t.id
@@ -1280,4 +1284,46 @@ final class AppModel {
 
     /// Cards grouped for the topic pages
     func cards(for topic: Topic) -> [Card] { cards.filter { topic.cardCategories.contains($0.categoryKey) } }
+}
+
+// MARK: Börse & Wirtschaft
+
+extension AppModel {
+    /// A reading of the learning path as an item (opens in the reader, counts as "gelernt")
+    func readingItem(_ r: Markets.Reading) -> LearnItem {
+        progress.items[r.id] ?? LearnItem(id: r.id, title: r.title, source: r.source, sourceKind: r.isWikipedia ? "wikipedia" : "feed",
+                                          format: r.isWikipedia ? .wiki : .article, url: r.url, durationMinutes: r.minutes,
+                                          topicId: Markets.topicId, addedAt: today)
+    }
+
+    func isReadingDone(_ id: String) -> Bool { status(id) == .done || isDone(id) }
+
+    /// Newest business news of the "Börse & Wirtschaft" feeds, one per title, unread first
+    func marketNews(limit: Int = 18) -> [FeedItem] {
+        guard let t = Topics.byID(Markets.topicId) else { return [] }
+        let ids = Set(sources(for: t).filter { $0.kind == .feed }.map(\.id))
+        var seen = Set<String>()
+        let cutoff = Date().addingTimeInterval(-3 * 86400)
+        return ids.flatMap { feedItems[$0] ?? [] }
+            .filter { ($0.published ?? .distantPast) > cutoff && !progress.status($0.id).isHidden }
+            .sorted { ($0.published ?? .distantPast) > ($1.published ?? .distantPast) }
+            .filter { seen.insert(Contrast.keywords(Markets.cleanTitle($0.title)).sorted().joined(separator: " ")).inserted }
+            .prefix(limit).map { $0 }
+    }
+
+    /// Newest videos and podcasts of the topic
+    func marketMedia(limit: Int = 4) -> [FeedItem] {
+        guard let t = Topics.byID(Markets.topicId) else { return [] }
+        return (items(for: t, kind: .videos).prefix(limit) + items(for: t, kind: .podcasts).prefix(2))
+            .sorted { ($0.published ?? .distantPast) > ($1.published ?? .distantPast) }
+            .prefix(limit).map { $0 }
+    }
+
+    /// Opens a term's Wikipedia article in the reader
+    func openTerm(_ term: Markets.Term) {
+        let id = "lp:\(term.wikiURL)"
+        let item = progress.items[id] ?? LearnItem(id: id, title: term.wiki, source: "Wikipedia", sourceKind: "wikipedia", format: .wiki,
+                                                   url: term.wikiURL, topicId: Markets.topicId, addedAt: today)
+        openItem(item)
+    }
 }
