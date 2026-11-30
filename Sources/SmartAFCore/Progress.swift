@@ -117,6 +117,18 @@ public struct LearnProgress: Codable, Equatable, Sendable {
         pruneItems()
     }
 
+    /// News: "Gelesen" takes it off the page on every device, but it does not count as learned (like Android)
+    public mutating func markRead(_ item: LearnItem, day: String, now: Double = Date().timeIntervalSince1970 * 1000) {
+        var it = items[item.id] ?? item
+        if it.addedAt.isEmpty { it.addedAt = day }
+        it.status = .done
+        it.updatedAt = now
+        items[item.id] = it
+        if seen[item.id] == nil { seen[item.id] = day }
+        updatedAt = now
+        pruneItems()
+    }
+
     public mutating func setProgress(_ id: String, _ progress: Double, now: Double = Date().timeIntervalSince1970 * 1000) {
         guard var it = items[id] else { return }
         it.progress = progress

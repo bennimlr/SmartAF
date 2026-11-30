@@ -377,6 +377,8 @@ final class AppModel {
     }
 
     func setStatus(_ item: LearnItem, _ status: ItemStatus) {
+        // news is read, not learned: it does not count towards "Heute gelernt"
+        if status == .done && isNewsItem(item) { progress.markRead(item, day: today); pushProgressSoon(); return }
         progress.setStatus(item, status, day: today)
         pushProgressSoon()
     }

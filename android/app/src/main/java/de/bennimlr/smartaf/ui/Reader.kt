@@ -28,6 +28,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import de.bennimlr.smartaf.*
@@ -285,6 +286,26 @@ fun ReaderScreen(item0: LearnItem) {
             }
         }
         Hairline()
+        // news turned into learning: once read, one Wikipedia article as background (real source, nothing generated)
+        val readNews = (item0.topicId == "news" || AppModel.feedItem(item0.id)?.sourceID in AppModel.newsSourceIDs()) &&
+            AppModel.progress.status(item0.id) == ItemStatus.DONE
+        if (readNews) {
+            val background by produceState<Pair<String, String>?>(null, item0.id) {
+                val lang = if (Kontrast.country(item.source) in setOf("AT", "DE", "CH")) "de" else "en"
+                value = runCatching { Kontrast.wikipedia(Kontrast.entities(item.title).ifEmpty { Contrast.keywords(item.title).toList() }, lang).firstOrNull() }.getOrNull()
+            }
+            background?.let { (title, url) ->
+                Row(Modifier.fillMaxWidth().background(T.c.amberSoft).clickable {
+                    nav.open(LearnItem("wiki:$title", title, "Wikipedia", "wikipedia", "wiki", url, null, null, ItemStatus.NEW, AppModel.today, 0.0, false, 0.0))
+                }.padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Hintergrund dazu", style = T.sans(11.5f, FontWeight.SemiBold), color = T.c.amber)
+                        Text(title + " · Wikipedia", style = T.serif(15, FontWeight.SemiBold), color = T.c.fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    Text("Lernen →", style = T.sans(13, FontWeight.Medium), color = T.c.accent)
+                }
+            }
+        }
         // floating selection bar / actions
         Row(Modifier.fillMaxWidth().background(T.c.side).padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             if (selection.isNotEmpty() && mode == Mode.READER) {

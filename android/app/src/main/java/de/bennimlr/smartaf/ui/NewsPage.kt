@@ -119,10 +119,11 @@ object NewsFacets {
     }
 
     /** From the Redaktion when it knows the story (same everywhere), else the phone's own keyword rules */
-    fun topic(f: FeedItem) = AppModel.story(f.id)?.let { if (it.celebrity) "Promis" else it.theme } ?: classify(f).first
+    // an older edition has no theme / regions: then the phone's own keywords decide
+    fun topic(f: FeedItem) = AppModel.story(f.id)?.let { if (it.celebrity) "Promis" else it.theme.ifEmpty { null } } ?: classify(f).first
 
     /** A story can be about several places ("Trump trifft Putin" = USA and Russland & Ukraine) */
-    fun regions(f: FeedItem): Set<String> = AppModel.story(f.id)?.regions?.toSet() ?: classify(f).second
+    fun regions(f: FeedItem): Set<String> = AppModel.story(f.id)?.regions?.takeIf { it.isNotEmpty() }?.toSet() ?: classify(f).second
 
     fun region(f: FeedItem) = regions(f).firstOrNull() ?: "Welt"
 
@@ -142,13 +143,16 @@ fun NewsPhoto(f: FeedItem, modifier: Modifier) {
 @Composable
 private fun SourceLine(f: FeedItem, outlets: Int, until: String?, read: Boolean, topicId: String?) {
     var showOutlets by remember { mutableStateOf(false) }
-    val story = AppModel.story(f.id)
-    if (showOutlets && story != null) OutletsDialog(f, story) { showOutlets = false }
+    // every outlet's article: from the Redaktion, else from the phone's own merged story
+    val list = AppModel.story(f.id)?.outlets?.takeIf { it.size > 1 } ?: News.localStories[f.id]?.let { items ->
+        items.distinctBy { Contrast.outlet(it.sourceName) }.map { EditionOutlet(it.sourceName, it.title, it.link, null, null, it.paid) }
+    }?.takeIf { it.size > 1 }
+    if (showOutlets && list != null) OutletsDialog(f, list) { showOutlets = false }
     Row(verticalAlignment = Alignment.CenterVertically) {
         val bits = listOfNotNull(f.sourceName.substringBefore(" – "), Daily.clock(f.published).ifEmpty { null })
         Text(bits.joinToString(" · "), style = T.sans(12.5f), color = T.c.mute, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, false))
-        if (outlets > 1) Text(" · $outlets Quellen", style = T.sans(12.5f, FontWeight.Medium), color = if (story != null) T.c.accent else T.c.mute, maxLines = 1,
-            modifier = if (story != null && story.outlets.size > 1) Modifier.clickable { showOutlets = true } else Modifier)
+        if (outlets > 1) Text(" · $outlets Quellen", style = T.sans(12.5f, FontWeight.Medium), color = if (list != null) T.c.accent else T.c.mute, maxLines = 1,
+            modifier = if (list != null) Modifier.clickable { showOutlets = true } else Modifier)
         until?.let { Text(" · $it", style = T.sans(12.5f), color = T.c.amber, maxLines = 1) }
         if (read) Text("  ✓", style = T.sans(12.5f), color = T.c.good)
         Spacer(Modifier.weight(1f))
@@ -158,13 +162,13 @@ private fun SourceLine(f: FeedItem, outlets: Int, until: String?, read: Boolean,
 
 /** Who reports a story: every outlet with its own headline, trust (1–5, from surveys and press councils) and leaning */
 @Composable
-private fun OutletsDialog(f: FeedItem, story: EditionStory, close: () -> Unit) {
+private fun OutletsDialog(f: FeedItem, outlets: List<EditionOutlet>, close: () -> Unit) {
     val nav = LocalNav.current
     AlertDialog(onDismissRequest = close, confirmButton = { TextButton(onClick = close) { Text("Fertig") } },
-        title = { Text("${story.outlets.size} Medien berichten", style = T.serif(19, FontWeight.SemiBold)) },
+        title = { Text("${outlets.size} Medien berichten · wähle, was du liest", style = T.serif(19, FontWeight.SemiBold)) },
         text = {
             LazyColumn {
-                items(story.outlets, key = { it.url }) { o ->
+                items(outlets, key = { it.url }) { o ->
                     Column(Modifier.fillMaxWidth().clickable {
                         close()
                         nav.open(AppModel.learnItem(FeedItem(title = o.title, link = o.url, summary = "", published = f.published, imageURL = null,
@@ -271,6 +275,7 @@ fun NewsTodayScreen() {
     }
     val all = remember(feeds, v, filter) { runCatching {
         val built = News.build(pool.filter { filter.matches(it) }, worthwhileOnly = !filter.wantsAll)
+        News.localStories = News.localStories + built.top.associate { it.lead.id to it.items }
         (built.top.map { it.lead to (AppModel.outletCount(it.lead.id) ?: it.outlets.size) } + built.rest.map { it to (AppModel.outletCount(it.id) ?: 1) }).sortedByDescending { it.first.published ?: 0L }
     }.getOrElse { emptyList() } }
     // With the Redaktion's edition: every relevant story (no cap), most important first; the rest under "Weitere Meldungen"
@@ -291,6 +296,7 @@ fun NewsTodayScreen() {
     LazyColumn(Modifier.fillMaxSize()) {
         item {
             DayHeader("News", stand)
+            LearnStrip()
             Segmented(listOf("Das Wichtigste", "Alle Meldungen"), tab) { tab = it }
             Row(Modifier.padding(start = 20.dp, end = 12.dp, top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                 val active = listOfNotNull(region, country?.let { c -> NewsFacets.COUNTRIES.firstOrNull { it.first == c }?.let { "Medien aus ${it.second}" } }, topic)

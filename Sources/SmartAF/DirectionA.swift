@@ -66,6 +66,7 @@ struct HeuteView: View {
                 Text(Date().formatted(.dateTime.weekday(.wide).day().month(.wide).locale(.de)).uppercased())
                     .font(Theme.sans(12, weight: .medium)).kerning(0.7).foregroundStyle(Theme.mute)
                 Text("Heute").font(Theme.serif(32, weight: .semibold)).padding(.top, 2)
+                LearnStrip().padding(.top, 14)
 
                 SectionLabel("Zuerst").padding(.top, 28).padding(.bottom, 8)
                 if due > 0 {
@@ -116,6 +117,48 @@ struct HeuteView: View {
             if model.discoveries[topic.id] == nil { await model.discover(topic) }
             await model.loadAllFeeds()
         }
+    }
+}
+
+/// Learning first: today's goal, "Weiterlesen" (what you started) and the 10-minute session
+struct LearnStrip: View {
+    @Environment(AppModel.self) private var model
+    static let goal = 3
+
+    var body: some View {
+        let learned = model.learnedToday
+        let cont = model.progress.items.values.filter { $0.status == .inProgress && $0.topicId != "news" }.max { $0.updatedAt < $1.updatedAt }
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                Text(learned >= Self.goal ? "Heute gelernt: \(learned) ✓" : "Heute gelernt: \(learned) von \(Self.goal)")
+                    .font(Theme.sans(13, weight: .semibold)).foregroundStyle(learned >= Self.goal ? Theme.good : Theme.fg)
+                HStack(spacing: 4) {
+                    ForEach(0..<Self.goal, id: \.self) { i in
+                        Circle().fill(i < learned ? Theme.good : Theme.line).frame(width: 8, height: 8)
+                    }
+                }
+            }
+            HStack(spacing: 8) {
+                if let c = cont {
+                    stripButton("Weiterlesen", c.title) { model.openItem(c) }
+                }
+                stripButton("10 Minuten", "Karten, ein Highlight, ein kurzer Text") { model.startTenMinutes() }
+            }
+        }
+    }
+
+    func stripButton(_ title: String, _ sub: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title).font(Theme.sans(13, weight: .semibold)).foregroundStyle(Theme.accent)
+                Text(sub).font(Theme.sans(11.5)).foregroundStyle(Theme.mute).lineLimit(1)
+            }
+            .frame(maxWidth: 240, alignment: .leading)
+            .padding(.horizontal, 12).padding(.vertical, 8)
+            .overlay(RoundedRectangle(cornerRadius: 9).strokeBorder(Theme.line))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 }
 

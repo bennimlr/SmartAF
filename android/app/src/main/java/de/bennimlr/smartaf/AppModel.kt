@@ -446,8 +446,8 @@ object AppModel {
             val outlets = st.optJSONArray("outlets")
             meta[url] = EditionStory(
                 regions = strings(st.optJSONArray("regions")),
-                theme = st.optString("theme").ifEmpty { "Panorama" },
-                mediaCountry = st.optString("mediaCountry").ifEmpty { "INT" },
+                theme = st.optString("theme"),
+                mediaCountry = st.optString("mediaCountry").ifEmpty { null } ?: Trust.outlet(st.optString("source"))?.country?.uppercase()?.takeIf { it.length == 2 } ?: de.bennimlr.smartaf.ui.Kontrast.country(st.optString("source")),
                 relevant = st.optBoolean("relevant", false),
                 celebrity = st.optBoolean("celebrity", false),
                 lowValue = st.optBoolean("lowValue", false),
