@@ -296,6 +296,7 @@ fun NewsTodayScreen() {
     LazyColumn(Modifier.fillMaxSize()) {
         item {
             DayHeader("News", stand)
+            LearnStrip()
             Segmented(listOf("Das Wichtigste", "Alle Meldungen"), tab) { tab = it }
             Row(Modifier.padding(start = 20.dp, end = 12.dp, top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                 val active = listOfNotNull(region, country?.let { c -> NewsFacets.COUNTRIES.firstOrNull { it.first == c }?.let { "Medien aus ${it.second}" } }, topic)

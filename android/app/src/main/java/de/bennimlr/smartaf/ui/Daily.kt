@@ -434,3 +434,48 @@ fun VideoSearchScreen() {
         }
     }
 }
+
+/** Daily goal: things learned today (news "Gelesen" does not count) */
+const val DAILY_GOAL = 3
+
+/**
+ * Learning first: a slim strip above the news (and on Heute) with the day's goal, due cards,
+ * "Weiterlesen" (what you started) and the 10-minute session.
+ */
+@Composable
+fun LearnStrip() {
+    val nav = LocalNav.current
+    val ctx = LocalContext.current
+    val v = AppModel.version
+    val today = AppModel.today
+    val learned = remember(v, today) { AppModel.progress.learnedOn(today) }
+    val cont = remember(v) {
+        AppModel.progress.items().filter { it.status == ItemStatus.IN_PROGRESS && it.topicId != "news" }.maxByOrNull { it.updatedAt }
+    } ?: Audio.nowItem
+    val due = AppModel.dueCards
+    Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 4.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)) {
+            Text(if (learned >= DAILY_GOAL) "Heute gelernt: $learned ✓" else "Heute gelernt: $learned von $DAILY_GOAL",
+                style = T.sans(13, FontWeight.SemiBold), color = if (learned >= DAILY_GOAL) T.c.good else T.c.fg)
+            Spacer(Modifier.width(10.dp))
+            for (i in 0 until DAILY_GOAL) Box(Modifier.padding(end = 4.dp).size(8.dp).clip(RoundedCornerShape(4.dp))
+                .background(if (i < learned) T.c.good else T.c.line))
+        }
+        Row(Modifier.horizontalScroll(rememberScrollState())) {
+            if (AppModel.connected && (due == null || due > 0)) {
+                StripButton(if (due == null) "Karten" else "$due Karte${if (due == 1) "" else "n"}", "wiederholen") { openHabits(ctx) }
+            }
+            cont?.let { c -> StripButton("Weiterlesen", c.title) { nav.open(c, c.progress.takeIf { c.format == "video" && it > 5 }) } }
+            StripButton("10 Minuten", "lernen") { nav.push(Screen.Session) }
+        }
+    }
+}
+
+@Composable
+private fun StripButton(title: String, sub: String, onClick: () -> Unit) {
+    Column(Modifier.padding(end = 8.dp).widthIn(max = 220.dp).clip(RoundedCornerShape(10.dp)).background(T.c.raise)
+        .border(1.dp, T.c.line, RoundedCornerShape(10.dp)).clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 8.dp)) {
+        Text(title, style = T.sans(13.5f, FontWeight.SemiBold), color = T.c.accent, maxLines = 1)
+        Text(sub, style = T.sans(12), color = T.c.mute, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}

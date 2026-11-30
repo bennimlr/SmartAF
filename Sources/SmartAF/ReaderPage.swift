@@ -225,6 +225,9 @@ struct ReaderPage: View {
                     .fixedSize(horizontal: false, vertical: true)
                     EndOfItem(item: item, paragraphs: blocks.filter { $0.kind == "p" }.map(\.text))
                         .padding(.top, 24)
+                    if model.isNewsItem(item) && model.status(item.id) == .done {
+                        NewsBackground(item: item).padding(.top, 8)
+                    }
                 }
             }
             .padding(.vertical, 28)
@@ -344,6 +347,41 @@ struct ScrollFraction: PreferenceKey {
 
 /// End of an article / video: the Feynman gatekeeper (your summary in ≤ 3 sentences, checked against key points
 /// taken from the source) and 1–5 stars for the source. Replaces the plain "Gelernt".
+/// News turned into learning: after "Gelesen", one Wikipedia article on the subject (a real source, nothing generated)
+struct NewsBackground: View {
+    @Environment(AppModel.self) private var model
+    let item: LearnItem
+    @State private var link: ContrastFinder.WikiLink?
+
+    var body: some View {
+        Group {
+            if let link {
+                Button {
+                    model.openItem(LearnItem(id: "wiki:\(link.title)", title: link.title, source: "Wikipedia", sourceKind: "wikipedia",
+                                             format: .wiki, url: link.url.absoluteString, addedAt: model.today))
+                } label: {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Hintergrund dazu").font(Theme.sans(11.5, weight: .semibold)).foregroundStyle(Theme.amber)
+                            Text("\(link.title) · Wikipedia").font(Theme.serif(16, weight: .semibold))
+                        }
+                        Spacer()
+                        Text("Lernen →").font(Theme.sans(13, weight: .semibold)).foregroundStyle(Theme.accent)
+                    }
+                    .padding(12)
+                    .background(Theme.amberSoft, in: RoundedRectangle(cornerRadius: 9))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .task(id: item.id) {
+            let german = SemanticIndex.shared.language(of: item.title) == .german
+            link = await ContrastFinder.wikipedia(entities: ContrastFinder.entities(item.title), german: german).first
+        }
+    }
+}
+
 struct EndOfItem: View {
     @Environment(AppModel.self) private var model
     let item: LearnItem
