@@ -1212,7 +1212,8 @@ final class SyncShardsTests: XCTestCase {
 final class MarketsTests: XCTestCase {
     func testTermsInHeadlines() {
         XCTAssertEqual(Markets.terms(in: "EZB senkt den Leitzins erneut").map(\.name), ["Leitzins", "EZB"])
-        XCTAssertEqual(Markets.terms(in: "Fed holds rates as inflation cools").map(\.name), ["Leitzins", "Inflation", "Fed"])
+        XCTAssertEqual(Markets.terms(in: "Fed weighs rate cut as inflation cools").map(\.name), ["Leitzins", "Inflation", "Fed"])
+        XCTAssertTrue(Markets.lookupURLIsLexiconOrWiki)
         // all-caps aliases match only in capitals; "fed up" is not the Fed
         XCTAssertTrue(Markets.terms(in: "Investors are fed up with waiting").isEmpty)
         XCTAssertEqual(Markets.terms(in: "Apple kündigt Aktienrückkauf an").map(\.name), ["Aktienrückkauf"])
