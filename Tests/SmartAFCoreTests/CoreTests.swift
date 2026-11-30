@@ -1242,3 +1242,23 @@ final class MarketsTests: XCTestCase {
         XCTAssertEqual(Markets.cleanTitle("Stocks rally - Reuters"), "Stocks rally")
     }
 }
+
+final class PDFTextTests: XCTestCase {
+    func testParagraphsFromPrintedLines() {
+        let raw = """
+        Die Aktie ist ein Wertpapier, das einen Anteil am Grund-
+        kapital einer Aktiengesellschaft verbrieft und dem Inhaber
+        Rechte gibt.
+
+        12
+        Ein zweiter Absatz beginnt hier und läuft über mehrere Zeilen
+        weiter, bis er endet.
+        """
+        let p = PDFText.paragraphs(raw)
+        XCTAssertEqual(p.count, 2)
+        XCTAssertTrue(p[0].contains("Grundkapital"))
+        XCTAssertTrue(p[1].hasPrefix("Ein zweiter Absatz"))
+        XCTAssertTrue(PDFText.isPDF("https://www.berkshirehathaway.com/ownman.pdf"))
+        XCTAssertFalse(PDFText.isPDF("https://www.ecb.europa.eu/x.html"))
+    }
+}

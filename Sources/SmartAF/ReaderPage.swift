@@ -1,4 +1,5 @@
 import SwiftUI
+import PDFKit
 import AppKit
 import WebKit
 import SmartAFCore
@@ -299,6 +300,22 @@ struct ReaderPage: View {
             return
         }
         guard let url = URL(string: item.url) else { failed = true; return }
+        // PDFs (Wiener Börse, Berkshire, FMA …): their own text via PDFKit, so reading, highlights and cards work as for articles
+        if PDFText.isPDF(item.url) {
+            if let (data, _) = try? await URLSession.shared.data(from: url), let doc = PDFDocument(data: data), let raw = doc.string {
+                let pdfBlocks = PDFText.paragraphs(raw).map { WebController.Block(kind: "p", text: $0) }
+                if !pdfBlocks.isEmpty {
+                    blocks = pdfBlocks
+                    title = (doc.documentAttributes?[PDFDocumentAttribute.titleAttribute] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? item.title
+                    TextCache.saveBlocks(pdfBlocks, id: item.id)
+                    TextCache.save(title, id: item.id, kind: "title")
+                    model.saveText(ArticleTextView.plain(pdfBlocks), for: item.id)
+                    return
+                }
+            }
+            failed = true
+            return
+        }
         web.attachOffscreen()
         web.load(url)
         defer { web.detachOffscreen() }

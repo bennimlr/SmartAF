@@ -101,7 +101,7 @@ fun App() {
                         when (kind) {
                             "video" -> VideoScreen(screen.item, screen.start, screen.clip)
                             "podcast" -> PodcastScreen(screen.item, screen.start)
-                            else -> ReaderScreen(screen.item)
+                            else -> if (PdfFiles.isPDF(screen.item.url)) PdfScreen(screen.item) else ReaderScreen(screen.item)
                         }
                     }
                 }
