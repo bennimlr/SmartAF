@@ -25,6 +25,9 @@ import java.util.Calendar
  * All plain rules on the phone – nothing generated, no AI.
  */
 object News {
+    /** The phone's own merged stories (lead id → every article), so "n Quellen" works without the Redaktion too */
+    var localStories: Map<String, List<FeedItem>> = emptyMap()
+
     val RESSORTS = listOf("Welt", "Europa", "Österreich & Deutschland", "Wirtschaft", "Wissenschaft & Tech", "Gesundheit", "Kultur")
 
     private fun kw(vararg w: String) = w.toList()
