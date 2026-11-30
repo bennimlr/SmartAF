@@ -187,6 +187,25 @@ public enum Topics {
         Topic(id: "everyday", emoji: "🗣️", name: "Sprache, Alltag & Sport", blurb: "Wörter, Gewohnheiten, Spiele und Dinge um uns herum",
               cardCategories: ["language", "italian", "everyday", "sport"], vitalPages: ["Everyday life"],
               sources: [.yt("NativLang", "NativLang"), .yt("Langfocus", "Langfocus"), .yt("TomScottGo", "Tom Scott")]),
+        // "Börse & Wirtschaft" (Markets.swift): no Wikipedia discovery, its own page with the learning path
+        Topic(id: "markets", emoji: "📈", name: "Börse & Wirtschaft", blurb: "Aktien, Märkte und Wirtschaft verstehen – von Grund auf",
+              cardCategories: ["money"], vitalPages: [],
+              sources: [.feed("https://de.finance.yahoo.com/rss/topstories", "Yahoo Finanzen", "de"),
+                        .feed("https://news.google.com/rss/search?q=site:reuters.com+(markets+OR+business+OR+economy)+when:2d&hl=en-US&gl=US&ceid=US:en", "Reuters – Wirtschaft"),
+                        .feed("https://www.cnbc.com/id/10000664/device/rss/rss.html", "CNBC – Finance"),
+                        .feed("https://www.cnbc.com/id/20910258/device/rss/rss.html", "CNBC – Economy"),
+                        .feed("https://www.theguardian.com/business/stock-markets/rss", "The Guardian – Markets"),
+                        .feed("https://www.tagesschau.de/wirtschaft/finanzen/index~rss2.xml", "tagesschau – Finanzen", "de"),
+                        .feed("https://www.handelsblatt.com/contentexport/feed/finanzen", "Handelsblatt – Finanzen", "de"),
+                        .feed("https://www.diepresse.com/rss/wirtschaft", "Die Presse – Wirtschaft", "de"),
+                        .feed("https://www.ecb.europa.eu/rss/press.html", "EZB – Pressemitteilungen"),
+                        .paid("https://www.derstandard.at/rss/wirtschaft", "Der Standard – Wirtschaft", "de"),
+                        .yt("Finanzfluss", "Finanzfluss", "de"), .yt("Finanztip", "Finanztip", "de"),
+                        .yt("AswathDamodaranonValuation", "Aswath Damodaran"), .yt("ThePlainBagel", "The Plain Bagel"),
+                        .yt("BenFelixCSI", "Ben Felix"), .yt("PBoyle", "Patrick Boyle"),
+                        .pod("https://feeds.npr.org/510289/podcast.xml", "Planet Money"),
+                        .pod("https://feeds.npr.org/510325/podcast.xml", "The Indicator from Planet Money"),
+                        .pod("https://feeds.transistor.fm/acquired", "Acquired")]),
         Topic(id: "news", emoji: "📰", name: "Nachrichten & Hintergrund", blurb: "Was in der Welt passiert – von großen Redaktionen",
               cardCategories: [], vitalPages: [],
               sources: [.feed("https://www.tagesschau.de/index~rss2.xml", "tagesschau", "de"),
@@ -235,6 +254,10 @@ public enum Topics {
         "GreatArtExplained": "UCePDFpCr78_qmVtpoB1Axaw", "12tone": "UCTUtqcDkzw7bisadh6AOx5w",
         "Nerdwriter1": "UCJkMlOu7faDgqh4PfzbpLdg", "NativLang": "UCMk_WSPy3EE16aK5HLzCJzw",
         "Langfocus": "UCNhX3WQEkraW3VHPyup8jkQ", "TomScottGo": "UCBa659QWEk1AI4Tg--mrJ2A",
+        // checked 2026-11-30
+        "Finanzfluss": "UCeARcCUiZg79SQQ-2_XNlXQ", "Finanztip": "UC-muQylmRx61Mt6U1oDSEVA",
+        "AswathDamodaranonValuation": "UCLvnJL8htRR1T9cbSccaoVw", "ThePlainBagel": "UCFCEuCsyWP0YkP3CZ3Mr01Q",
+        "BenFelixCSI": "UCDXTQ8nWmx_EhZ2v-kp7QxA", "PBoyle": "UCASM0cgfkJxQ1ICmRilfHLw",
     ]
 
     public static func byID(_ id: String) -> Topic? { all.first { $0.id == id } }

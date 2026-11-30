@@ -3,7 +3,7 @@ import SmartAFCore
 
 // Direction A "Nur Heute" (docs/ui-spec-a.md): three destinations, few items, a clear end.
 
-/// Top bar: SmartAF · Heute | News | Bibliothek · ⌘K Suchen
+/// Top bar: SmartAF · Heute | News | Börse | Bibliothek · ⌘K Suchen
 struct TopBar: View {
     @Environment(AppModel.self) private var model
 
@@ -27,6 +27,7 @@ struct TopBar: View {
             HStack(spacing: 2) {
                 tab("Heute", .today, dot: false)
                 tab("News", .news, dot: model.hasUnreadNews)
+                tab("Börse", .markets, dot: false)
                 tab("Bibliothek", .library, dot: false)
             }
         }
@@ -367,7 +368,7 @@ struct LibraryView: View {
                 SectionLabel("Themen").padding(.top, 28).padding(.bottom, 4)
                 ForEach(Topics.all) { t in
                     Divider().overlay(Theme.line)
-                    row("\(t.emoji)  \(t.name)", "", .topic(t.id))
+                    row("\(t.emoji)  \(t.name)", "", t.id == Markets.topicId ? .markets : .topic(t.id))
                 }
                 Divider().overlay(Theme.line)
                 group("Einstellungen", [

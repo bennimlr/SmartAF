@@ -87,7 +87,7 @@ struct CenterColumn: View {
     /// Pages reached from Bibliothek get a quiet back link
     var fromLibrary: Bool {
         switch model.page {
-        case .today, .news, .library, .reader, .video, .contrast: return false
+        case .today, .news, .markets, .library, .reader, .video, .contrast: return false
         default: return true
         }
     }
@@ -105,6 +105,7 @@ struct CenterColumn: View {
                 case .news: NewsSiteView()
                 case .library: LibraryView()
                 case .allNews: NewsPage()
+                case .markets: MarketsPage()
                 case .inbox: QueuePage(kind: .inbox)
                 case .review: ReviewView(categories: nil, title: "Alle fälligen Karten")
                 case .topic(let id): if let t = Topics.byID(id) { TopicView(topic: t).id(t.id) }
