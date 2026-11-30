@@ -21,6 +21,8 @@ public enum PDFText {
         }
         for line in lines {
             if line.isEmpty { flush(); continue }
+            // a page number on its own line
+            if line.count < 6, line.allSatisfy({ $0.isNumber || $0 == " " || $0 == "-" }) { continue }
             if current.hasSuffix("-"), let last = current.last, last == "-", line.first?.isLowercase == true {
                 current.removeLast(); current += line           // hyphenated word across lines
             } else {
