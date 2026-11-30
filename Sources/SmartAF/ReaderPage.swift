@@ -196,11 +196,21 @@ struct ReaderPage: View {
     @State private var termDraft: GlossaryDraft?
     /// Links to studies / authorities in the article (nil until the text is loaded)
     @State private var primaryLinks: [String]?
+    /// PDFs: the document itself, for the page view with selection and zoom
+    @State private var pdfDoc: PDFDocument?
+    @State private var pdfPages = false
 
     var item: LearnItem { target.item }
 
     var body: some View {
-        ScrollView {
+        Group {
+          if pdfPages, let doc = pdfDoc {
+            VStack(alignment: .leading, spacing: 10) {
+                crumb.padding(.horizontal, 28).padding(.top, 18)
+                PDFPagesView(document: doc, quotes: model.highlights(for: item.id).map(\.quote).filter { !$0.isEmpty }) { action, text in handle(action, text) }
+            }
+          } else {
+          ScrollView {
             VStack(alignment: .leading, spacing: 18) {
                 crumb
                 Text(title.isEmpty ? item.title : title).font(Theme.serif(30, weight: .semibold)).fixedSize(horizontal: false, vertical: true)
@@ -237,6 +247,8 @@ struct ReaderPage: View {
             .background(GeometryReader { g in
                 Color.clear.preference(key: ScrollFraction.self, value: [g.frame(in: .named("reader")).minY, g.size.height])
             })
+          }
+          }
         }
         .coordinateSpace(name: "reader")
         .background(GeometryReader { outer in
@@ -261,6 +273,10 @@ struct ReaderPage: View {
             Spacer()
             Button { model.contrastQuery = nil; model.openContrast() } label: { Text("Kontrast ⌘⇧K").font(Theme.sans(12)) }
                 .buttonStyle(.plain).foregroundStyle(Theme.amber)
+            if PDFText.isPDF(item.url) {
+                Button { Task { await togglePages() } } label: { Text(pdfPages ? "Als Text lesen" : "Seiten ansehen").font(Theme.sans(12)) }
+                    .buttonStyle(.plain).foregroundStyle(Theme.accent)
+            }
             Button { openWindow(id: "browser", value: BrowserTarget(url: URL(string: item.url)!, title: item.title, doneID: item.id)) } label: {
                 Text("Original öffnen").font(Theme.sans(12))
             }
@@ -303,6 +319,8 @@ struct ReaderPage: View {
         // PDFs (Wiener Börse, Berkshire, FMA …): their own text via PDFKit, so reading, highlights and cards work as for articles
         if PDFText.isPDF(item.url) {
             if let (data, _) = try? await URLSession.shared.data(from: url), let doc = PDFDocument(data: data), let raw = doc.string {
+                pdfDoc = doc
+                TextCache.save(raw, id: item.id, kind: "pdfraw")
                 let pdfBlocks = PDFText.paragraphs(raw).map { WebController.Block(kind: "p", text: $0) }
                 if !pdfBlocks.isEmpty {
                     blocks = pdfBlocks
@@ -341,6 +359,16 @@ struct ReaderPage: View {
         failed = true
     }
 
+    /// PDFs: switch between the reading text and the pages themselves (selectable, zoomable)
+    func togglePages() async {
+        if pdfPages { pdfPages = false; return }
+        if pdfDoc == nil, let url = URL(string: item.url), let (data, _) = try? await URLSession.shared.data(from: url), let doc = PDFDocument(data: data) {
+            pdfDoc = doc
+            if let raw = doc.string { TextCache.save(raw, id: item.id, kind: "pdfraw") }
+        }
+        pdfPages = pdfDoc != nil
+    }
+
     func handle(_ action: SelectionAction, _ text: String) {
         switch action {
         case .highlight, .note:
@@ -353,6 +381,115 @@ struct ReaderPage: View {
         case .counter:
             model.contrastQuery = text
             model.openContrast()
+        }
+    }
+}
+
+// MARK: PDF pages
+
+/// The pages of a PDF (PDFKit): select text with the mouse, zoom with a pinch, ⌘+ / ⌘− or the buttons;
+/// a selection shows the same bar as in the reading text. Saved highlights are tinted amber.
+struct PDFPagesView: View {
+    let document: PDFDocument
+    let quotes: [String]
+    let onAction: (SelectionAction, String) -> Void
+    @State private var selection = ""
+    @State private var command: PDFCommand?
+
+    var body: some View {
+        ZStack(alignment: .top) {
+            PDFKitView(document: document, quotes: quotes, selection: $selection, command: $command)
+            HStack(spacing: 8) {
+                if !selection.isEmpty {
+                    SelectionBar { a in let t = selection; command = .clearSelection; onAction(a, t) }
+                }
+                Spacer()
+                HStack(spacing: 0) {
+                    zoomButton("−", .zoomOut)
+                    zoomButton("Breite", .fitWidth)
+                    zoomButton("+", .zoomIn)
+                }
+                .background(.regularMaterial, in: Capsule())
+            }
+            .padding(10)
+        }
+    }
+
+    func zoomButton(_ title: String, _ c: PDFCommand) -> some View {
+        Button { command = c } label: { Text(title).font(Theme.sans(12, weight: .medium)).padding(.horizontal, 10).padding(.vertical, 5).contentShape(Rectangle()) }
+            .buttonStyle(.plain)
+    }
+}
+
+enum PDFCommand: Equatable { case zoomIn, zoomOut, fitWidth, clearSelection }
+
+struct PDFKitView: NSViewRepresentable {
+    let document: PDFDocument
+    let quotes: [String]
+    @Binding var selection: String
+    @Binding var command: PDFCommand?
+
+    func makeNSView(context: Context) -> PDFView {
+        let v = PDFView()
+        v.document = document
+        v.displayMode = .singlePageContinuous
+        v.displayDirection = .vertical
+        v.autoScales = true
+        v.minScaleFactor = 0.25
+        v.maxScaleFactor = 8
+        v.backgroundColor = NSColor(hex: 0xE8E6E1)
+        context.coordinator.view = v
+        NotificationCenter.default.addObserver(context.coordinator, selector: #selector(Coordinator.selectionChanged), name: .PDFViewSelectionChanged, object: v)
+        context.coordinator.mark(quotes, in: document)
+        return v
+    }
+
+    func updateNSView(_ v: PDFView, context: Context) {
+        context.coordinator.parent = self
+        if v.document !== document { v.document = document }
+        context.coordinator.mark(quotes, in: document)
+        guard let c = command else { return }
+        DispatchQueue.main.async { command = nil }
+        switch c {
+        case .zoomIn: v.autoScales = false; v.scaleFactor = min(v.maxScaleFactor, v.scaleFactor * 1.25)
+        case .zoomOut: v.autoScales = false; v.scaleFactor = max(v.minScaleFactor, v.scaleFactor / 1.25)
+        case .fitWidth: v.autoScales = true
+        case .clearSelection: v.clearSelection()
+        }
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    final class Coordinator: NSObject {
+        var parent: PDFKitView
+        weak var view: PDFView?
+        private var marked: [String] = []
+        private var annotations: [(PDFPage, PDFAnnotation)] = []
+        init(_ p: PDFKitView) { parent = p }
+
+        @objc func selectionChanged() {
+            let text = (view?.currentSelection?.string ?? "").replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression)
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            DispatchQueue.main.async { self.parent.selection = text }
+        }
+
+        /// Amber tint on the saved highlights (only shown here, the PDF file stays unchanged)
+        func mark(_ quotes: [String], in doc: PDFDocument) {
+            guard quotes != marked else { return }
+            marked = quotes
+            for (page, a) in annotations { page.removeAnnotation(a) }
+            annotations = []
+            for q in quotes where q.count >= 4 {
+                for sel in doc.findString(q, withOptions: [.caseInsensitive]) {
+                    for line in sel.selectionsByLine() {
+                        guard let page = line.pages.first else { continue }
+                        let a = PDFAnnotation(bounds: line.bounds(for: page), forType: .highlight, withProperties: nil)
+                        a.color = NSColor(hex: 0xF0B43C).withAlphaComponent(0.45)
+                        page.addAnnotation(a)
+                        annotations.append((page, a))
+                    }
+                }
+            }
         }
     }
 }
