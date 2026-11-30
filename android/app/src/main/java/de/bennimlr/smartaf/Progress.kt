@@ -140,6 +140,14 @@ object Highlights {
         return q.isNotEmpty() && normalized(text).contains(q)
     }
 
+    /** A plain mark (amber, no note, like a highlighter pen): only the quote has to stand in the text */
+    fun markProblem(quote: String, sourceText: String?): String? {
+        if (quote.isEmpty()) return "Markiere eine Stelle im Text."
+        if (quote.length > MAX_QUOTE) return "Die Markierung ist zu lang (höchstens $MAX_QUOTE Zeichen)."
+        if (sourceText == null || !isVerbatim(quote, sourceText)) return "Das Zitat steht so nicht im Text – bitte direkt im Text markieren."
+        return null
+    }
+
     /** Why a highlight cannot be saved yet (null = fine) */
     fun problem(quote: String, note: String, timestamp: Double?, sourceText: String?): String? {
         val n = note.trim()

@@ -136,6 +136,7 @@ html,body{margin:0;background:#e8e6e1;-webkit-tap-highlight-color:transparent}
     top:0;
   }
 .textLayer ::selection{background:rgba(232,168,56,.45)}
+.textLayer span.mk{background:rgba(240,180,60,.42);border-radius:2px}
 </style></head>
 <body><div id="msg">Lade das PDF …</div><div id="pages"></div>
 <script type="module">
@@ -185,11 +186,32 @@ async function render(v) {
       v.el.appendChild(layer);
       const content = await page.getTextContent();
       await new pdfjsLib.TextLayer({ textContentSource: content, container: layer, viewport: vp }).render();
+      markSpans(layer);
       app.onText(v.n, content.items.map(it => (it.str || '') + (it.hasEOL ? '\n' : '')).join(''));
     }
   } catch (e) { app.onError(String(e)); }
   v.busy = false;
 }
+// saved marks and highlights: amber behind the text spans that belong to a quote
+const norm = t => t.replace(/[\u00AD]/g, '').replace(/\s+/g, ' ').trim();
+let marks = [];
+try { marks = JSON.parse(q.get('marks') || '[]').map(norm).filter(m => m.length >= 4); } catch (e) {}
+function markSpans(layer) {
+  if (!marks.length) return;
+  for (const s of layer.querySelectorAll('span')) {
+    const t = norm(s.textContent || '');
+    if (t.length >= 3 && marks.some(m => m.includes(t) || t.includes(m))) s.classList.add('mk');
+  }
+}
+window.smartafMarkSelection = () => {
+  const sel = window.getSelection();
+  if (sel && sel.rangeCount) {
+    const r = sel.getRangeAt(0);
+    for (const s of document.querySelectorAll('.textLayer span')) if (r.intersectsNode(s) && (s.textContent || '').trim()) s.classList.add('mk');
+    marks.push(norm(sel.toString()));
+    sel.removeAllRanges();
+  }
+};
 function release(v) { if (v.canvas) { v.canvas.width = 0; v.canvas.height = 0; v.canvas.remove(); v.canvas = null; } }
 let lastPage = 0;
 function update() {

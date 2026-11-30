@@ -76,6 +76,7 @@ fun PdfScreen(item0: LearnItem) {
     // the text of every page shown so far: a highlight must stand verbatim in it
     val pageTexts = remember { mutableStateMapOf<Int, String>() }
     val main = remember { Handler(Looper.getMainLooper()) }
+    val quotes = remember(item0.id) { AppModel.progress.highlights().filter { it.itemId == item0.id && it.quote.isNotEmpty() }.map { it.quote } }
 
     val webView = remember {
         WebView(ctx).apply {
@@ -124,7 +125,7 @@ fun PdfScreen(item0: LearnItem) {
                     return true
                 }
             }
-            webView.loadUrl("https://appassets.androidplatform.net/assets/pdfjs/viewer.html?src=/doc/file.pdf")
+            webView.loadUrl("https://appassets.androidplatform.net/assets/pdfjs/viewer.html?src=/doc/file.pdf&marks=" + Uri.encode(org.json.JSONArray(quotes).toString()))
         }
     }
     LaunchedEffect(pages) {
@@ -161,7 +162,17 @@ fun PdfScreen(item0: LearnItem) {
             if (selection.isNotEmpty()) {
                 Text("„${selection.take(60)}${if (selection.length > 60) "…" else ""}“", style = T.serif(13).copy(fontStyle = FontStyle.Italic), color = T.c.mute,
                     maxLines = 1, modifier = Modifier.weight(1f).padding(start = 8.dp))
-                Button(onClick = { highlighting = selection }, colors = ButtonDefaults.buttonColors(containerColor = T.c.amber)) { Text("Markieren") }
+                TextButton(onClick = { highlighting = selection }) { Text("+ Notiz") }
+                Button(onClick = {
+                    val q = selection
+                    val p = Highlights.markProblem(q, pageTexts.toSortedMap().values.joinToString("\n"))
+                    if (p != null) android.widget.Toast.makeText(ctx, p, android.widget.Toast.LENGTH_LONG).show()
+                    else {
+                        AppModel.change { it.addHighlight(item, q, "", null, AppModel.today) }
+                        selection = ""
+                        webView.evaluateJavascript("smartafMarkSelection()", null)
+                    }
+                }, colors = ButtonDefaults.buttonColors(containerColor = T.c.amber)) { Text("Markieren") }
             } else {
                 val status = AppModel.progress.status(item0.id)
                 TextButton(onClick = { AppModel.change { it.setStatus(item, if (status == ItemStatus.QUEUED) ItemStatus.IN_PROGRESS else ItemStatus.QUEUED, AppModel.today) } }) {
@@ -177,7 +188,7 @@ fun PdfScreen(item0: LearnItem) {
         HighlightDialog(item, q, null, pageTexts.toSortedMap().values.joinToString("\n"), onDismiss = { highlighting = null }) {
             highlighting = null
             selection = ""
-            webView.evaluateJavascript("window.getSelection()?.removeAllRanges()", null)
+            webView.evaluateJavascript("smartafMarkSelection()", null)
         }
     }
     if (showDone) DoneDialog(item, null, emptyList(), emptyList()) { showDone = false }

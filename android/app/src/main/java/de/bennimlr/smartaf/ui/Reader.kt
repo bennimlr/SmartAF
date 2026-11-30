@@ -324,7 +324,17 @@ fun ReaderScreen(item0: LearnItem) {
             if (selection.isNotEmpty() && mode == Mode.READER) {
                 Text("„${selection.take(60)}${if (selection.length > 60) "…" else ""}“", style = T.serif(13).copy(fontStyle = FontStyle.Italic), color = T.c.mute,
                     maxLines = 1, modifier = Modifier.weight(1f).padding(start = 8.dp))
-                Button(onClick = { highlighting = selection }, colors = ButtonDefaults.buttonColors(containerColor = T.c.amber)) { Text("Markieren") }
+                TextButton(onClick = { highlighting = selection }) { Text("+ Notiz") }
+                Button(onClick = {
+                    val q = selection
+                    val p = Highlights.markProblem(q, article?.text ?: "")
+                    if (p != null) android.widget.Toast.makeText(ctx, p, android.widget.Toast.LENGTH_LONG).show()
+                    else {
+                        AppModel.change { it.addHighlight(item, q, "", null, AppModel.today) }
+                        selection = ""
+                        webView.evaluateJavascript("smartafMark(${JSONArray(listOf(q))});window.getSelection().removeAllRanges();", null)
+                    }
+                }, colors = ButtonDefaults.buttonColors(containerColor = T.c.amber)) { Text("Markieren") }
             } else {
                 val status = AppModel.progress.status(item0.id)
                 TextButton(onClick = { AppModel.change { it.setStatus(item, if (status == ItemStatus.QUEUED) ItemStatus.IN_PROGRESS else ItemStatus.QUEUED, AppModel.today) } }) {
