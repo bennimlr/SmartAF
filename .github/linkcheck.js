@@ -7,12 +7,13 @@ const fs = require('fs');
   for (const url of urls) {
     const p = await ctx.newPage();
     try {
-      const r = await p.goto(url, { waitUntil: 'domcontentloaded', timeout: 40000 });
+      const r = url.endsWith(".pdf") ? null : await p.goto(url, { waitUntil: 'domcontentloaded', timeout: 40000 });
       await p.waitForTimeout(4000);
+      if (url.endsWith(".pdf")) { const q = await ctx.request.get(url); console.log(`PDF ${q.status()} ${q.headers()["content-type"]} ${(await q.body()).length} | ${url}`); await p.close(); continue; }
       const ct = r ? (r.headers()['content-type'] || '') : '';
       if (ct.includes('pdf')) { console.log(`PDF ${r.status()} | ${url}`); await p.close(); continue; }
       const info = await p.evaluate(() => {
-        const root = document.querySelector('article') || document.querySelector('main') || document.body;
+        const root = document.body;
         const c = root.cloneNode(true);
         c.querySelectorAll('nav,header,footer,script,style,form,aside').forEach(e => e.remove());
         const text = (c.innerText || c.textContent || '').replace(/\s+/g, ' ').trim();
