@@ -111,7 +111,7 @@ fun TopicsScreen() {
         TopBar("Themen", onBack = { nav.pop() })
         LazyColumn(Modifier.fillMaxSize()) {
             items(Catalog.topics, key = { it.id }) { t ->
-                Row(Modifier.fillMaxWidth().clickable { nav.push(Screen.Topic(t.id)) }.padding(horizontal = 20.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().clickable { nav.push(if (t.id == Markets.TOPIC) Screen.Markets else Screen.Topic(t.id)) }.padding(horizontal = 20.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(t.emoji, style = T.sans(20), modifier = Modifier.width(38.dp))
                     Column(Modifier.weight(1f)) {
                         Text(t.name, style = T.serif(17, FontWeight.Medium), color = T.c.fg)

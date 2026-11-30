@@ -28,6 +28,7 @@ sealed class Screen {
     data object Today : Screen()
     data object News : Screen()
     data object Library : Screen()
+    data object Markets : Screen()
     data object Settings : Screen()
     data object Session : Screen()
     data object VideoSearch : Screen()
@@ -78,6 +79,7 @@ fun App() {
                     Screen.Today -> TodayScreen()
                     Screen.News -> NewsTodayScreen()
                     Screen.Library -> LibraryScreen()
+                    Screen.Markets -> MarketsScreen()
                     Screen.Settings -> SettingsScreen()
                     Screen.Session -> SessionScreen()
                     Screen.VideoSearch -> VideoSearchScreen()
@@ -129,7 +131,7 @@ private fun MiniPlayer(item: LearnItem, open: () -> Unit) {
     }
 }
 
-/** Heute · News · Bibliothek – the same three places as on the Mac. News gets a small amber dot (no count) while something is unread. */
+/** Heute · News · Börse · Bibliothek – the same places as on the Mac. News gets a small amber dot (no count) while something is unread. */
 @Composable
 private fun BottomBar(nav: Nav) {
     val v = AppModel.version
@@ -141,6 +143,7 @@ private fun BottomBar(nav: Nav) {
             val tabs: List<Triple<Screen, String, ImageVector>> = listOf(
                 Triple(Screen.Today, "Heute", Icons.Filled.Home),
                 Triple(Screen.News, "News", Icons.Filled.Info),
+                Triple(Screen.Markets, "Börse", Icons.Filled.Star),
                 Triple(Screen.Library, "Bibliothek", Icons.Filled.List),
             )
             for ((s, label, icon) in tabs) {

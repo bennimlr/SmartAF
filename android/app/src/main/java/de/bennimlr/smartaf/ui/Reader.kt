@@ -287,9 +287,22 @@ fun ReaderScreen(item0: LearnItem) {
         }
         Hairline()
         // news turned into learning: once read, one Wikipedia article as background (real source, nothing generated)
-        val readNews = (item0.topicId == "news" || AppModel.feedItem(item0.id)?.sourceID in AppModel.newsSourceIDs()) &&
-            AppModel.progress.status(item0.id) == ItemStatus.DONE
-        if (readNews) {
+        val readNews = AppModel.isNewsLike(item0) && AppModel.progress.status(item0.id) == ItemStatus.DONE
+        // business news: the "Börse & Wirtschaft" module that explains it (specialist sources, not Wikipedia)
+        val term = remember(item0.id) { Markets.termsIn(item0.title, 1).firstOrNull() }
+        val module = term?.let { Markets.module(it.module) }
+        if (readNews && term != null && module != null) {
+            val next = module.readings.firstOrNull { !AppModel.isReadingDone(it.id) } ?: module.readings.first()
+            Row(Modifier.fillMaxWidth().background(T.c.amberSoft).clickable { nav.open(AppModel.readingItem(next)) }
+                .padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Hintergrund dazu: ${term.name}", style = T.sans(11.5f, FontWeight.SemiBold), color = T.c.amber)
+                    Text(next.title, style = T.serif(15, FontWeight.SemiBold), color = T.c.fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("${next.source} · Modul ${module.number}", style = T.sans(11.5f), color = T.c.mute, maxLines = 1)
+                }
+                Text("Lernen →", style = T.sans(13, FontWeight.Medium), color = T.c.accent)
+            }
+        } else if (readNews) {
             val background by produceState<Pair<String, String>?>(null, item0.id) {
                 val lang = if (Kontrast.country(item.source) in setOf("AT", "DE", "CH")) "de" else "en"
                 value = runCatching { Kontrast.wikipedia(Kontrast.entities(item.title).ifEmpty { Contrast.keywords(item.title).toList() }, lang).firstOrNull() }.getOrNull()
@@ -321,7 +334,7 @@ fun ReaderScreen(item0: LearnItem) {
                 Text(if (mode == Mode.READER) "${(scroll * 100).toInt()} %" else "", style = T.mono(12), color = T.c.faint)
                 Spacer(Modifier.width(12.dp))
                 // news is read, not learned: no summary check, it just leaves the page
-                val isNews = remember(item0.id) { item0.topicId == "news" || AppModel.feedItem(item0.id)?.sourceID in AppModel.newsSourceIDs() }
+                val isNews = remember(item0.id) { AppModel.isNewsLike(item0) }
                 if (isNews) Button(onClick = { AppModel.markNewsRead(item) }) { Text(if (status == ItemStatus.DONE) "Gelesen ✓" else "Gelesen") }
                 else Button(onClick = { showDone = true }) { Text(if (status == ItemStatus.DONE) "Erledigt ✓" else "Fertig") }
             }
