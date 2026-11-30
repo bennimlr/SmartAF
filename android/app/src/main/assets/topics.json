@@ -783,6 +783,130 @@
    ]
   },
   {
+   "id": "markets",
+   "emoji": "📈",
+   "name": "Börse & Wirtschaft",
+   "blurb": "Aktien, Märkte und Wirtschaft verstehen – von Grund auf",
+   "sources": [
+    {
+     "kind": "feed",
+     "value": "https://de.finance.yahoo.com/rss/topstories",
+     "name": "Yahoo Finanzen",
+     "language": "de"
+    },
+    {
+     "kind": "feed",
+     "value": "https://news.google.com/rss/search?q=site:reuters.com+(markets+OR+business+OR+economy)+when:2d&hl=en-US&gl=US&ceid=US:en",
+     "name": "Reuters – Wirtschaft",
+     "language": "en"
+    },
+    {
+     "kind": "feed",
+     "value": "https://www.cnbc.com/id/10000664/device/rss/rss.html",
+     "name": "CNBC – Finance",
+     "language": "en"
+    },
+    {
+     "kind": "feed",
+     "value": "https://www.cnbc.com/id/20910258/device/rss/rss.html",
+     "name": "CNBC – Economy",
+     "language": "en"
+    },
+    {
+     "kind": "feed",
+     "value": "https://www.theguardian.com/business/stock-markets/rss",
+     "name": "The Guardian – Markets",
+     "language": "en"
+    },
+    {
+     "kind": "feed",
+     "value": "https://www.tagesschau.de/wirtschaft/finanzen/index~rss2.xml",
+     "name": "tagesschau – Finanzen",
+     "language": "de"
+    },
+    {
+     "kind": "feed",
+     "value": "https://www.handelsblatt.com/contentexport/feed/finanzen",
+     "name": "Handelsblatt – Finanzen",
+     "language": "de"
+    },
+    {
+     "kind": "feed",
+     "value": "https://www.diepresse.com/rss/wirtschaft",
+     "name": "Die Presse – Wirtschaft",
+     "language": "de"
+    },
+    {
+     "kind": "feed",
+     "value": "https://www.ecb.europa.eu/rss/press.html",
+     "name": "EZB – Pressemitteilungen",
+     "language": "en"
+    },
+    {
+     "kind": "feed",
+     "value": "https://www.derstandard.at/rss/wirtschaft",
+     "name": "Der Standard – Wirtschaft",
+     "language": "de",
+     "paid": true,
+     "optional": true
+    },
+    {
+     "kind": "youtube",
+     "value": "Finanzfluss",
+     "name": "Finanzfluss",
+     "language": "de"
+    },
+    {
+     "kind": "youtube",
+     "value": "Finanztip",
+     "name": "Finanztip",
+     "language": "de"
+    },
+    {
+     "kind": "youtube",
+     "value": "AswathDamodaranonValuation",
+     "name": "Aswath Damodaran",
+     "language": "en"
+    },
+    {
+     "kind": "youtube",
+     "value": "ThePlainBagel",
+     "name": "The Plain Bagel",
+     "language": "en"
+    },
+    {
+     "kind": "youtube",
+     "value": "BenFelixCSI",
+     "name": "Ben Felix",
+     "language": "en"
+    },
+    {
+     "kind": "youtube",
+     "value": "PBoyle",
+     "name": "Patrick Boyle",
+     "language": "en"
+    },
+    {
+     "kind": "podcast",
+     "value": "https://feeds.npr.org/510289/podcast.xml",
+     "name": "Planet Money",
+     "language": "en"
+    },
+    {
+     "kind": "podcast",
+     "value": "https://feeds.npr.org/510325/podcast.xml",
+     "name": "The Indicator from Planet Money",
+     "language": "en"
+    },
+    {
+     "kind": "podcast",
+     "value": "https://feeds.transistor.fm/acquired",
+     "name": "Acquired",
+     "language": "en"
+    }
+   ]
+  },
+  {
    "id": "news",
    "emoji": "📰",
    "name": "Nachrichten & Hintergrund",
@@ -993,6 +1117,12 @@
   "Nerdwriter1": "UCJkMlOu7faDgqh4PfzbpLdg",
   "NativLang": "UCMk_WSPy3EE16aK5HLzCJzw",
   "Langfocus": "UCNhX3WQEkraW3VHPyup8jkQ",
-  "TomScottGo": "UCBa659QWEk1AI4Tg--mrJ2A"
+  "TomScottGo": "UCBa659QWEk1AI4Tg--mrJ2A",
+  "Finanzfluss": "UCeARcCUiZg79SQQ-2_XNlXQ",
+  "Finanztip": "UC-muQylmRx61Mt6U1oDSEVA",
+  "AswathDamodaranonValuation": "UCLvnJL8htRR1T9cbSccaoVw",
+  "ThePlainBagel": "UCFCEuCsyWP0YkP3CZ3Mr01Q",
+  "BenFelixCSI": "UCDXTQ8nWmx_EhZ2v-kp7QxA",
+  "PBoyle": "UCASM0cgfkJxQ1ICmRilfHLw"
  }
 }

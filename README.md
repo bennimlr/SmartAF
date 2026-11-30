@@ -13,7 +13,8 @@ A native macOS app (SwiftUI) for learning something genuinely new every day – 
   *Podcasts*, *Karten* and *Quellen*; filters Alle / Gratis / Abo, "Nur Lohnendes", duplicates shown once.
 - **Börse & Wirtschaft** (tab "Börse"): a learning path of eight modules (Börse, Bilanz lesen, Kennzahlen, Bewertung,
   Makro, Anleihen/Rohstoffe/Währungen/Derivate, Risiko & Psychologie, Praxis in Österreich) built only from real pages
-  (Wikipedia, EZB, SEC, Investopedia, Damodaran, Buffett's letters), plus the newest business news (Yahoo Finanzen,
+  (EZB, Bundesbank, Fed, IWF, Wiener Börse, Deutsche Börse, SEC/investor.gov, MIT, Yale, NYU Stern/Damodaran, Investopedia,
+  BMF, WKO, FMA, Buffett's and Howard Marks' letters; Wikipedia only as a supplement), plus the newest business news (Yahoo Finanzen,
   Reuters via Google News, CNBC, Handelsblatt, tagesschau, Die Presse, Der Standard, EZB). Terms in a headline
   (Leitzins, KGV, Anleihe …) link to the module that explains them. Videos/podcasts: Finanzfluss, Damodaran, Ben Felix,
   Planet Money, Acquired … See `Sources/SmartAFCore/Markets.swift`.

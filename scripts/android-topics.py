@@ -18,3 +18,25 @@ ids = dict(re.findall(r'"([A-Za-z0-9_]+)": "(UC[0-9A-Za-z_-]{22})"', src))
 out = root / "android/app/src/main/assets/topics.json"
 out.write_text(json.dumps({"topics": topics, "channelIDs": ids}, ensure_ascii=False, indent=1))
 print(len(topics), "topics,", sum(len(t["sources"]) for t in topics), "sources,", len(ids), "channel ids")
+
+# "Börse & Wirtschaft": modules, readings, terms and lexicon from Markets.swift → assets/markets.json
+ms = (root / "Sources/SmartAFCore/Markets.swift").read_text()
+def readings(body):
+    out = []
+    for r in re.finditer(r'(wiki)\("([^"]+)", (\d+)\)|(web)\("([^"]+)", "([^"]+)", "([^"]+)", (\d+)\)', body):
+        if r.group(1):
+            t = r.group(2)
+            out.append({"title": t, "source": "Wikipedia", "url": "https://de.wikipedia.org/wiki/" + t.replace(" ", "_"), "minutes": int(r.group(3))})
+        else:
+            out.append({"title": r.group(5), "source": r.group(6), "url": r.group(7), "minutes": int(r.group(8))})
+    return out
+modules = []
+for m in re.finditer(r'Module\(id: "([^"]+)", number: (\d+), title: "([^"]+)",\s*blurb: "([^"]+)",\s*readings: \[(.*?)\]\),\n', ms, re.S):
+    mid, num, title, blurb, body = m.groups()
+    modules.append({"id": mid, "number": int(num), "title": title, "blurb": blurb, "readings": readings(body)})
+terms = [{"name": n, "wiki": w, "module": mo, "aliases": re.findall(r'"([^"]+)"', al)}
+         for n, w, mo, al in re.findall(r'Term\(name: "([^"]+)", wiki: "([^"]+)", module: "([^"]+)", aliases: \[([^\]]*)\]\)', ms)]
+lex_body = ms[ms.index("public static let lexicon"):ms.index("public static let terms")]
+lexicon = dict(re.findall(r'"([^"]+)": "(https://[^"]+)"', lex_body))
+(root / "android/app/src/main/assets/markets.json").write_text(json.dumps({"modules": modules, "terms": terms, "lexicon": lexicon}, ensure_ascii=False, indent=1))
+print(len(modules), "modules,", sum(len(m["readings"]) for m in modules), "readings,", len(terms), "terms,", len(lexicon), "lexicon entries")

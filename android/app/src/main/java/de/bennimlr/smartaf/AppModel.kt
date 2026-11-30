@@ -120,6 +120,7 @@ object AppModel {
         ctx = context.applicationContext
         prefs = ctx.getSharedPreferences("smartaf", Context.MODE_PRIVATE)
         Catalog.load(ctx.assets.open("topics.json").bufferedReader().use { it.readText() })
+        Markets.load(ctx.assets.open("markets.json").bufferedReader().use { it.readText() })
         runCatching { Trust.load(ctx.assets.open("outlets.json").bufferedReader().use { it.readText() }) }
         channelIDs.putAll(Catalog.channelIDs)
         readFile("channels.json")?.let { s -> runCatching { JSONObject(s) }.getOrNull()?.let { j -> j.keys().forEach { channelIDs[it] = j.getString(it) } } }
@@ -381,9 +382,49 @@ object AppModel {
             .sortedByDescending { it.published ?: 0L }
     }
 
+    /** Business news feeds of "Börse & Wirtschaft": read ("Gelesen"), shown on their own page, not in Heute */
+    fun marketNewsSourceIDs(): Set<String> = enabledSources().filter { it.topicId == Markets.TOPIC && it.source.kind == "feed" }.map { it.source.id }.toSet()
+
+    fun isNewsLike(item: LearnItem): Boolean = item.topicId == "news" ||
+        AppModel.feedItem(item.id)?.sourceID.let { it != null && (it in newsSourceIDs() || it in marketNewsSourceIDs()) }
+
+    /** A reading of the learning path as an item (same id as on the Mac) */
+    fun readingItem(r: Markets.Reading): LearnItem = progress.item(r.id) ?: LearnItem(r.id, r.title, r.source,
+        if (r.isWikipedia) "wikipedia" else "feed", if (r.isWikipedia) "wiki" else "article", r.url, r.minutes, Markets.TOPIC,
+        ItemStatus.NEW, today, 0.0, false, 0.0)
+
+    fun termItem(t: Markets.Term): LearnItem {
+        val url = t.lookupURL
+        val wiki = url == t.wikiURL
+        return progress.item("lp:$url") ?: LearnItem("lp:$url", if (wiki) t.wiki else t.name, t.lookupSource, if (wiki) "wikipedia" else "feed",
+            if (wiki) "wiki" else "article", url, null, Markets.TOPIC, ItemStatus.NEW, today, 0.0, false, 0.0)
+    }
+
+    fun isReadingDone(id: String) = progress.status(id) == ItemStatus.DONE
+
+    /** Newest business news (3 days), one per title */
+    fun marketNews(limit: Int = 18): List<FeedItem> {
+        val ids = marketNewsSourceIDs()
+        val cutoff = System.currentTimeMillis() - 3L * 86_400_000
+        val seen = mutableSetOf<String>()
+        return feeds.filterKeys { it in ids }.values.flatten().distinctBy { it.id }
+            .filter { (it.published ?: 0L) >= cutoff && progress.status(it.id).let { s -> s != ItemStatus.DROPPED && s != ItemStatus.ARCHIVED } }
+            .sortedByDescending { it.published ?: 0L }
+            .filter { seen.add(Contrast.keywords(Markets.cleanTitle(it.title)).sorted().joinToString(" ")) }
+            .take(limit)
+    }
+
+    /** Newest videos and podcasts of the topic */
+    fun marketMedia(limit: Int = 4): List<FeedItem> {
+        val ids = enabledSources().filter { it.topicId == Markets.TOPIC && it.source.kind != "feed" }.map { it.source.id }.toSet()
+        return feeds.filterKeys { it in ids }.values.flatten().distinctBy { it.id }
+            .filter { progress.status(it.id) == ItemStatus.NEW }
+            .sortedByDescending { it.published ?: 0L }.take(limit)
+    }
+
     /** Inbox: new, not yet triaged items from your other sources (last 3 weeks), by signal (your stars) then newest */
     fun inboxItems(): List<FeedItem> {
-        val news = newsSourceIDs()
+        val news = newsSourceIDs() + marketNewsSourceIDs()
         val on = enabledSources().map { it.source.id }.toSet() - news
         val cutoff = System.currentTimeMillis() - 21L * 86_400_000
         val avg = progress.sourceAverages()
