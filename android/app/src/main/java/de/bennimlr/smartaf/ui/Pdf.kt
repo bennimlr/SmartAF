@@ -1,34 +1,38 @@
 package de.bennimlr.smartaf.ui
 
+import android.annotation.SuppressLint
 import android.content.Intent
-import android.graphics.Bitmap
-import android.graphics.Color
-import android.graphics.pdf.PdfRenderer
 import android.net.Uri
-import android.os.ParcelFileDescriptor
-import androidx.compose.foundation.Image
+import android.os.Handler
+import android.os.Looper
+import android.webkit.JavascriptInterface
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.unit.dp
+import androidx.webkit.WebViewAssetLoader
 import de.bennimlr.smartaf.*
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.FileInputStream
 import java.net.HttpURLConnection
 import java.net.URL
 
-/** The Android WebView cannot show PDFs: download once and render the pages in the app (PdfRenderer) */
+/** The Android WebView cannot show PDFs: download once, then show them with pdf.js (assets/pdfjs), which renders
+ *  every page with a real text layer, so text can be selected and marked, and the page can be pinch-zoomed. */
+
 object PdfFiles {
     fun isPDF(url: String) = runCatching { URL(url).path.lowercase().endsWith(".pdf") }.getOrDefault(false)
 
@@ -55,6 +59,7 @@ object PdfFiles {
     }
 }
 
+@SuppressLint("SetJavaScriptEnabled")
 @Composable
 fun PdfScreen(item0: LearnItem) {
     val nav = LocalNav.current
@@ -64,22 +69,69 @@ fun PdfScreen(item0: LearnItem) {
     var file by remember { mutableStateOf<File?>(null) }
     var failed by remember { mutableStateOf(false) }
     var showDone by remember { mutableStateOf(false) }
-    val renderer = remember(file) { file?.let { runCatching { PdfRenderer(ParcelFileDescriptor.open(it, ParcelFileDescriptor.MODE_READ_ONLY)) }.getOrNull() } }
-    val lock = remember { Mutex() }
-    val list = rememberLazyListState()
-    LaunchedEffect(item0.id) {
-        AppModel.change { it.markSeen(item0.id, AppModel.today) }
-        file = PdfFiles.file(ctx, item0.url)
-        failed = file == null
+    var pages by remember { mutableIntStateOf(0) }
+    var page by remember { mutableIntStateOf(1) }
+    var selection by remember { mutableStateOf("") }
+    var highlighting by remember { mutableStateOf<String?>(null) }
+    // the text of every page shown so far: a highlight must stand verbatim in it
+    val pageTexts = remember { mutableStateMapOf<Int, String>() }
+    val main = remember { Handler(Looper.getMainLooper()) }
+
+    val webView = remember {
+        WebView(ctx).apply {
+            settings.javaScriptEnabled = true
+            settings.allowFileAccess = false
+            settings.setSupportZoom(true)
+            settings.builtInZoomControls = true
+            settings.displayZoomControls = false
+            settings.useWideViewPort = true
+            settings.loadWithOverviewMode = false
+            setBackgroundColor(android.graphics.Color.rgb(232, 230, 225))
+        }
     }
-    DisposableEffect(renderer) {
+    DisposableEffect(Unit) {
+        webView.addJavascriptInterface(object {
+            @JavascriptInterface fun onPages(n: Int) { main.post { pages = n } }
+            @JavascriptInterface fun onPage(n: Int) { main.post { page = n } }
+            @JavascriptInterface fun onSelection(text: String) { main.post { selection = text } }
+            @JavascriptInterface fun onText(n: Int, text: String) { main.post { pageTexts[n] = text } }
+            @JavascriptInterface fun onError(message: String) { android.util.Log.w("SmartAF", "pdf: $message") }
+        }, "SmartAF")
         onDispose {
-            val pages = renderer?.pageCount ?: 0
+            main.removeCallbacksAndMessages(null)
             if (pages > 0 && AppModel.progress.status(item0.id) != ItemStatus.DONE) {
-                val p = (list.firstVisibleItemIndex + 1).toDouble() / pages
+                val p = page.toDouble() / pages
                 if (p > 0.02) AppModel.change { it.setProgress(item, p, AppModel.today) }
             }
-            runCatching { renderer?.close() }
+            webView.destroy()
+        }
+    }
+    LaunchedEffect(item0.id) {
+        AppModel.change { it.markSeen(item0.id, AppModel.today) }
+        val f = PdfFiles.file(ctx, item0.url)
+        failed = f == null
+        file = f
+        if (f != null) {
+            val loader = WebViewAssetLoader.Builder()
+                .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(ctx))
+                .addPathHandler("/doc/", WebViewAssetLoader.PathHandler { WebResourceResponse("application/pdf", null, FileInputStream(f)) })
+                .build()
+            webView.webViewClient = object : WebViewClient() {
+                override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? = loader.shouldInterceptRequest(request.url)
+                override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                    // links inside the PDF open outside the app
+                    runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, request.url)) }
+                    return true
+                }
+            }
+            webView.loadUrl("https://appassets.androidplatform.net/assets/pdfjs/viewer.html?src=/doc/file.pdf")
+        }
+    }
+    LaunchedEffect(pages) {
+        // jump back to where you stopped, once the page count is known
+        if (pages > 1 && item.progress in 0.02..0.98) {
+            val target = (item.progress * pages).toInt().coerceIn(1, pages)
+            webView.evaluateJavascript("document.querySelector('.page[data-n=\"$target\"]')?.scrollIntoView()", null)
         }
     }
     fun openExternally() {
@@ -91,9 +143,7 @@ fun PdfScreen(item0: LearnItem) {
         }
         Box(Modifier.weight(1f)) {
             when {
-                renderer != null -> LazyColumn(Modifier.fillMaxSize().background(T.c.side), state = list) {
-                    items(renderer.pageCount) { i -> PdfPage(renderer, i, lock) }
-                }
+                file != null -> AndroidView({ webView }, Modifier.fillMaxSize())
                 failed -> Column(Modifier.padding(28.dp)) {
                     Text(item.title, style = T.serif(22, FontWeight.SemiBold), color = T.c.fg)
                     Text("Das PDF ließ sich nicht laden.", style = T.sans(14), color = T.c.mute, modifier = Modifier.padding(top = 10.dp))
@@ -107,40 +157,28 @@ fun PdfScreen(item0: LearnItem) {
             }
         }
         Hairline()
-        Row(Modifier.fillMaxWidth().background(T.c.side).padding(horizontal = 8.dp, vertical = 4.dp)) {
-            val status = AppModel.progress.status(item0.id)
-            TextButton(onClick = { AppModel.change { it.setStatus(item, if (status == ItemStatus.QUEUED) ItemStatus.IN_PROGRESS else ItemStatus.QUEUED, AppModel.today) } }) {
-                Text(if (status == ItemStatus.QUEUED) "✓ Auf der Liste" else "Später")
+        Row(Modifier.fillMaxWidth().background(T.c.side).padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (selection.isNotEmpty()) {
+                Text("„${selection.take(60)}${if (selection.length > 60) "…" else ""}“", style = T.serif(13).copy(fontStyle = FontStyle.Italic), color = T.c.mute,
+                    maxLines = 1, modifier = Modifier.weight(1f).padding(start = 8.dp))
+                Button(onClick = { highlighting = selection }, colors = ButtonDefaults.buttonColors(containerColor = T.c.amber)) { Text("Markieren") }
+            } else {
+                val status = AppModel.progress.status(item0.id)
+                TextButton(onClick = { AppModel.change { it.setStatus(item, if (status == ItemStatus.QUEUED) ItemStatus.IN_PROGRESS else ItemStatus.QUEUED, AppModel.today) } }) {
+                    Text(if (status == ItemStatus.QUEUED) "✓ Auf der Liste" else "Später")
+                }
+                Spacer(Modifier.weight(1f))
+                if (pages > 0) Text("$page / $pages", style = T.mono(12), color = T.c.faint, modifier = Modifier.padding(end = 12.dp))
+                Button(onClick = { showDone = true }) { Text(if (status == ItemStatus.DONE) "Erledigt ✓" else "Fertig") }
             }
-            Spacer(Modifier.weight(1f))
-            renderer?.let { Text("${list.firstVisibleItemIndex + 1} / ${it.pageCount}", style = T.mono(12), color = T.c.faint, modifier = Modifier.align(androidx.compose.ui.Alignment.CenterVertically).padding(end = 12.dp)) }
-            Button(onClick = { showDone = true }) { Text(if (status == ItemStatus.DONE) "Erledigt ✓" else "Fertig") }
+        }
+    }
+    highlighting?.let { q ->
+        HighlightDialog(item, q, null, pageTexts.toSortedMap().values.joinToString("\n"), onDismiss = { highlighting = null }) {
+            highlighting = null
+            selection = ""
+            webView.evaluateJavascript("window.getSelection()?.removeAllRanges()", null)
         }
     }
     if (showDone) DoneDialog(item, null, emptyList(), emptyList()) { showDone = false }
-}
-
-@Composable
-private fun PdfPage(renderer: PdfRenderer, index: Int, lock: Mutex) {
-    val width = (LocalContext.current.resources.displayMetrics.widthPixels).coerceAtMost(1600)
-    val bitmap by produceState<Bitmap?>(null, index) {
-        value = withContext(Dispatchers.IO) {
-            lock.withLock {
-                runCatching {
-                    val page = renderer.openPage(index)
-                    try {
-                        val h = (width.toFloat() * page.height / page.width).toInt()
-                        Bitmap.createBitmap(width, h, Bitmap.Config.ARGB_8888).also {
-                            it.eraseColor(Color.WHITE)
-                            page.render(it, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                        }
-                    } finally { page.close() }
-                }.getOrNull()
-            }
-        }
-    }
-    val b = bitmap
-    if (b != null) Image(b.asImageBitmap(), "Seite ${index + 1}", contentScale = ContentScale.FillWidth,
-        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp))
-    else Box(Modifier.fillMaxWidth().aspectRatio(0.707f).padding(vertical = 4.dp).background(T.c.raise))
 }
