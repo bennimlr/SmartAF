@@ -355,7 +355,25 @@ struct NewsBackground: View {
 
     var body: some View {
         Group {
-            if let link {
+            // business news: the module of "Börse & Wirtschaft" that explains it (specialist sources, not Wikipedia)
+            if let term = Markets.terms(in: item.title, limit: 1).first, let m = Markets.module(term.module) {
+                let next = m.readings.first { !model.isReadingDone($0.id) } ?? m.readings[0]
+                Button { model.openItem(model.readingItem(next)) } label: {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("Hintergrund dazu: \(term.name)").font(Theme.sans(11.5, weight: .semibold)).foregroundStyle(Theme.amber)
+                            Text(next.title).font(Theme.serif(16, weight: .semibold))
+                            Text("\(next.source) · Modul \(m.number) \(m.title)").font(Theme.sans(11.5)).foregroundStyle(Theme.mute)
+                        }
+                        Spacer()
+                        Text("Lernen →").font(Theme.sans(13, weight: .semibold)).foregroundStyle(Theme.accent)
+                    }
+                    .padding(12)
+                    .background(Theme.amberSoft, in: RoundedRectangle(cornerRadius: 9))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            } else if let link {
                 Button {
                     model.openItem(LearnItem(id: "wiki:\(link.title)", title: link.title, source: "Wikipedia", sourceKind: "wikipedia",
                                              format: .wiki, url: link.url.absoluteString, addedAt: model.today))

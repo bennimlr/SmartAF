@@ -1319,11 +1319,14 @@ extension AppModel {
             .prefix(limit).map { $0 }
     }
 
-    /// Opens a term's Wikipedia article in the reader
+    /// Opens a term in the reader: the Wiener Börse lexicon where it has the term, else Wikipedia
     func openTerm(_ term: Markets.Term) {
-        let id = "lp:\(term.wikiURL)"
-        let item = progress.items[id] ?? LearnItem(id: id, title: term.wiki, source: "Wikipedia", sourceKind: "wikipedia", format: .wiki,
-                                                   url: term.wikiURL, topicId: Markets.topicId, addedAt: today)
+        let url = term.lookupURL
+        let wiki = url == term.wikiURL
+        let id = "lp:\(url)"
+        let item = progress.items[id] ?? LearnItem(id: id, title: wiki ? term.wiki : term.name, source: term.lookupSource,
+                                                   sourceKind: wiki ? "wikipedia" : "feed", format: wiki ? .wiki : .article,
+                                                   url: url, topicId: Markets.topicId, addedAt: today)
         openItem(item)
     }
 }
