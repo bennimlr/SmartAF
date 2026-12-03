@@ -34,6 +34,7 @@ class NewsItem {
     this.teaser = '',
     this.published,
     this.paid = false,
+    this.image,
   });
 
   final String title;
@@ -44,6 +45,10 @@ class NewsItem {
   final DateTime? published;
   final bool paid;
 
+  /// Photo from the feed (media:content, enclosure, <img>); null when the feed
+  /// has none. The app then looks for the article's og:image.
+  final Uri? image;
+
   NewsItem withSource(NewsSource s) => NewsItem(
     title: title,
     link: link,
@@ -52,5 +57,6 @@ class NewsItem {
     teaser: teaser,
     published: published,
     paid: s.paid,
+    image: image,
   );
 }

@@ -52,14 +52,18 @@ void main() {
 
   test('merge drops duplicates and old items, newest first, undated last', () {
     final now = DateTime.utc(2026, 12, 3, 12);
-    final merged = mergeNews([
-      item('A', 'https://a/1', now.subtract(const Duration(hours: 5))),
-      item('B', 'https://a/2', now.subtract(const Duration(hours: 1))),
-      item('a', 'https://b/1', now),
-      item('B copy', 'https://a/2', now),
-      item('Old', 'https://a/3', now.subtract(const Duration(days: 3))),
-      item('Undated', 'https://a/4', null),
-    ], maxAge: const Duration(hours: 48), now: now);
+    final merged = mergeNews(
+      [
+        item('A', 'https://a/1', now.subtract(const Duration(hours: 5))),
+        item('B', 'https://a/2', now.subtract(const Duration(hours: 1))),
+        item('a', 'https://b/1', now),
+        item('B copy', 'https://a/2', now),
+        item('Old', 'https://a/3', now.subtract(const Duration(days: 3))),
+        item('Undated', 'https://a/4', null),
+      ],
+      maxAge: const Duration(hours: 48),
+      now: now,
+    );
     expect(merged.map((i) => i.title), ['B', 'A', 'Undated']);
   });
 

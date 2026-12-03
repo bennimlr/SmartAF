@@ -1,9 +1,9 @@
 {
  "categories": [
-  {"id": "geschichte", "name": "Geschichte", "emoji": "🏛️"},
-  {"id": "politik", "name": "Politik & Gesellschaft", "emoji": "⚖️"},
-  {"id": "wirtschaft", "name": "Wirtschaft & Finanzen", "emoji": "📈"},
-  {"id": "wissenschaft", "name": "Wissenschaft", "emoji": "🔬"},
-  {"id": "kultur", "name": "Kultur & Philosophie", "emoji": "🎭"}
+  {"id": "geschichte", "name": "Geschichte", "emoji": "🏛️", "color": "#B4602B"},
+  {"id": "politik", "name": "Politik & Gesellschaft", "emoji": "⚖️", "color": "#2F5D8A"},
+  {"id": "wirtschaft", "name": "Wirtschaft & Finanzen", "emoji": "📈", "color": "#2E7D5B"},
+  {"id": "wissenschaft", "name": "Wissenschaft", "emoji": "🔬", "color": "#6A4BB5"},
+  {"id": "kultur", "name": "Kultur & Philosophie", "emoji": "🎭", "color": "#B23A62"}
  ]
 }
