@@ -1,0 +1,37 @@
+{
+ "format": "smartaf-lernpaket",
+ "version": 1,
+ "id": "wendepunkte-der-neuzeit",
+ "title": "Wendepunkte der Neuzeit",
+ "category": "geschichte",
+ "description": "Revolutionen und Umbrüche, die das moderne Europa geformt haben. In beliebiger Reihenfolge lernbar.",
+ "ordered": false,
+ "lessons": [
+  {
+   "id": "industrielle-revolution",
+   "title": "Die Industrielle Revolution",
+   "question": "Warum begann die Industrialisierung in Großbritannien?",
+   "sources": [
+    {"publisher": "Britannica", "title": "Industrial Revolution", "url": "https://www.britannica.com/event/Industrial-Revolution", "language": "en"}
+   ]
+  },
+  {
+   "id": "zeitalter-der-revolutionen",
+   "title": "Das Zeitalter der Revolutionen",
+   "question": "Was hatten Aufklärung, Französische Revolution und Industrialisierung miteinander zu tun?",
+   "sources": [
+    {"publisher": "Britannica", "title": "History of Europe: The age of revolution", "url": "https://www.britannica.com/topic/history-of-Europe/The-age-of-revolution", "language": "en"},
+    {"publisher": "Britannica", "title": "History of Europe: Revolution and the growth of industrial society, 1789–1914", "url": "https://www.britannica.com/topic/history-of-Europe/Revolution-and-the-growth-of-industrial-society-1789-1914", "language": "en"}
+   ]
+  },
+  {
+   "id": "der-grosse-krieg-und-seine-folgen",
+   "title": "Der Große Krieg und seine Folgen",
+   "question": "Wie veränderte der Vertrag von Versailles die Landkarte Europas?",
+   "sources": [
+    {"publisher": "Britannica", "title": "History of Europe: The Great War and its aftermath", "url": "https://www.britannica.com/topic/history-of-Europe/The-Great-War-and-its-aftermath", "language": "en"}
+   ]
+  }
+ ],
+ "news": {"feeds": [], "keywords": []}
+}
