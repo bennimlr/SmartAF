@@ -1,0 +1,9 @@
+{
+ "categories": [
+  {"id": "geschichte", "name": "Geschichte", "emoji": "🏛️"},
+  {"id": "politik", "name": "Politik & Gesellschaft", "emoji": "⚖️"},
+  {"id": "wirtschaft", "name": "Wirtschaft & Finanzen", "emoji": "📈"},
+  {"id": "wissenschaft", "name": "Wissenschaft", "emoji": "🔬"},
+  {"id": "kultur", "name": "Kultur & Philosophie", "emoji": "🎭"}
+ ]
+}
