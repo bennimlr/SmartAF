@@ -15,12 +15,7 @@ class PackFormatException implements Exception {
 }
 
 class LessonSource {
-  const LessonSource({
-    required this.publisher,
-    required this.title,
-    required this.url,
-    this.language,
-  });
+  const LessonSource({required this.publisher, required this.title, required this.url, this.language});
 
   final String publisher;
   final String title;
@@ -49,12 +44,7 @@ class LessonSource {
 }
 
 class Lesson {
-  const Lesson({
-    required this.id,
-    required this.title,
-    required this.sources,
-    this.question,
-  });
+  const Lesson({required this.id, required this.title, required this.sources, this.question});
 
   final String id;
   final String title;

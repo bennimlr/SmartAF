@@ -2,10 +2,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:smartaf/models/pack.dart';
+import 'package:smartaf/services/image_resolver.dart';
 import 'package:smartaf/services/news_service.dart';
 import 'package:smartaf/services/pack_store.dart';
 import 'package:smartaf/ui/import_screen.dart';
 import 'package:smartaf/ui/learn_screen.dart';
+import 'package:smartaf/ui/theme.dart';
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
@@ -13,7 +15,14 @@ void main() {
   testWidgets('learn page shows today\'s lesson and categories; marking done persists', (tester) async {
     final store = PackStore();
     await tester.runAsync(store.load);
-    await tester.pumpWidget(MaterialApp(home: LearnScreen(store: store, news: NewsService())));
+    await tester.pumpWidget(
+      AppScope(
+        store: store,
+        news: NewsService(),
+        images: ImageResolver(),
+        child: const MaterialApp(home: LearnScreen()),
+      ),
+    );
     await tester.pumpAndSettle();
     expect(find.text('Kategorien'), findsOneWidget);
     expect(find.text('Geschichte'), findsOneWidget);

@@ -20,39 +20,41 @@ class NewsService {
   final http.Client _client;
   List<NewsSource>? _sources;
 
-  /// Last successful load, so a pack page can filter it by keywords.
-  NewsResult? latest;
+  Future<NewsResult>? _current;
 
   Future<List<NewsSource>> sources() async {
     if (_sources != null) return _sources!;
     final json = jsonDecode(await rootBundle.loadString('assets/news_sources.json')) as Map<String, dynamic>;
-    return _sources = [
-      for (final s in json['sources'] as List) NewsSource.fromJson(s as Map<String, dynamic>),
-    ];
+    return _sources = [for (final s in json['sources'] as List) NewsSource.fromJson(s as Map<String, dynamic>)];
   }
 
-  Future<NewsResult> loadAll() async {
-    final result = await load(await sources(), maxAge: const Duration(hours: 48));
-    latest = result;
-    return result;
-  }
+  /// Loads all news sources again.
+  Future<NewsResult> loadAll() => _current = _loadAll();
+
+  /// The current load (finished or still running), or a new one.
+  /// Shared by Heute, News and pack pages so feeds are fetched once.
+  Future<NewsResult> latestOrLoad() => _current ?? loadAll();
+
+  Future<NewsResult> _loadAll() async => load(await sources(), maxAge: const Duration(hours: 48));
 
   /// Loads all [sources] in parallel, merges them, drops duplicates and sorts
   /// newest first.
   Future<NewsResult> load(List<NewsSource> sources, {Duration? maxAge}) async {
     final failed = <String>[];
-    final lists = await Future.wait(sources.map((s) async {
-      try {
-        final res = await _client
-            .get(s.url, headers: {'User-Agent': 'SmartAF/2 (RSS reader)'})
-            .timeout(const Duration(seconds: 12));
-        if (res.statusCode != 200) throw Exception('HTTP ${res.statusCode}');
-        return [for (final i in parseFeed(utf8.decode(res.bodyBytes, allowMalformed: true))) i.withSource(s)];
-      } catch (_) {
-        failed.add(s.name);
-        return <NewsItem>[];
-      }
-    }));
+    final lists = await Future.wait(
+      sources.map((s) async {
+        try {
+          final res = await _client
+              .get(s.url, headers: {'User-Agent': 'SmartAF/2 (RSS reader)'})
+              .timeout(const Duration(seconds: 12));
+          if (res.statusCode != 200) throw Exception('HTTP ${res.statusCode}');
+          return [for (final i in parseFeed(utf8.decode(res.bodyBytes, allowMalformed: true))) i.withSource(s)];
+        } catch (_) {
+          failed.add(s.name);
+          return <NewsItem>[];
+        }
+      }),
+    );
     return NewsResult(mergeNews(lists.expand((l) => l), maxAge: maxAge), failed);
   }
 }
@@ -82,8 +84,7 @@ List<NewsItem> mergeNews(Iterable<NewsItem> items, {Duration? maxAge, DateTime? 
 List<NewsItem> matchingKeywords(List<NewsItem> items, List<String> keywords) {
   if (keywords.isEmpty) return const [];
   final patterns = [
-    for (final k in keywords)
-      RegExp('(^|[^\\p{L}])${RegExp.escape(k)}', caseSensitive: false, unicode: true),
+    for (final k in keywords) RegExp('(^|[^\\p{L}])${RegExp.escape(k)}', caseSensitive: false, unicode: true),
   ];
   return [
     for (final i in items)

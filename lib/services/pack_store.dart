@@ -7,10 +7,18 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/pack.dart';
 
 class Category {
-  const Category({required this.id, required this.name, required this.emoji});
+  const Category({required this.id, required this.name, required this.emoji, this.color = 0xFF5B6B7F});
   final String id;
   final String name;
   final String emoji;
+
+  /// ARGB, used for the category's cards and headers.
+  final int color;
+}
+
+int _parseColor(String? hex) {
+  final v = int.tryParse((hex ?? '').replaceFirst('#', ''), radix: 16);
+  return v == null ? 0xFF5B6B7F : 0xFF000000 | v;
 }
 
 const _builtInPacks = [
@@ -41,15 +49,19 @@ class PackStore extends ChangeNotifier {
     final cats = jsonDecode(await rootBundle.loadString('assets/categories.json')) as Map<String, dynamic>;
     categories = [
       for (final c in cats['categories'] as List)
-        Category(id: c['id'] as String, name: c['name'] as String, emoji: c['emoji'] as String),
+        Category(
+          id: c['id'] as String,
+          name: c['name'] as String,
+          emoji: c['emoji'] as String,
+          color: _parseColor(c['color'] as String?),
+        ),
     ];
 
     final list = <LearnPack>[];
     for (final path in _builtInPacks) {
-      list.add(LearnPack.fromJson(
-        jsonDecode(await rootBundle.loadString(path)) as Map<String, dynamic>,
-        builtIn: true,
-      ));
+      list.add(
+        LearnPack.fromJson(jsonDecode(await rootBundle.loadString(path)) as Map<String, dynamic>, builtIn: true),
+      );
     }
     for (final raw in _prefs.getStringList(_importedKey) ?? const <String>[]) {
       try {
@@ -78,7 +90,13 @@ class PackStore extends ChangeNotifier {
     ];
   }
 
-  List<LearnPack> packsIn(String categoryId) => [for (final p in packs) if (p.category == categoryId) p];
+  Category categoryOf(LearnPack p) =>
+      allCategories.firstWhere((c) => c.id == p.category, orElse: () => allCategories.last);
+
+  List<LearnPack> packsIn(String categoryId) => [
+    for (final p in packs)
+      if (p.category == categoryId) p,
+  ];
 
   bool isDone(LearnPack p, Lesson l) => done.contains('${p.id}/${l.id}');
 
@@ -104,7 +122,9 @@ class PackStore extends ChangeNotifier {
     try {
       json = jsonDecode(raw.trim());
     } on FormatException {
-      throw PackFormatException('Der Text ist kein gültiges JSON. Kopiere das Paket bitte vollständig, inklusive { und }.');
+      throw PackFormatException(
+        'Der Text ist kein gültiges JSON. Kopiere das Paket bitte vollständig, inklusive { und }.',
+      );
     }
     if (json is! Map<String, dynamic>) {
       throw PackFormatException('Erwartet ein Objekt { … }.');

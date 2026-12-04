@@ -9,7 +9,10 @@ class DailyLesson {
 /// The next lesson a pack offers: the first unfinished one for ordered packs,
 /// otherwise an unfinished one that changes from day to day.
 Lesson? nextLesson(LearnPack pack, bool Function(Lesson) isDone, {int day = 0}) {
-  final open = [for (final l in pack.lessons) if (!isDone(l)) l];
+  final open = [
+    for (final l in pack.lessons)
+      if (!isDone(l)) l,
+  ];
   if (open.isEmpty) return null;
   return pack.ordered ? open.first : open[day % open.length];
 }
