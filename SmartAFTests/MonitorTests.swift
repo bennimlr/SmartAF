@@ -51,4 +51,19 @@ final class MonitorTests: XCTestCase {
         XCTAssertEqual(s, Monitor.Sources(outlets: 3, trust: 65, rated: 2))
         XCTAssertNil(Monitor.sources(["blog"], catalog: { cat[$0] }).trust)
     }
+
+    func testColumnsGroupByRegionWithoutDuplicates() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let a = story("a", "EU und Ukraine verhandeln", outlets: ["orf", "zeit"])
+        let b = story("b", "USA: Senat beschließt Haushalt", outlets: ["nyt"])
+        let c = story("c", "Brasilien wählt", outlets: ["bbc"])
+        let info: [String: StoryInfo] = ["a": StoryInfo(countries: ["EU", "UA"]), "b": StoryInfo(countries: ["US"]), "c": StoryInfo(countries: ["BR"])]
+        let states = Monitor.states(stories: [a, b, c], info: info, layer: .alle, period: .twoDays, now: now)
+        let cols = Dictionary(uniqueKeysWithValues: Monitor.columns(states).map { ($0.id, $0.stories.map(\.id)) })
+        XCTAssertEqual(cols["europa"], ["a"], "EU und Ukraine zählen einmal")
+        XCTAssertEqual(cols["usa"], ["b"])
+        XCTAssertEqual(cols["latein"], ["c"])
+        XCTAssertEqual(cols["asien"], [])
+        XCTAssertEqual(Monitor.columns(states).first?.title, "USA & Kanada")
+    }
 }

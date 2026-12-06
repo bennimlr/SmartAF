@@ -98,6 +98,34 @@ enum Monitor {
         .sorted { $0.reports != $1.reports ? $0.reports > $1.reports : $0.name < $1.name }
     }
 
+    /// Länder-Spalten unter der Karte: je Weltgegend die meistberichteten Meldungen der Ebene
+    struct Column: Identifiable {
+        let id: String
+        let title: String
+        let stories: [Story]
+    }
+
+    static let columnSpecs: [(id: String, title: String, includes: (Country) -> Bool)] = [
+        ("usa", "USA & Kanada", { ["US", "CA"].contains($0.id) }),
+        ("europa", "Europa", { $0.region == .europa }),
+        ("nahost", "Nahost", { $0.region == .nahost }),
+        ("asien", "Asien", { $0.region == .asien }),
+        ("afrika", "Afrika", { $0.region == .afrika }),
+        ("latein", "Lateinamerika", { $0.region == .amerika && !["US", "CA"].contains($0.id) }),
+        ("ozeanien", "Ozeanien", { $0.region == .ozeanien }),
+    ]
+
+    static func columns(_ states: [CountryState], perColumn: Int = 6) -> [Column] {
+        columnSpecs.map { spec in
+            var seen = Set<String>()
+            let stories = states.filter { Geo.byID[$0.id].map(spec.includes) ?? false }
+                .flatMap(\.stories)
+                .filter { seen.insert($0.id).inserted }
+                .sorted { ($0.outletIDs.count, $0.latest) > ($1.outletIDs.count, $1.latest) }
+            return Column(id: spec.id, title: spec.title, stories: Array(stories.prefix(perColumn)))
+        }
+    }
+
     /// Quellen-Zähler: wie viele Medien berichten, und wie sehr den erhobenen Medien vertraut wird
     /// (Mittel der Umfragewerte aus outlets.json, z. B. Reuters Institute Digital News Report).
     struct Sources: Equatable {
@@ -133,6 +161,7 @@ struct MonitorView: View {
     @AppStorage("monitorLayer") private var layer: Monitor.Layer = .alle
     @AppStorage("monitorPeriod") private var period: Monitor.Period = .twoDays
     @State private var selected: String?
+    @AppStorage("monitorColumns") private var showColumns = true
     /// Ausschnitt von Washington bis Peking, Europa in der Mitte
     @State private var camera: MapCameraPosition = .region(MKCoordinateRegion(center: .init(latitude: 28, longitude: 22), span: .init(latitudeDelta: 115, longitudeDelta: 215)))
 
@@ -158,6 +187,10 @@ struct MonitorView: View {
                     legend
                 }
                 .overlay(alignment: .topTrailing) { regionButtons }
+                if showColumns {
+                    Divider().overlay(Theme.line)
+                    columns(Monitor.columns(states))
+                }
             }
             Divider().overlay(Theme.line)
             ScrollView { side(states).padding(22) }
@@ -179,6 +212,9 @@ struct MonitorView: View {
                     Text("Weltlage aus \(news.catalog.outlets.count) Medien").font(Theme.serif(24, weight: .bold))
                 }
                 Spacer()
+                Toggle(isOn: $showColumns) { Label("Länder-Spalten", systemImage: "rectangle.split.3x1") }
+                    .toggleStyle(.button).font(Theme.sans(12))
+                    .help("Meldungen nach Weltgegend unter der Karte zeigen")
                 Picker("", selection: $period) { ForEach(Monitor.Period.allCases) { Text($0.rawValue).tag($0) } }
                     .pickerStyle(.segmented).fixedSize()
             }
@@ -217,6 +253,44 @@ struct MonitorView: View {
         }
         .buttonStyle(.plain)
         .help(bubbleHelp(s))
+    }
+
+    // MARK: Länder-Spalten
+
+    private func columns(_ cols: [Monitor.Column]) -> some View {
+        ScrollView(.horizontal) {
+            HStack(alignment: .top, spacing: 0) {
+                ForEach(cols) { c in
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack {
+                            Text(c.title).font(Theme.sans(12, weight: .semibold)).textCase(.uppercase).foregroundStyle(layer.color)
+                            Spacer()
+                            Text("\(c.stories.count)").font(Theme.mono(10.5)).foregroundStyle(Theme.faint)
+                        }
+                        if c.stories.isEmpty {
+                            Text("Keine Meldungen").font(Theme.sans(12)).foregroundStyle(Theme.faint)
+                        }
+                        ForEach(c.stories) { st in
+                            Button { model.open(story: st) } label: {
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Text(st.lead.title).font(Theme.serif(13.5)).lineLimit(3).multilineTextAlignment(.leading)
+                                    SourceBadge(sources: Monitor.sources(st.outletIDs, catalog: news.catalog.outlet))
+                                }
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    .padding(14)
+                    .frame(width: 270, alignment: .topLeading)
+                    .overlay(alignment: .trailing) { Rectangle().fill(Theme.line).frame(width: 1) }
+                }
+            }
+        }
+        .frame(height: 300)
+        .background(Theme.bg)
     }
 
     private func bubbleHelp(_ s: Monitor.CountryState) -> String {
