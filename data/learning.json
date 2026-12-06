@@ -173,6 +173,289 @@
      ],
      "free": true,
      "id": "geschichte-open-yale-courses-history-courses"
+    },
+    {
+     "title": "Eine Stunde History",
+     "source": "Deutschlandfunk Nova",
+     "kind": "podcast",
+     "url": "https://www.deutschlandfunknova.de/eine-stunde-history",
+     "lang": "de",
+     "tags": [
+      "geschichte"
+     ],
+     "feed": "https://www.deutschlandfunknova.de/podcast/eine-stunde-history",
+     "free": true,
+     "id": "geschichte-deutschlandfunk-nova-eine-stunde-history"
+    },
+    {
+     "title": "LeMO – Lebendiges Museum Online",
+     "source": "Deutsches Historisches Museum",
+     "kind": "website",
+     "url": "https://www.dhm.de/lemo/",
+     "lang": "de",
+     "tags": [
+      "deutschland",
+      "geschichte"
+     ],
+     "topic": "20. Jahrhundert",
+     "free": true,
+     "id": "geschichte-deutsches-historisches-museum-lemo-lebendiges-museum-online"
+    },
+    {
+     "title": "Haus der Geschichte Österreich",
+     "source": "Haus der Geschichte Österreich",
+     "kind": "website",
+     "url": "https://hdgoe.at",
+     "lang": "de",
+     "tags": [
+      "österreich"
+     ],
+     "topic": "Österreich",
+     "free": true,
+     "id": "geschichte-haus-der-geschichte-osterreich-haus-der-geschichte-osterreich"
+    },
+    {
+     "title": "Österreichische Mediathek",
+     "source": "Österreichische Mediathek",
+     "kind": "website",
+     "url": "https://www.mediathek.at",
+     "lang": "de",
+     "tags": [
+      "österreich"
+     ],
+     "topic": "Österreich",
+     "free": true,
+     "id": "geschichte-osterreichische-mediathek-osterreichische-mediathek"
+    },
+    {
+     "title": "Holocaust Encyclopedia",
+     "source": "United States Holocaust Memorial Museum",
+     "kind": "website",
+     "url": "https://encyclopedia.ushmm.org",
+     "lang": "en",
+     "tags": [
+      "holocaust",
+      "nationalsozialismus"
+     ],
+     "topic": "20. Jahrhundert",
+     "free": true,
+     "id": "geschichte-united-states-holocaust-memorial-museum-holocaust-encyclopedia"
+    },
+    {
+     "title": "History",
+     "source": "Imperial War Museums",
+     "kind": "website",
+     "url": "https://www.iwm.org.uk/history",
+     "lang": "en",
+     "tags": [
+      "krieg",
+      "weltkrieg"
+     ],
+     "topic": "20. Jahrhundert",
+     "free": true,
+     "id": "geschichte-imperial-war-museums-history"
+    },
+    {
+     "title": "European Civilization, 1648–1945",
+     "source": "Open Yale Courses",
+     "kind": "kurs",
+     "url": "https://oyc.yale.edu/history/hist-202",
+     "lang": "en",
+     "tags": [
+      "europa"
+     ],
+     "topic": "19. Jahrhundert",
+     "free": true,
+     "id": "geschichte-open-yale-courses-european-civilization-16481945"
+    },
+    {
+     "title": "The Early Middle Ages, 284–1000",
+     "source": "Open Yale Courses",
+     "kind": "kurs",
+     "url": "https://oyc.yale.edu/history/hist-210",
+     "lang": "en",
+     "tags": [
+      "mittelalter"
+     ],
+     "topic": "Antike & Mittelalter",
+     "free": true,
+     "id": "geschichte-open-yale-courses-the-early-middle-ages-2841000"
+    },
+    {
+     "title": "Introduction to Ancient Greek History",
+     "source": "Open Yale Courses",
+     "kind": "kurs",
+     "url": "https://oyc.yale.edu/classics/clcv-205",
+     "lang": "en",
+     "tags": [
+      "griechenland",
+      "antike"
+     ],
+     "topic": "Antike & Mittelalter",
+     "free": true,
+     "id": "geschichte-open-yale-courses-introduction-to-ancient-greek-history"
+    },
+    {
+     "title": "Ancient Rome",
+     "source": "Encyclopaedia Britannica",
+     "kind": "artikel",
+     "url": "https://www.britannica.com/place/ancient-Rome",
+     "lang": "en",
+     "tags": [
+      "rom",
+      "antike"
+     ],
+     "topic": "Antike & Mittelalter",
+     "free": true,
+     "id": "geschichte-encyclopaedia-britannica-ancient-rome"
+    },
+    {
+     "title": "Byzantine Empire",
+     "source": "Encyclopaedia Britannica",
+     "kind": "artikel",
+     "url": "https://www.britannica.com/place/Byzantine-Empire",
+     "lang": "en",
+     "tags": [
+      "byzanz"
+     ],
+     "topic": "Antike & Mittelalter",
+     "free": true,
+     "id": "geschichte-encyclopaedia-britannica-byzantine-empire"
+    },
+    {
+     "title": "Renaissance",
+     "source": "Encyclopaedia Britannica",
+     "kind": "artikel",
+     "url": "https://www.britannica.com/event/Renaissance",
+     "lang": "en",
+     "tags": [
+      "renaissance"
+     ],
+     "topic": "Neuzeit",
+     "free": true,
+     "id": "geschichte-encyclopaedia-britannica-renaissance"
+    },
+    {
+     "title": "Reformation",
+     "source": "Encyclopaedia Britannica",
+     "kind": "artikel",
+     "url": "https://www.britannica.com/event/Reformation",
+     "lang": "en",
+     "tags": [
+      "reformation",
+      "kirche"
+     ],
+     "topic": "Neuzeit",
+     "free": true,
+     "id": "geschichte-encyclopaedia-britannica-reformation"
+    },
+    {
+     "title": "Ottoman Empire",
+     "source": "Encyclopaedia Britannica",
+     "kind": "artikel",
+     "url": "https://www.britannica.com/place/Ottoman-Empire",
+     "lang": "en",
+     "tags": [
+      "osmanisch",
+      "türkei"
+     ],
+     "topic": "Neuzeit",
+     "free": true,
+     "id": "geschichte-encyclopaedia-britannica-ottoman-empire"
+    },
+    {
+     "title": "French Revolution",
+     "source": "Encyclopaedia Britannica",
+     "kind": "artikel",
+     "url": "https://www.britannica.com/event/French-Revolution",
+     "lang": "en",
+     "tags": [
+      "frankreich",
+      "revolution"
+     ],
+     "topic": "19. Jahrhundert",
+     "free": true,
+     "id": "geschichte-encyclopaedia-britannica-french-revolution"
+    },
+    {
+     "title": "Industrial Revolution",
+     "source": "Encyclopaedia Britannica",
+     "kind": "artikel",
+     "url": "https://www.britannica.com/event/Industrial-Revolution",
+     "lang": "en",
+     "tags": [
+      "industrie"
+     ],
+     "topic": "19. Jahrhundert",
+     "free": true,
+     "id": "geschichte-encyclopaedia-britannica-industrial-revolution"
+    },
+    {
+     "title": "World War I",
+     "source": "Encyclopaedia Britannica",
+     "kind": "artikel",
+     "url": "https://www.britannica.com/event/World-War-I",
+     "lang": "en",
+     "tags": [
+      "weltkrieg"
+     ],
+     "topic": "20. Jahrhundert",
+     "free": true,
+     "id": "geschichte-encyclopaedia-britannica-world-war-i"
+    },
+    {
+     "title": "World War II",
+     "source": "Encyclopaedia Britannica",
+     "kind": "artikel",
+     "url": "https://www.britannica.com/event/World-War-II",
+     "lang": "en",
+     "tags": [
+      "weltkrieg"
+     ],
+     "topic": "20. Jahrhundert",
+     "free": true,
+     "id": "geschichte-encyclopaedia-britannica-world-war-ii"
+    },
+    {
+     "title": "Cold War",
+     "source": "Encyclopaedia Britannica",
+     "kind": "artikel",
+     "url": "https://www.britannica.com/event/Cold-War",
+     "lang": "en",
+     "tags": [
+      "russland",
+      "usa"
+     ],
+     "topic": "20. Jahrhundert",
+     "free": true,
+     "id": "geschichte-encyclopaedia-britannica-cold-war"
+    },
+    {
+     "title": "Kalter Krieg",
+     "source": "Bundeszentrale für politische Bildung",
+     "kind": "website",
+     "url": "https://www.bpb.de/themen/kalter-krieg/",
+     "lang": "de",
+     "tags": [
+      "russland",
+      "usa",
+      "ddr"
+     ],
+     "topic": "20. Jahrhundert",
+     "free": true,
+     "id": "geschichte-bundeszentrale-fur-politische-bildung-kalter-krieg"
+    },
+    {
+     "title": "Oversimplified",
+     "source": "Oversimplified",
+     "kind": "video",
+     "url": "https://www.youtube.com/@OverSimplified",
+     "lang": "en",
+     "tags": [
+      "geschichte"
+     ],
+     "free": true,
+     "id": "geschichte-oversimplified-oversimplified"
     }
    ]
   },
@@ -279,23 +562,6 @@
      "id": "politik-university-of-oxford-our-world-in-data"
     },
     {
-     "title": "Council on Foreign Relations: Backgrounders",
-     "source": "CFR",
-     "kind": "artikel",
-     "url": "https://www.cfr.org/backgrounders",
-     "lang": "en",
-     "tags": [
-      "usa",
-      "international",
-      "krieg",
-      "ukraine",
-      "nahost",
-      "china"
-     ],
-     "free": true,
-     "id": "politik-cfr-council-on-foreign-relations-backgrounders"
-    },
-    {
      "title": "Politics and Government",
      "source": "Encyclopaedia Britannica",
      "kind": "artikel",
@@ -306,6 +572,112 @@
      ],
      "free": true,
      "id": "politik-encyclopaedia-britannica-politics-and-government"
+    },
+    {
+     "title": "Das Politiklexikon",
+     "source": "Bundeszentrale für politische Bildung",
+     "kind": "artikel",
+     "url": "https://www.bpb.de/kurz-knapp/lexika/politiklexikon/",
+     "lang": "de",
+     "tags": [
+      "politik"
+     ],
+     "topic": "Grundbegriffe",
+     "free": true,
+     "id": "politik-bundeszentrale-fur-politische-bildung-das-politiklexikon"
+    },
+    {
+     "title": "Informationen zur politischen Bildung",
+     "source": "Bundeszentrale für politische Bildung",
+     "kind": "artikel",
+     "url": "https://www.bpb.de/shop/zeitschriften/izpb/",
+     "lang": "de",
+     "tags": [
+      "politik"
+     ],
+     "topic": "Grundbegriffe",
+     "free": true,
+     "id": "politik-bundeszentrale-fur-politische-bildung-informationen-zur-politischen-bildung"
+    },
+    {
+     "title": "Demokratiewebstatt",
+     "source": "Parlament Österreich",
+     "kind": "website",
+     "url": "https://www.demokratiewebstatt.at",
+     "lang": "de",
+     "tags": [
+      "österreich",
+      "demokratie"
+     ],
+     "topic": "Österreich",
+     "free": true,
+     "id": "politik-parlament-osterreich-demokratiewebstatt"
+    },
+    {
+     "title": "Introduction to Political Philosophy",
+     "source": "Open Yale Courses",
+     "kind": "kurs",
+     "url": "https://oyc.yale.edu/political-science/plsc-114",
+     "lang": "en",
+     "tags": [
+      "philosophie",
+      "demokratie"
+     ],
+     "topic": "Grundbegriffe",
+     "free": true,
+     "id": "politik-open-yale-courses-introduction-to-political-philosophy"
+    },
+    {
+     "title": "Democracy",
+     "source": "Our World in Data",
+     "kind": "website",
+     "url": "https://ourworldindata.org/democracy",
+     "lang": "en",
+     "tags": [
+      "demokratie"
+     ],
+     "topic": "Daten",
+     "free": true,
+     "id": "politik-our-world-in-data-democracy"
+    },
+    {
+     "title": "Freedom in the World",
+     "source": "Freedom House",
+     "kind": "website",
+     "url": "https://freedomhouse.org/report/freedom-world",
+     "lang": "en",
+     "tags": [
+      "demokratie",
+      "freiheit"
+     ],
+     "topic": "Daten",
+     "free": true,
+     "id": "politik-freedom-house-freedom-in-the-world"
+    },
+    {
+     "title": "Essay und Diskurs",
+     "source": "Deutschlandfunk",
+     "kind": "website",
+     "url": "https://www.deutschlandfunk.de/essay-und-diskurs-100.html",
+     "lang": "de",
+     "tags": [
+      "gesellschaft"
+     ],
+     "free": true,
+     "id": "politik-deutschlandfunk-essay-und-diskurs"
+    },
+    {
+     "title": "Statistik Austria",
+     "source": "Statistik Austria",
+     "kind": "website",
+     "url": "https://www.statistik.at",
+     "lang": "de",
+     "tags": [
+      "österreich"
+     ],
+     "topic": "Daten",
+     "free": true,
+     "id": "politik-statistik-austria-statistik-austria"
     }
    ]
   },
@@ -398,6 +770,140 @@
      ],
      "free": true,
      "id": "wirtschaft-europ-ische-zentralbank-explainers"
+    },
+    {
+     "title": "Financial Markets (Robert Shiller)",
+     "source": "Open Yale Courses",
+     "kind": "kurs",
+     "url": "https://oyc.yale.edu/economics/econ-252",
+     "lang": "en",
+     "tags": [
+      "börse",
+      "finanzen"
+     ],
+     "topic": "Finanzen",
+     "free": true,
+     "id": "wirtschaft-open-yale-courses-financial-markets-robert-shiller"
+    },
+    {
+     "title": "Macroeconomics",
+     "source": "Khan Academy",
+     "kind": "kurs",
+     "url": "https://www.khanacademy.org/economics-finance-domain/macroeconomics",
+     "lang": "en",
+     "tags": [
+      "konjunktur",
+      "inflation"
+     ],
+     "topic": "Grundlagen",
+     "free": true,
+     "id": "wirtschaft-khan-academy-macroeconomics"
+    },
+    {
+     "title": "Microeconomics",
+     "source": "Khan Academy",
+     "kind": "kurs",
+     "url": "https://www.khanacademy.org/economics-finance-domain/microeconomics",
+     "lang": "en",
+     "tags": [
+      "markt"
+     ],
+     "topic": "Grundlagen",
+     "free": true,
+     "id": "wirtschaft-khan-academy-microeconomics"
+    },
+    {
+     "title": "The CORE Econ textbook",
+     "source": "CORE Econ",
+     "kind": "website",
+     "url": "https://www.core-econ.org",
+     "lang": "en",
+     "tags": [
+      "ökonomie"
+     ],
+     "topic": "Grundlagen",
+     "free": true,
+     "id": "wirtschaft-core-econ-the-core-econ-textbook"
+    },
+    {
+     "title": "Freakonomics Radio",
+     "source": "Freakonomics",
+     "kind": "podcast",
+     "url": "https://freakonomics.com/series/freakonomics-radio/",
+     "lang": "en",
+     "tags": [
+      "ökonomie"
+     ],
+     "feed": "https://feeds.simplecast.com/Y8lFbOT4",
+     "free": true,
+     "id": "wirtschaft-freakonomics-freakonomics-radio"
+    },
+    {
+     "title": "Economic Growth",
+     "source": "Our World in Data",
+     "kind": "website",
+     "url": "https://ourworldindata.org/economic-growth",
+     "lang": "en",
+     "tags": [
+      "wachstum"
+     ],
+     "topic": "Daten",
+     "free": true,
+     "id": "wirtschaft-our-world-in-data-economic-growth"
+    },
+    {
+     "title": "Poverty",
+     "source": "Our World in Data",
+     "kind": "website",
+     "url": "https://ourworldindata.org/poverty",
+     "lang": "en",
+     "tags": [
+      "armut"
+     ],
+     "topic": "Daten",
+     "free": true,
+     "id": "wirtschaft-our-world-in-data-poverty"
+    },
+    {
+     "title": "Geldpolitik einfach erklärt",
+     "source": "Europäische Zentralbank",
+     "kind": "website",
+     "url": "https://www.ecb.europa.eu/ecb-and-you/explainers/html/all_explainers.de.html",
+     "lang": "de",
+     "tags": [
+      "ezb",
+      "zinsen"
+     ],
+     "topic": "Finanzen",
+     "free": true,
+     "id": "wirtschaft-europaische-zentralbank-geldpolitik-einfach-erklart"
+    },
+    {
+     "title": "Wirtschaftslexikon",
+     "source": "Bundeszentrale für politische Bildung",
+     "kind": "artikel",
+     "url": "https://www.bpb.de/kurz-knapp/lexika/lexikon-der-wirtschaft/",
+     "lang": "de",
+     "tags": [
+      "wirtschaft"
+     ],
+     "topic": "Grundlagen",
+     "free": true,
+     "id": "wirtschaft-bundeszentrale-fur-politische-bildung-wirtschaftslexikon"
+    },
+    {
+     "title": "WIFO – Österreichisches Institut für Wirtschaftsforschung",
+     "source": "WIFO",
+     "kind": "website",
+     "url": "https://www.wifo.ac.at",
+     "lang": "de",
+     "tags": [
+      "österreich",
+      "konjunktur"
+     ],
+     "topic": "Daten",
+     "free": true,
+     "id": "wirtschaft-wifo-wifo-osterreichisches-institut-fur-wirtschaftsforschung"
     }
    ]
   },
@@ -496,6 +1002,137 @@
      ],
      "free": true,
      "id": "wissenschaft-encyclopaedia-britannica-science"
+    },
+    {
+     "title": "Frontiers and Controversies in Astrophysics",
+     "source": "Open Yale Courses",
+     "kind": "kurs",
+     "url": "https://oyc.yale.edu/astronomy/astr-160",
+     "lang": "en",
+     "tags": [
+      "weltraum"
+     ],
+     "topic": "Weltall",
+     "free": true,
+     "id": "wissenschaft-open-yale-courses-frontiers-and-controversies-in-astrophysics"
+    },
+    {
+     "title": "Principles of Evolution, Ecology and Behavior",
+     "source": "Open Yale Courses",
+     "kind": "kurs",
+     "url": "https://oyc.yale.edu/ecology-and-evolutionary-biology/eeb-122",
+     "lang": "en",
+     "tags": [
+      "evolution",
+      "biologie"
+     ],
+     "topic": "Leben",
+     "free": true,
+     "id": "wissenschaft-open-yale-courses-principles-of-evolution-ecology-and-behavior"
+    },
+    {
+     "title": "Biology",
+     "source": "Khan Academy",
+     "kind": "kurs",
+     "url": "https://www.khanacademy.org/science/biology",
+     "lang": "en",
+     "tags": [
+      "biologie"
+     ],
+     "topic": "Leben",
+     "free": true,
+     "id": "wissenschaft-khan-academy-biology"
+    },
+    {
+     "title": "Physics",
+     "source": "Khan Academy",
+     "kind": "kurs",
+     "url": "https://www.khanacademy.org/science/physics",
+     "lang": "en",
+     "tags": [
+      "physik"
+     ],
+     "topic": "Physik",
+     "free": true,
+     "id": "wissenschaft-khan-academy-physics"
+    },
+    {
+     "title": "NASA Science",
+     "source": "NASA",
+     "kind": "website",
+     "url": "https://science.nasa.gov",
+     "lang": "en",
+     "tags": [
+      "weltraum",
+      "nasa"
+     ],
+     "topic": "Weltall",
+     "free": true,
+     "id": "wissenschaft-nasa-nasa-science"
+    },
+    {
+     "title": "ESA – Space Science",
+     "source": "Europäische Weltraumorganisation",
+     "kind": "website",
+     "url": "https://www.esa.int/Science_Exploration/Space_Science",
+     "lang": "en",
+     "tags": [
+      "weltraum"
+     ],
+     "topic": "Weltall",
+     "free": true,
+     "id": "wissenschaft-europaische-weltraumorganisation-esa-space-science"
+    },
+    {
+     "title": "Spektrum der Wissenschaft",
+     "source": "Spektrum",
+     "kind": "artikel",
+     "url": "https://www.spektrum.de",
+     "lang": "de",
+     "tags": [
+      "wissenschaft"
+     ],
+     "free": true,
+     "id": "wissenschaft-spektrum-spektrum-der-wissenschaft"
+    },
+    {
+     "title": "Forschung aktuell",
+     "source": "Deutschlandfunk",
+     "kind": "podcast",
+     "url": "https://www.deutschlandfunk.de/forschung-aktuell-102.html",
+     "lang": "de",
+     "tags": [
+      "wissenschaft"
+     ],
+     "feed": "https://www.deutschlandfunk.de/forschung-aktuell-102.xml",
+     "free": true,
+     "id": "wissenschaft-deutschlandfunk-wissenschaft-im-brennpunkt"
+    },
+    {
+     "title": "Veritasium",
+     "source": "Veritasium",
+     "kind": "video",
+     "url": "https://www.youtube.com/@veritasium",
+     "lang": "en",
+     "tags": [
+      "physik"
+     ],
+     "topic": "Physik",
+     "free": true,
+     "id": "wissenschaft-veritasium-veritasium"
+    },
+    {
+     "title": "Scientific Method",
+     "source": "Stanford Encyclopedia of Philosophy",
+     "kind": "artikel",
+     "url": "https://plato.stanford.edu/entries/scientific-method/",
+     "lang": "en",
+     "tags": [
+      "methode"
+     ],
+     "topic": "Wie Wissenschaft arbeitet",
+     "free": true,
+     "id": "wissenschaft-stanford-encyclopedia-of-philosophy-scientific-method"
     }
    ]
   },
@@ -556,19 +1193,6 @@
      "id": "kultur-khan-academy-philosophy"
     },
     {
-     "title": "Google Arts & Culture",
-     "source": "Google Cultural Institute",
-     "kind": "website",
-     "url": "https://artsandculture.google.com",
-     "lang": "en",
-     "tags": [
-      "kunst",
-      "museum"
-     ],
-     "free": true,
-     "id": "kultur-google-cultural-institute-google-arts-culture"
-    },
-    {
      "title": "Smithsonian Magazine",
      "source": "Smithsonian Institution",
      "kind": "artikel",
@@ -580,6 +1204,1186 @@
      ],
      "free": true,
      "id": "kultur-smithsonian-institution-smithsonian-magazine"
+    },
+    {
+     "title": "Platon",
+     "source": "Stanford Encyclopedia of Philosophy",
+     "kind": "artikel",
+     "url": "https://plato.stanford.edu/entries/plato/",
+     "lang": "en",
+     "tags": [
+      "philosophie"
+     ],
+     "topic": "Philosophie",
+     "free": true,
+     "id": "kultur-stanford-encyclopedia-of-philosophy-platon"
+    },
+    {
+     "title": "Aristoteles",
+     "source": "Stanford Encyclopedia of Philosophy",
+     "kind": "artikel",
+     "url": "https://plato.stanford.edu/entries/aristotle/",
+     "lang": "en",
+     "tags": [
+      "philosophie"
+     ],
+     "topic": "Philosophie",
+     "free": true,
+     "id": "kultur-stanford-encyclopedia-of-philosophy-aristoteles"
+    },
+    {
+     "title": "Immanuel Kant",
+     "source": "Stanford Encyclopedia of Philosophy",
+     "kind": "artikel",
+     "url": "https://plato.stanford.edu/entries/kant/",
+     "lang": "en",
+     "tags": [
+      "philosophie"
+     ],
+     "topic": "Philosophie",
+     "free": true,
+     "id": "kultur-stanford-encyclopedia-of-philosophy-immanuel-kant"
+    },
+    {
+     "title": "Friedrich Nietzsche",
+     "source": "Stanford Encyclopedia of Philosophy",
+     "kind": "artikel",
+     "url": "https://plato.stanford.edu/entries/nietzsche/",
+     "lang": "en",
+     "tags": [
+      "philosophie"
+     ],
+     "topic": "Philosophie",
+     "free": true,
+     "id": "kultur-stanford-encyclopedia-of-philosophy-friedrich-nietzsche"
+    },
+    {
+     "title": "Stoizismus",
+     "source": "Stanford Encyclopedia of Philosophy",
+     "kind": "artikel",
+     "url": "https://plato.stanford.edu/entries/stoicism/",
+     "lang": "en",
+     "tags": [
+      "philosophie"
+     ],
+     "topic": "Philosophie",
+     "free": true,
+     "id": "kultur-stanford-encyclopedia-of-philosophy-stoizismus"
+    },
+    {
+     "title": "Existenzialismus",
+     "source": "Stanford Encyclopedia of Philosophy",
+     "kind": "artikel",
+     "url": "https://plato.stanford.edu/entries/existentialism/",
+     "lang": "en",
+     "tags": [
+      "philosophie"
+     ],
+     "topic": "Philosophie",
+     "free": true,
+     "id": "kultur-stanford-encyclopedia-of-philosophy-existenzialismus"
+    },
+    {
+     "title": "Tugendethik",
+     "source": "Stanford Encyclopedia of Philosophy",
+     "kind": "artikel",
+     "url": "https://plato.stanford.edu/entries/ethics-virtue/",
+     "lang": "en",
+     "tags": [
+      "philosophie"
+     ],
+     "topic": "Philosophie",
+     "free": true,
+     "id": "kultur-stanford-encyclopedia-of-philosophy-tugendethik"
+    },
+    {
+     "title": "Willensfreiheit",
+     "source": "Stanford Encyclopedia of Philosophy",
+     "kind": "artikel",
+     "url": "https://plato.stanford.edu/entries/freewill/",
+     "lang": "en",
+     "tags": [
+      "philosophie"
+     ],
+     "topic": "Philosophie",
+     "free": true,
+     "id": "kultur-stanford-encyclopedia-of-philosophy-willensfreiheit"
+    },
+    {
+     "title": "Death (Shelly Kagan)",
+     "source": "Open Yale Courses",
+     "kind": "kurs",
+     "url": "https://oyc.yale.edu/philosophy/phil-176",
+     "lang": "en",
+     "tags": [
+      "philosophie",
+      "tod"
+     ],
+     "topic": "Philosophie",
+     "free": true,
+     "id": "kultur-open-yale-courses-death-shelly-kagan"
+    },
+    {
+     "title": "Philosophie Magazin",
+     "source": "Philosophie Magazin",
+     "kind": "website",
+     "url": "https://www.philomag.de",
+     "lang": "de",
+     "tags": [
+      "philosophie"
+     ],
+     "topic": "Philosophie",
+     "free": true,
+     "id": "kultur-philosophie-magazin-philosophie-magazin"
+    },
+    {
+     "title": "Project Gutenberg",
+     "source": "Project Gutenberg",
+     "kind": "website",
+     "url": "https://www.gutenberg.org",
+     "lang": "en",
+     "tags": [
+      "bücher",
+      "literatur"
+     ],
+     "topic": "Literatur",
+     "free": true,
+     "id": "kultur-project-gutenberg-project-gutenberg"
+    },
+    {
+     "title": "Projekt Gutenberg-DE",
+     "source": "Projekt Gutenberg-DE",
+     "kind": "website",
+     "url": "https://www.projekt-gutenberg.org",
+     "lang": "de",
+     "tags": [
+      "bücher",
+      "literatur"
+     ],
+     "topic": "Literatur",
+     "free": true,
+     "id": "kultur-projekt-gutenberg-de-projekt-gutenberg-de"
+    },
+    {
+     "title": "Introduction to the Old Testament",
+     "source": "Open Yale Courses",
+     "kind": "kurs",
+     "url": "https://oyc.yale.edu/religious-studies/rlst-145",
+     "lang": "en",
+     "tags": [
+      "religion",
+      "bibel"
+     ],
+     "topic": "Religion",
+     "free": true,
+     "id": "kultur-open-yale-courses-introduction-to-the-old-testament"
+    }
+   ]
+  },
+  {
+   "id": "psychologie",
+   "title": "Psychologie & Gesundheit",
+   "symbol": "brain.head.profile",
+   "color": "B0663A",
+   "resources": [
+    {
+     "title": "Introduction to Psychology (Paul Bloom)",
+     "source": "Open Yale Courses",
+     "kind": "kurs",
+     "url": "https://oyc.yale.edu/node/698",
+     "lang": "en",
+     "tags": [
+      "psychologie"
+     ],
+     "topic": "Psychologie",
+     "free": true,
+     "id": "psychologie-open-yale-courses-introduction-to-psychology-paul-bloom"
+    },
+    {
+     "title": "Hidden Brain",
+     "source": "Hidden Brain Media",
+     "kind": "podcast",
+     "url": "https://hiddenbrain.org",
+     "lang": "en",
+     "tags": [
+      "psychologie"
+     ],
+     "topic": "Psychologie",
+     "feed": "https://feeds.simplecast.com/kwWc0lhf",
+     "free": true,
+     "id": "psychologie-hidden-brain-media-hidden-brain"
+    },
+    {
+     "title": "Mental Health",
+     "source": "Our World in Data",
+     "kind": "website",
+     "url": "https://ourworldindata.org/mental-health",
+     "lang": "en",
+     "tags": [
+      "psyche"
+     ],
+     "topic": "Psychologie",
+     "free": true,
+     "id": "psychologie-our-world-in-data-mental-health"
+    },
+    {
+     "title": "Gesundheitsinformation.de",
+     "source": "IQWiG (Institut für Qualität und Wirtschaftlichkeit im Gesundheitswesen)",
+     "kind": "website",
+     "url": "https://www.gesundheitsinformation.de",
+     "lang": "de",
+     "tags": [
+      "gesundheit",
+      "medizin"
+     ],
+     "topic": "Gesundheit",
+     "free": true,
+     "id": "psychologie-iqwig-institut-fur-qualitat-und-wirtschaftlichkeit-im-gesundheitswesen-gesundh"
+    },
+    {
+     "title": "Gesundheitsportal Österreich",
+     "source": "Republik Österreich",
+     "kind": "website",
+     "url": "https://www.gesundheit.gv.at",
+     "lang": "de",
+     "tags": [
+      "gesundheit",
+      "österreich"
+     ],
+     "topic": "Gesundheit",
+     "free": true,
+     "id": "psychologie-republik-osterreich-gesundheitsportal-osterreich"
+    },
+    {
+     "title": "Fact sheets",
+     "source": "Weltgesundheitsorganisation (WHO)",
+     "kind": "website",
+     "url": "https://www.who.int/news-room/fact-sheets",
+     "lang": "en",
+     "tags": [
+      "gesundheit",
+      "who"
+     ],
+     "topic": "Gesundheit",
+     "free": true,
+     "id": "psychologie-weltgesundheitsorganisation-who-fact-sheets"
+    },
+    {
+     "title": "Cochrane Evidence",
+     "source": "Cochrane",
+     "kind": "website",
+     "url": "https://www.cochrane.org/evidence",
+     "lang": "en",
+     "tags": [
+      "studien",
+      "medizin"
+     ],
+     "topic": "Gesundheit",
+     "free": true,
+     "id": "psychologie-cochrane-cochrane-evidence"
+    },
+    {
+     "title": "Health A–Z",
+     "source": "NHS",
+     "kind": "website",
+     "url": "https://www.nhs.uk/conditions/",
+     "lang": "en",
+     "tags": [
+      "gesundheit"
+     ],
+     "topic": "Gesundheit",
+     "free": true,
+     "id": "psychologie-nhs-health-az"
+    },
+    {
+     "title": "Life Expectancy",
+     "source": "Our World in Data",
+     "kind": "website",
+     "url": "https://ourworldindata.org/life-expectancy",
+     "lang": "en",
+     "tags": [
+      "lebenserwartung"
+     ],
+     "topic": "Gesundheit",
+     "free": true,
+     "id": "psychologie-our-world-in-data-life-expectancy"
+    },
+    {
+     "title": "Health and Medicine",
+     "source": "Khan Academy",
+     "kind": "kurs",
+     "url": "https://www.khanacademy.org/science/health-and-medicine",
+     "lang": "en",
+     "tags": [
+      "medizin"
+     ],
+     "topic": "Gesundheit",
+     "free": true,
+     "id": "psychologie-khan-academy-health-and-medicine"
+    },
+    {
+     "title": "Sleep and Sleep Disorders",
+     "source": "Centers for Disease Control and Prevention",
+     "kind": "website",
+     "url": "https://www.cdc.gov/sleep/",
+     "lang": "en",
+     "tags": [
+      "schlaf"
+     ],
+     "topic": "Gesundheit",
+     "free": true,
+     "id": "psychologie-centers-for-disease-control-and-prevention-sleep-and-sleep-disorders"
+    }
+   ]
+  },
+  {
+   "id": "technik",
+   "title": "Technik & Informatik",
+   "symbol": "cpu",
+   "color": "3A6F8F",
+   "resources": [
+    {
+     "title": "CS50: Introduction to Computer Science",
+     "source": "Harvard University",
+     "kind": "kurs",
+     "url": "https://cs50.harvard.edu/x/",
+     "lang": "en",
+     "tags": [
+      "informatik",
+      "programmieren"
+     ],
+     "topic": "Programmieren",
+     "free": true,
+     "id": "technik-harvard-university-cs50-introduction-to-computer-science"
+    },
+    {
+     "title": "Introduction to Computer Science and Programming in Python",
+     "source": "MIT OpenCourseWare",
+     "kind": "kurs",
+     "url": "https://ocw.mit.edu/courses/6-0001-introduction-to-computer-science-and-programming-in-python-fall-2016/",
+     "lang": "en",
+     "tags": [
+      "python",
+      "programmieren"
+     ],
+     "topic": "Programmieren",
+     "free": true,
+     "id": "technik-mit-opencourseware-introduction-to-computer-science-and-programming-in-python"
+    },
+    {
+     "title": "Computer Science",
+     "source": "Khan Academy",
+     "kind": "kurs",
+     "url": "https://www.khanacademy.org/computing/computer-science",
+     "lang": "en",
+     "tags": [
+      "informatik"
+     ],
+     "topic": "Grundlagen",
+     "free": true,
+     "id": "technik-khan-academy-computer-science"
+    },
+    {
+     "title": "Elements of AI",
+     "source": "Universität Helsinki",
+     "kind": "kurs",
+     "url": "https://www.elementsofai.com",
+     "lang": "en",
+     "tags": [
+      "ki",
+      "ai"
+     ],
+     "topic": "Künstliche Intelligenz",
+     "free": true,
+     "id": "technik-universitat-helsinki-elements-of-ai"
+    },
+    {
+     "title": "Neural Networks",
+     "source": "3Blue1Brown",
+     "kind": "video",
+     "url": "https://www.youtube.com/playlist?list=PLZHQObOWTQDNU6R1_67000Dx_ZCJB-3pi",
+     "lang": "en",
+     "tags": [
+      "ki",
+      "ai"
+     ],
+     "topic": "Künstliche Intelligenz",
+     "free": true,
+     "id": "technik-3blue1brown-neural-networks"
+    },
+    {
+     "title": "Artificial Intelligence",
+     "source": "Our World in Data",
+     "kind": "website",
+     "url": "https://ourworldindata.org/artificial-intelligence",
+     "lang": "en",
+     "tags": [
+      "ki"
+     ],
+     "topic": "Künstliche Intelligenz",
+     "free": true,
+     "id": "technik-our-world-in-data-artificial-intelligence"
+    },
+    {
+     "title": "Computerphile",
+     "source": "University of Nottingham",
+     "kind": "video",
+     "url": "https://www.youtube.com/@Computerphile",
+     "lang": "en",
+     "tags": [
+      "informatik"
+     ],
+     "topic": "Grundlagen",
+     "free": true,
+     "id": "technik-university-of-nottingham-computerphile"
+    },
+    {
+     "title": "Digitalcourage: Selbstverteidigung",
+     "source": "Digitalcourage",
+     "kind": "website",
+     "url": "https://digitalcourage.de/digitale-selbstverteidigung",
+     "lang": "de",
+     "tags": [
+      "datenschutz"
+     ],
+     "topic": "Sicherheit & Privatsphäre",
+     "free": true,
+     "id": "technik-digitalcourage-digitalcourage-selbstverteidigung"
+    },
+    {
+     "title": "BSI für Bürger",
+     "source": "Bundesamt für Sicherheit in der Informationstechnik",
+     "kind": "website",
+     "url": "https://www.bsi.bund.de/DE/Themen/Verbraucherinnen-und-Verbraucher/verbraucherinnen-und-verbraucher_node.html",
+     "lang": "de",
+     "tags": [
+      "sicherheit"
+     ],
+     "topic": "Sicherheit & Privatsphäre",
+     "free": true,
+     "id": "technik-bundesamt-fur-sicherheit-in-der-informationstechnik-bsi-fur-burger"
+    },
+    {
+     "title": "Energy",
+     "source": "Our World in Data",
+     "kind": "website",
+     "url": "https://ourworldindata.org/energy",
+     "lang": "en",
+     "tags": [
+      "energie",
+      "strom"
+     ],
+     "topic": "Energie",
+     "free": true,
+     "id": "technik-our-world-in-data-energy"
+    }
+   ]
+  },
+  {
+   "id": "mathe",
+   "title": "Mathematik & Logik",
+   "symbol": "function",
+   "color": "6A5A2E",
+   "resources": [
+    {
+     "title": "3Blue1Brown",
+     "source": "3Blue1Brown",
+     "kind": "video",
+     "url": "https://www.youtube.com/@3blue1brown",
+     "lang": "en",
+     "tags": [
+      "mathematik"
+     ],
+     "free": true,
+     "id": "mathe-3blue1brown-3blue1brown"
+    },
+    {
+     "title": "Numberphile",
+     "source": "Numberphile",
+     "kind": "video",
+     "url": "https://www.youtube.com/@numberphile",
+     "lang": "en",
+     "tags": [
+      "mathematik"
+     ],
+     "free": true,
+     "id": "mathe-numberphile-numberphile"
+    },
+    {
+     "title": "Statistics and Probability",
+     "source": "Khan Academy",
+     "kind": "kurs",
+     "url": "https://www.khanacademy.org/math/statistics-probability",
+     "lang": "en",
+     "tags": [
+      "statistik"
+     ],
+     "topic": "Statistik",
+     "free": true,
+     "id": "mathe-khan-academy-statistics-and-probability"
+    },
+    {
+     "title": "Linear Algebra (Gilbert Strang)",
+     "source": "MIT OpenCourseWare",
+     "kind": "kurs",
+     "url": "https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/",
+     "lang": "en",
+     "tags": [
+      "algebra"
+     ],
+     "topic": "Mathematik",
+     "free": true,
+     "id": "mathe-mit-opencourseware-linear-algebra-gilbert-strang"
+    },
+    {
+     "title": "Math",
+     "source": "Khan Academy",
+     "kind": "kurs",
+     "url": "https://www.khanacademy.org/math",
+     "lang": "en",
+     "tags": [
+      "mathematik"
+     ],
+     "topic": "Mathematik",
+     "free": true,
+     "id": "mathe-khan-academy-math"
+    },
+    {
+     "title": "Mathematics",
+     "source": "Quanta Magazine",
+     "kind": "artikel",
+     "url": "https://www.quantamagazine.org/mathematics/",
+     "lang": "en",
+     "tags": [
+      "mathematik"
+     ],
+     "topic": "Mathematik",
+     "free": true,
+     "id": "mathe-quanta-magazine-mathematics"
+    },
+    {
+     "title": "Classical Logic",
+     "source": "Stanford Encyclopedia of Philosophy",
+     "kind": "artikel",
+     "url": "https://plato.stanford.edu/entries/logic-classical/",
+     "lang": "en",
+     "tags": [
+      "logik"
+     ],
+     "topic": "Logik",
+     "free": true,
+     "id": "mathe-stanford-encyclopedia-of-philosophy-classical-logic"
+    },
+    {
+     "title": "Game Theory (Ben Polak)",
+     "source": "Open Yale Courses",
+     "kind": "kurs",
+     "url": "https://oyc.yale.edu/economics/econ-159",
+     "lang": "en",
+     "tags": [
+      "spieltheorie"
+     ],
+     "topic": "Logik",
+     "free": true,
+     "id": "mathe-open-yale-courses-game-theory-ben-polak"
+    },
+    {
+     "title": "Seeing Theory",
+     "source": "Brown University",
+     "kind": "website",
+     "url": "https://seeing-theory.brown.edu",
+     "lang": "en",
+     "tags": [
+      "statistik",
+      "wahrscheinlichkeit"
+     ],
+     "topic": "Statistik",
+     "free": true,
+     "id": "mathe-brown-university-seeing-theory"
+    }
+   ]
+  },
+  {
+   "id": "klima",
+   "title": "Klima & Umwelt",
+   "symbol": "leaf",
+   "color": "3E7D3A",
+   "resources": [
+    {
+     "title": "AR6 Synthesis Report",
+     "source": "IPCC (Weltklimarat)",
+     "kind": "website",
+     "url": "https://www.ipcc.ch/report/ar6/syr/",
+     "lang": "en",
+     "tags": [
+      "klima",
+      "ipcc"
+     ],
+     "topic": "Klimawandel",
+     "free": true,
+     "id": "klima-ipcc-weltklimarat-ar6-synthesis-report"
+    },
+    {
+     "title": "Climate Change",
+     "source": "NASA",
+     "kind": "website",
+     "url": "https://science.nasa.gov/climate-change/",
+     "lang": "en",
+     "tags": [
+      "klima"
+     ],
+     "topic": "Klimawandel",
+     "free": true,
+     "id": "klima-nasa-climate-change"
+    },
+    {
+     "title": "klimafakten.de",
+     "source": "klimafakten.de",
+     "kind": "website",
+     "url": "https://www.klimafakten.de",
+     "lang": "de",
+     "tags": [
+      "klima"
+     ],
+     "topic": "Klimawandel",
+     "free": true,
+     "id": "klima-klimafakten-de-klimafakten-de"
+    },
+    {
+     "title": "Copernicus Climate Change Service",
+     "source": "Copernicus / EU",
+     "kind": "website",
+     "url": "https://climate.copernicus.eu",
+     "lang": "en",
+     "tags": [
+      "klima",
+      "daten"
+     ],
+     "topic": "Daten",
+     "free": true,
+     "id": "klima-copernicus-eu-copernicus-climate-change-service"
+    },
+    {
+     "title": "CO₂ and Greenhouse Gas Emissions",
+     "source": "Our World in Data",
+     "kind": "website",
+     "url": "https://ourworldindata.org/co2-and-greenhouse-gas-emissions",
+     "lang": "en",
+     "tags": [
+      "co2",
+      "emissionen"
+     ],
+     "topic": "Daten",
+     "free": true,
+     "id": "klima-our-world-in-data-co2-and-greenhouse-gas-emissions"
+    },
+    {
+     "title": "Explainers",
+     "source": "Carbon Brief",
+     "kind": "website",
+     "url": "https://www.carbonbrief.org/category/science/",
+     "lang": "en",
+     "tags": [
+      "klima"
+     ],
+     "topic": "Klimawandel",
+     "free": true,
+     "id": "klima-carbon-brief-explainers"
+    },
+    {
+     "title": "Umweltbundesamt Österreich",
+     "source": "Umweltbundesamt",
+     "kind": "website",
+     "url": "https://www.umweltbundesamt.at",
+     "lang": "de",
+     "tags": [
+      "umwelt",
+      "österreich"
+     ],
+     "topic": "Österreich",
+     "free": true,
+     "id": "klima-umweltbundesamt-umweltbundesamt-osterreich"
+    },
+    {
+     "title": "GeoSphere Austria – Klima",
+     "source": "GeoSphere Austria",
+     "kind": "website",
+     "url": "https://www.geosphere.at/",
+     "lang": "de",
+     "tags": [
+      "wetter",
+      "klima",
+      "österreich"
+     ],
+     "topic": "Österreich",
+     "free": true,
+     "id": "klima-geosphere-austria-geosphere-austria-klima"
+    },
+    {
+     "title": "Biodiversity",
+     "source": "Our World in Data",
+     "kind": "website",
+     "url": "https://ourworldindata.org/biodiversity",
+     "lang": "en",
+     "tags": [
+      "biodiversität",
+      "artenvielfalt"
+     ],
+     "topic": "Natur",
+     "free": true,
+     "id": "klima-our-world-in-data-biodiversity"
+    },
+    {
+     "title": "Environmental Politics and Law",
+     "source": "Open Yale Courses",
+     "kind": "kurs",
+     "url": "https://oyc.yale.edu/environmental-studies/evst-255",
+     "lang": "en",
+     "tags": [
+      "umwelt",
+      "recht"
+     ],
+     "topic": "Politik",
+     "free": true,
+     "id": "klima-open-yale-courses-environmental-politics-and-law"
+    }
+   ]
+  },
+  {
+   "id": "welt",
+   "title": "Weltpolitik & Geografie",
+   "symbol": "globe.europe.africa",
+   "color": "4A5D8F",
+   "resources": [
+    {
+     "title": "Council on Foreign Relations: Backgrounders",
+     "source": "CFR",
+     "kind": "artikel",
+     "url": "https://www.cfr.org/backgrounders",
+     "lang": "en",
+     "tags": [
+      "usa",
+      "international",
+      "krieg",
+      "ukraine",
+      "nahost",
+      "china"
+     ],
+     "free": true,
+     "id": "welt-cfr-backgrounders",
+     "topic": "Konflikte & Mächte"
+    },
+    {
+     "title": "Global Conflict Tracker",
+     "source": "Council on Foreign Relations",
+     "kind": "website",
+     "url": "https://www.cfr.org/global-conflict-tracker",
+     "lang": "en",
+     "tags": [
+      "krieg",
+      "konflikt"
+     ],
+     "topic": "Konflikte & Mächte",
+     "free": true,
+     "id": "welt-council-on-foreign-relations-global-conflict-tracker"
+    },
+    {
+     "title": "CrisisWatch",
+     "source": "International Crisis Group",
+     "kind": "website",
+     "url": "https://www.crisisgroup.org/crisiswatch",
+     "lang": "en",
+     "tags": [
+      "krieg",
+      "konflikt"
+     ],
+     "topic": "Konflikte & Mächte",
+     "free": true,
+     "id": "welt-international-crisis-group-crisiswatch"
+    },
+    {
+     "title": "SIPRI",
+     "source": "Stockholm International Peace Research Institute",
+     "kind": "website",
+     "url": "https://www.sipri.org",
+     "lang": "en",
+     "tags": [
+      "rüstung",
+      "frieden"
+     ],
+     "topic": "Konflikte & Mächte",
+     "free": true,
+     "id": "welt-stockholm-international-peace-research-institute-sipri"
+    },
+    {
+     "title": "Stiftung Wissenschaft und Politik",
+     "source": "SWP Berlin",
+     "kind": "website",
+     "url": "https://www.swp-berlin.org",
+     "lang": "de",
+     "tags": [
+      "sicherheit",
+      "europa"
+     ],
+     "topic": "Konflikte & Mächte",
+     "free": true,
+     "id": "welt-swp-berlin-stiftung-wissenschaft-und-politik"
+    },
+    {
+     "title": "Die EU erklärt",
+     "source": "Europäische Union",
+     "kind": "website",
+     "url": "https://european-union.europa.eu/index_de",
+     "lang": "de",
+     "tags": [
+      "eu",
+      "europa"
+     ],
+     "topic": "Europa",
+     "free": true,
+     "id": "welt-europaische-union-die-eu-erklart"
+    },
+    {
+     "title": "The World Factbook",
+     "source": "CIA",
+     "kind": "website",
+     "url": "https://www.cia.gov/the-world-factbook/",
+     "lang": "en",
+     "tags": [
+      "länder",
+      "geografie"
+     ],
+     "topic": "Länder",
+     "free": true,
+     "id": "welt-cia-the-world-factbook"
+    },
+    {
+     "title": "Population Growth",
+     "source": "Our World in Data",
+     "kind": "website",
+     "url": "https://ourworldindata.org/population-growth",
+     "lang": "en",
+     "tags": [
+      "bevölkerung"
+     ],
+     "topic": "Länder",
+     "free": true,
+     "id": "welt-our-world-in-data-population-growth"
+    },
+    {
+     "title": "Mit offenen Karten",
+     "source": "ARTE",
+     "kind": "video",
+     "url": "https://www.arte.tv/de/videos/RC-014036/mit-offenen-karten/",
+     "lang": "de",
+     "tags": [
+      "geografie",
+      "geopolitik"
+     ],
+     "topic": "Länder",
+     "free": true,
+     "id": "welt-arte-mit-offenen-karten"
+    },
+    {
+     "title": "Human Development Reports",
+     "source": "UNDP",
+     "kind": "website",
+     "url": "https://hdr.undp.org",
+     "lang": "en",
+     "tags": [
+      "entwicklung"
+     ],
+     "topic": "Länder",
+     "free": true,
+     "id": "welt-undp-human-development-reports"
+    }
+   ]
+  },
+  {
+   "id": "recht",
+   "title": "Recht & Staat",
+   "symbol": "building.2",
+   "color": "5E5E6E",
+   "resources": [
+    {
+     "title": "RIS – Rechtsinformationssystem des Bundes",
+     "source": "Republik Österreich",
+     "kind": "website",
+     "url": "https://www.ris.bka.gv.at",
+     "lang": "de",
+     "tags": [
+      "gesetz",
+      "österreich"
+     ],
+     "topic": "Österreich",
+     "free": true,
+     "id": "recht-republik-osterreich-ris-rechtsinformationssystem-des-bundes"
+    },
+    {
+     "title": "oesterreich.gv.at",
+     "source": "Republik Österreich",
+     "kind": "website",
+     "url": "https://www.oesterreich.gv.at",
+     "lang": "de",
+     "tags": [
+      "behörden",
+      "österreich"
+     ],
+     "topic": "Österreich",
+     "free": true,
+     "id": "recht-republik-osterreich-oesterreich-gv-at"
+    },
+    {
+     "title": "Verfassungsgerichtshof",
+     "source": "VfGH",
+     "kind": "website",
+     "url": "https://www.vfgh.gv.at",
+     "lang": "de",
+     "tags": [
+      "verfassung",
+      "österreich"
+     ],
+     "topic": "Österreich",
+     "free": true,
+     "id": "recht-vfgh-verfassungsgerichtshof"
+    },
+    {
+     "title": "Grundgesetz",
+     "source": "Bundeszentrale für politische Bildung",
+     "kind": "website",
+     "url": "https://www.bpb.de/kurz-knapp/lexika/politiklexikon/17583/grundgesetz/",
+     "lang": "de",
+     "tags": [
+      "verfassung",
+      "deutschland"
+     ],
+     "topic": "Deutschland",
+     "free": true,
+     "id": "recht-bundeszentrale-fur-politische-bildung-grundgesetz"
+    },
+    {
+     "title": "EUR-Lex",
+     "source": "Europäische Union",
+     "kind": "website",
+     "url": "https://eur-lex.europa.eu/homepage.html?locale=de",
+     "lang": "de",
+     "tags": [
+      "eu",
+      "recht"
+     ],
+     "topic": "Europa",
+     "free": true,
+     "id": "recht-europaische-union-eur-lex"
+    },
+    {
+     "title": "Europäischer Gerichtshof für Menschenrechte",
+     "source": "Europarat",
+     "kind": "website",
+     "url": "https://www.echr.coe.int",
+     "lang": "de",
+     "tags": [
+      "menschenrechte"
+     ],
+     "topic": "Europa",
+     "free": true,
+     "id": "recht-europarat-europaischer-gerichtshof-fur-menschenrechte"
+    },
+    {
+     "title": "The Rule of Law",
+     "source": "Stanford Encyclopedia of Philosophy",
+     "kind": "artikel",
+     "url": "https://plato.stanford.edu/entries/rule-of-law/",
+     "lang": "en",
+     "tags": [
+      "rechtsstaat"
+     ],
+     "topic": "Grundlagen",
+     "free": true,
+     "id": "recht-stanford-encyclopedia-of-philosophy-the-rule-of-law"
+    },
+    {
+     "title": "Human Rights",
+     "source": "Stanford Encyclopedia of Philosophy",
+     "kind": "artikel",
+     "url": "https://plato.stanford.edu/entries/rights-human/",
+     "lang": "en",
+     "tags": [
+      "menschenrechte"
+     ],
+     "topic": "Grundlagen",
+     "free": true,
+     "id": "recht-stanford-encyclopedia-of-philosophy-human-rights"
+    },
+    {
+     "title": "Konsumentenfragen",
+     "source": "Sozialministerium Österreich",
+     "kind": "website",
+     "url": "https://www.konsumentenfragen.at",
+     "lang": "de",
+     "tags": [
+      "verbraucher",
+      "österreich"
+     ],
+     "topic": "Alltag",
+     "free": true,
+     "id": "recht-sozialministerium-osterreich-konsumentenfragen"
+    },
+    {
+     "title": "Arbeiterkammer: Arbeit & Recht",
+     "source": "Arbeiterkammer",
+     "kind": "website",
+     "url": "https://www.arbeiterkammer.at/beratung/arbeitundrecht/index.html",
+     "lang": "de",
+     "tags": [
+      "arbeit",
+      "österreich"
+     ],
+     "topic": "Alltag",
+     "free": true,
+     "id": "recht-arbeiterkammer-arbeiterkammer-arbeit-recht"
+    }
+   ]
+  },
+  {
+   "id": "kunst",
+   "title": "Kunst & Musik",
+   "symbol": "paintpalette",
+   "color": "9A4A8C",
+   "resources": [
+    {
+     "title": "Google Arts & Culture",
+     "source": "Google Cultural Institute",
+     "kind": "website",
+     "url": "https://artsandculture.google.com",
+     "lang": "en",
+     "tags": [
+      "kunst",
+      "museum"
+     ],
+     "free": true,
+     "id": "kunst-google-arts-culture",
+     "topic": "Kunst"
+    },
+    {
+     "title": "Smarthistory",
+     "source": "Smarthistory",
+     "kind": "website",
+     "url": "https://smarthistory.org",
+     "lang": "en",
+     "tags": [
+      "kunstgeschichte"
+     ],
+     "topic": "Kunst",
+     "free": true,
+     "id": "kunst-smarthistory-smarthistory"
+    },
+    {
+     "title": "Heilbrunn Timeline of Art History",
+     "source": "The Metropolitan Museum of Art",
+     "kind": "website",
+     "url": "https://www.metmuseum.org/toah/",
+     "lang": "en",
+     "tags": [
+      "kunstgeschichte"
+     ],
+     "topic": "Kunst",
+     "free": true,
+     "id": "kunst-the-metropolitan-museum-of-art-heilbrunn-timeline-of-art-history"
+    },
+    {
+     "title": "Kunsthistorisches Museum Wien",
+     "source": "KHM",
+     "kind": "website",
+     "url": "https://www.khm.at",
+     "lang": "de",
+     "tags": [
+      "museum",
+      "wien"
+     ],
+     "topic": "Kunst",
+     "free": true,
+     "id": "kunst-khm-kunsthistorisches-museum-wien"
+    },
+    {
+     "title": "Rijksstudio",
+     "source": "Rijksmuseum",
+     "kind": "website",
+     "url": "https://www.rijksmuseum.nl/en/rijksstudio",
+     "lang": "en",
+     "tags": [
+      "museum"
+     ],
+     "topic": "Kunst",
+     "free": true,
+     "id": "kunst-rijksmuseum-rijksstudio"
+    },
+    {
+     "title": "Art History",
+     "source": "Khan Academy",
+     "kind": "kurs",
+     "url": "https://www.khanacademy.org/humanities/art-history",
+     "lang": "en",
+     "tags": [
+      "kunstgeschichte"
+     ],
+     "topic": "Kunst",
+     "free": true,
+     "id": "kunst-khan-academy-art-history"
+    },
+    {
+     "title": "Listening to Music",
+     "source": "Open Yale Courses",
+     "kind": "kurs",
+     "url": "https://oyc.yale.edu/music/musi-112",
+     "lang": "en",
+     "tags": [
+      "musik",
+      "klassik"
+     ],
+     "topic": "Musik",
+     "free": true,
+     "id": "kunst-open-yale-courses-listening-to-music"
+    },
+    {
+     "title": "Wiener Philharmoniker: Geschichte",
+     "source": "Wiener Philharmoniker",
+     "kind": "website",
+     "url": "https://www.wienerphilharmoniker.at/",
+     "lang": "de",
+     "tags": [
+      "musik",
+      "wien"
+     ],
+     "topic": "Musik",
+     "free": true,
+     "id": "kunst-wiener-philharmoniker-wiener-philharmoniker-geschichte"
+    },
+    {
+     "title": "ARTE Concert",
+     "source": "ARTE",
+     "kind": "video",
+     "url": "https://www.arte.tv/de/arte-concert/",
+     "lang": "de",
+     "tags": [
+      "musik",
+      "konzert"
+     ],
+     "topic": "Musik",
+     "free": true,
+     "id": "kunst-arte-arte-concert"
+    },
+    {
+     "title": "Architecture",
+     "source": "Encyclopaedia Britannica",
+     "kind": "website",
+     "url": "https://www.britannica.com/topic/architecture",
+     "lang": "en",
+     "tags": [
+      "architektur"
+     ],
+     "topic": "Architektur",
+     "free": true,
+     "id": "kunst-encyclopaedia-britannica-architecture"
     }
    ]
   }

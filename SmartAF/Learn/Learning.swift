@@ -36,6 +36,8 @@ struct Resource: Codable, Identifiable, Hashable {
     let tags: [String]
     let feed: URL?
     let free: Bool?
+    /// Unterthema innerhalb der Kategorie (z. B. „Antike & Mittelalter“)
+    var topic: String? = nil
 
     /// Wie die Quelle in der App geöffnet wird
     var target: ReaderTarget {
@@ -82,6 +84,16 @@ struct LearningCatalog: Codable {
     static let shared: LearningCatalog = (try? load()) ?? LearningCatalog(categories: [], onThisDay: [], lookup: [])
 
     var allResources: [Resource] { categories.flatMap(\.resources) }
+
+    /// Suche über alle Lernquellen (Titel, Quelle, Unterthema, Schlagwörter)
+    func search(_ query: String) -> [Resource] {
+        let words = query.lowercased().split(separator: " ").map(String.init)
+        guard !words.isEmpty else { return [] }
+        return allResources.filter { r in
+            let hay = ([r.title, r.source, r.topic ?? "", category(of: r)?.title ?? ""] + r.tags).joined(separator: " ").lowercased()
+            return words.allSatisfy { hay.contains($0) }
+        }
+    }
 
     func category(of r: Resource) -> LearnCategory? { categories.first { $0.resources.contains(r) } }
 
