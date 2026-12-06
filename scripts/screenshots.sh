@@ -15,6 +15,11 @@ shot() {
   wid=$(swift -e 'import CoreGraphics; let l = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as! [[String: Any]]; for w in l where (w["kCGWindowOwnerName"] as? String) == "SmartAF" && (w["kCGWindowLayer"] as? Int) == 0 { print(w["kCGWindowNumber"]!); break }' 2>/dev/null)
   if [ -n "$wid" ]; then screencapture -x -o -l "$wid" "$OUT/$name.png"; else screencapture -x "$OUT/$name.png"; fi
   kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null
+  # Verkleinerte Kopie ins Log schreiben, damit man die Bilder auch ohne Artefakt-Download sieht
+  if [ -s "$OUT/$name.png" ]; then
+    sips -s format jpeg -s formatOptions 55 -Z 1300 "$OUT/$name.png" --out "$OUT/$name.jpg" >/dev/null 2>&1
+    echo "SHOT_BEGIN $name"; base64 -b 100 -i "$OUT/$name.jpg"; echo "SHOT_END $name"
+  fi
   if [ -s "$OUT/$name.log" ]; then echo "--- $name.log"; tail -20 "$OUT/$name.log"; fi
 }
 shot heute -tab heute
