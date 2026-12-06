@@ -12,10 +12,10 @@ enum Monitor {
             switch self {
             case .alle: "Alle"
             case .politik: "Politik"
-            case .wirtschaft: "Wirtschaft & Märkte"
+            case .wirtschaft: "Wirtschaft"
             case .konflikte: "Konflikte"
-            case .klima: "Klima & Energie"
-            case .wissenschaft: "Wissenschaft & Technik"
+            case .klima: "Klima"
+            case .wissenschaft: "Wissenschaft"
             }
         }
         var symbol: String {
@@ -116,7 +116,7 @@ struct MonitorView: View {
     @AppStorage("monitorLayer") private var layer: Monitor.Layer = .alle
     @AppStorage("monitorPeriod") private var period: Monitor.Period = .twoDays
     @State private var selected: String?
-    @State private var camera: MapCameraPosition = .region(MKCoordinateRegion(center: .init(latitude: 30, longitude: 15), span: .init(latitudeDelta: 110, longitudeDelta: 200)))
+    @State private var camera: MapCameraPosition = .automatic
 
     var body: some View {
         let states = Monitor.states(stories: news.stories, info: news.info, layer: layer, period: period)
@@ -166,7 +166,7 @@ struct MonitorView: View {
             HStack(spacing: 6) {
                 ForEach(Monitor.Layer.allCases) { l in
                     Button { layer = l } label: {
-                        Label(l.title, systemImage: l.symbol)
+                        Label(l.title, systemImage: l.symbol).lineLimit(1).fixedSize()
                             .font(Theme.sans(12, weight: layer == l ? .semibold : .regular))
                             .foregroundStyle(layer == l ? .white : Theme.fg)
                             .padding(.horizontal, 10).padding(.vertical, 5)
@@ -176,10 +176,10 @@ struct MonitorView: View {
                     }
                     .buttonStyle(.plain)
                 }
-                Spacer()
-                Text("\(states.count) Länder · \(Set(states.flatMap { $0.stories.map(\.id) }).count) Meldungen")
-                    .font(Theme.mono(11.5)).foregroundStyle(Theme.mute)
+                Spacer(minLength: 0)
             }
+            Text("\(states.count) Länder · \(Set(states.flatMap { $0.stories.map(\.id) }).count) Meldungen · Wirtschaft, Konflikte, Klima und Wissenschaft nach Stichwörtern")
+                .font(Theme.mono(11)).foregroundStyle(Theme.mute)
         }
         .padding(.horizontal, 24).padding(.vertical, 14)
     }
