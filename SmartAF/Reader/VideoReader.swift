@@ -29,11 +29,11 @@ final class VideoController: NSObject, WKScriptMessageHandler {
         config.userContentController.add(WeakScriptHandler(self), name: "smartafVideo")
     }
 
-    func load(videoID: String, lang: String = "de") {
+    func load(videoID: String, lang: String = "de", start: Int? = nil) {
         let ucc = webView.configuration.userContentController
         ucc.removeAllUserScripts()
         ucc.addUserScript(WKUserScript(source: Self.hook(lang: lang), injectionTime: .atDocumentStart, forMainFrameOnly: false))
-        let src = "https://www.youtube-nocookie.com/embed/\(videoID)?cc_lang_pref=\(lang)&hl=\(lang)&rel=0&playsinline=1" + (UserDefaults.standard.bool(forKey: "autoplayVideo") ? "&autoplay=1&mute=1" : "")
+        let src = "https://www.youtube-nocookie.com/embed/\(videoID)?cc_lang_pref=\(lang)&hl=\(lang)&rel=0&playsinline=1" + (UserDefaults.standard.bool(forKey: "autoplayVideo") ? "&autoplay=1&mute=1" : "") + (start.map { "&start=\($0)" } ?? "")
         let html = """
         <!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;height:100%;background:#000}iframe{border:0;width:100%;height:100%}</style></head>
         <body><iframe id="p" src="\(src)" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
@@ -186,7 +186,13 @@ struct VideoReaderView: View {
             }
         }
         .task(id: target.url) {
-            if let id = Transcript.youtubeID(target.url.absoluteString) { video.load(videoID: id) }
+            // Dort weitermachen, wo du aufgehört hast
+            let e = History.shared.entry(target.url)
+            let start = e.flatMap { ($0.done || ($0.position ?? 0) < 10) ? nil : Int($0.position! - 3) }
+            if let id = Transcript.youtubeID(target.url.absoluteString) { video.load(videoID: id, start: start) }
+        }
+        .onChange(of: Int(video.time)) { _, t in
+            if video.duration > 0, t > 0 { History.shared.progress(target.url, kind: .video, fraction: video.time / video.duration, position: video.time) }
         }
     }
 }

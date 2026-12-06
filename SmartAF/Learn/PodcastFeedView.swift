@@ -42,6 +42,7 @@ struct EpisodeRow: View {
                 HStack(spacing: 6) {
                     Text(episode.published == .distantPast ? "" : episode.published.formatted(.dateTime.day().month(.wide).year().locale(.de)))
                         .font(Theme.mono(11)).foregroundStyle(Theme.faint)
+                    ProgressBadge(url: episode.audio, kind: .audio)
                     if episode.transcript != nil {
                         Text("Transkript").font(Theme.sans(10.5, weight: .medium)).foregroundStyle(Theme.good)
                             .padding(.horizontal, 5).padding(.vertical, 1).overlay(Capsule().strokeBorder(Theme.good.opacity(0.5)))
@@ -50,6 +51,9 @@ struct EpisodeRow: View {
                 Text(episode.title).font(Theme.serif(17, weight: .semibold)).multilineTextAlignment(.leading)
                 if !episode.summary.isEmpty {
                     Text(episode.summary).font(Theme.serif(14)).foregroundStyle(Theme.mute).lineLimit(2)
+                }
+                if let e = History.shared.entry(episode.audio), !e.done, e.progress > 0.04 {
+                    ProgressView(value: e.progress).progressViewStyle(.linear).tint(Theme.accent).frame(maxWidth: 220)
                 }
             }
             Spacer(minLength: 0)

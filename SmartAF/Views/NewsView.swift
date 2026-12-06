@@ -226,6 +226,10 @@ struct Byline: View {
         HStack(spacing: 6) {
             Text(names).font(Theme.sans(11, weight: .semibold)).foregroundStyle(Theme.mute).textCase(.uppercase).lineLimit(1)
             Text("· \(story.latest.hm)").font(Theme.mono(11)).foregroundStyle(Theme.faint)
+            if let read = story.articles.lazy.compactMap({ History.shared.entry($0.link) }).first {
+                Label(read.done ? "Gelesen" : "Angefangen", systemImage: read.done ? "checkmark.circle.fill" : "circle.lefthalf.filled")
+                    .font(Theme.sans(10.5, weight: .medium)).foregroundStyle(read.done ? Theme.good : Theme.mute)
+            }
             if story.outletIDs.count > 1 {
                 Text("\(story.outletIDs.count) Medien").font(Theme.sans(10.5, weight: .medium)).foregroundStyle(Theme.accent)
                     .padding(.horizontal, 6).padding(.vertical, 1).background(Theme.accentSoft, in: Capsule())

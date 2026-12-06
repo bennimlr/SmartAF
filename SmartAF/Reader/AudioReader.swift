@@ -159,6 +159,15 @@ struct AudioReaderView: View {
             }
         }
         .task { await audio.loadTranscript(from: target.transcriptURL) }
+        .onAppear {
+            // Dort weitermachen, wo du aufgehört hast
+            if let e = History.shared.entry(target.url), !e.done, let pos = e.position, pos > 10 {
+                audio.player.seek(to: CMTime(seconds: pos - 3, preferredTimescale: 600)); audio.time = pos - 3
+            }
+        }
+        .onChange(of: Int(audio.time)) { _, t in
+            if audio.duration > 0, t > 0 { History.shared.progress(target.url, kind: .audio, fraction: audio.time / audio.duration, position: audio.time) }
+        }
         .onDisappear { audio.stop() }
     }
 }

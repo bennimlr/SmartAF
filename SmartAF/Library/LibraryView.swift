@@ -72,6 +72,7 @@ struct SavedList: View {
                                 HStack(spacing: 6) {
                                     Text(item.source ?? URL(string: item.url)?.host() ?? "").font(Theme.sans(11, weight: .semibold)).foregroundStyle(Theme.mute).textCase(.uppercase)
                                     Text("· gespeichert " + item.savedAt.dayHM).font(Theme.mono(11)).foregroundStyle(Theme.faint)
+                                    ProgressBadge(url: URL(string: item.url), kind: ReaderTarget.Kind(rawValue: item.kind))
                                 }
                                 Text(item.title).font(Theme.serif(18, weight: .semibold)).multilineTextAlignment(.leading)
                             }
