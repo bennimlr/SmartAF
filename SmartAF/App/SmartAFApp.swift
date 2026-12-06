@@ -1,4 +1,5 @@
 import SwiftUI
+import SwiftData
 
 @main
 struct SmartAFApp: App {
@@ -19,6 +20,7 @@ struct SmartAFApp: App {
                 .environment(\.locale, .de)
                 .frame(minWidth: 960, minHeight: 620)
         }
+        .modelContainer(for: [SavedItem.self, Highlight.self, Note.self])
         .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 1320, height: 860)
         .commands {

@@ -2,6 +2,7 @@ import SwiftUI
 import AVFoundation
 import Observation
 import Speech
+import SwiftData
 
 /// Podcast-Folge in der App: Wiedergabe plus Transkript.
 /// Reihenfolge: Transkript, das der Podcast mitliefert. Sonst auf Wunsch eine automatische Abschrift
@@ -99,10 +100,14 @@ enum SpeechTranscription {
 struct AudioReaderView: View {
     let target: ReaderTarget
     @State private var audio: AudioController
+    @Environment(\.modelContext) private var context
+    @Query private var highlights: [Highlight]
 
     init(target: ReaderTarget) {
         self.target = target
         _audio = State(initialValue: AudioController(url: target.url))
+        let s = target.url.absoluteString
+        _highlights = Query(filter: #Predicate<Highlight> { $0.url == s })
     }
 
     var body: some View {
@@ -149,7 +154,8 @@ struct AudioReaderView: View {
                 .frame(maxWidth: .infinity)
             } else {
                 TranscriptList(lines: audio.transcript, time: audio.time, title: target.title.isEmpty ? target.url.lastPathComponent : target.title,
-                               emptyText: "", label: audio.transcriptLabel) { audio.seek($0) }
+                               emptyText: "", label: audio.transcriptLabel, marked: Set(highlights.compactMap(\.timestamp)),
+                               onMark: { line in Library(context: context).highlight(target, quote: line.text, timestamp: line.start) }) { audio.seek($0) }
             }
         }
         .task { await audio.loadTranscript(from: target.transcriptURL) }

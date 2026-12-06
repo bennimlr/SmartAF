@@ -49,6 +49,7 @@ struct StoryPage: View {
             HStack(spacing: 10) {
                 Button { model.read(ReaderTarget(url: current.link, title: current.title, source: news.catalog.outlet(current.outletID)?.name)) } label: { Label("Artikel lesen", systemImage: "book") }
                     .buttonStyle(.borderedProminent).tint(Theme.accent).controlSize(.large)
+                SaveButton(target: ReaderTarget(url: current.link, title: current.title, source: news.catalog.outlet(current.outletID)?.name))
                 if news.catalog.feeds.first(where: { $0.id == current.feedID })?.paid == true {
                     Text("Abo").font(Theme.sans(11, weight: .medium)).foregroundStyle(Theme.mute)
                         .padding(.horizontal, 6).padding(.vertical, 2).hairline(5)
