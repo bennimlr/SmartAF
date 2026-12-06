@@ -28,6 +28,8 @@ jobs:
           xcodebuild test -project SmartAF.xcodeproj -scheme SmartAF \
             -destination 'platform=macOS' -derivedDataPath build \
             CODE_SIGN_IDENTITY=- | tail -n 120
+      - name: App-Icon prüfen
+        run: scripts/check-icon.sh build/Build/Products/Debug/SmartAF.app screenshots
       - name: App starten und Screenshots machen
         run: scripts/screenshots.sh build/Build/Products/Debug/SmartAF.app screenshots
       - uses: actions/upload-artifact@v4
@@ -39,6 +41,7 @@ jobs:
         run: |
           xcodebuild build -project SmartAF.xcodeproj -scheme SmartAF -configuration Release \
             -destination 'platform=macOS' -derivedDataPath build CODE_SIGN_IDENTITY=- -quiet
+          scripts/check-icon.sh build/Build/Products/Release/SmartAF.app screenshots/release
           cd build/Build/Products/Release && ditto -c -k --keepParent SmartAF.app SmartAF-macos.zip
       - uses: actions/upload-artifact@v4
         with:
