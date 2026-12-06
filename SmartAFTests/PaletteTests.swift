@@ -4,7 +4,7 @@ import XCTest
 final class PaletteTests: XCTestCase {
     func testEmptyQueryShowsAllTabs() {
         XCTAssertEqual(PaletteCommand.filter(PaletteCommand.all, query: "").map(\.id),
-                       ["open-heute", "open-news", "open-lernen", "open-bibliothek"])
+                       ["open-heute", "open-news", "open-lernen", "open-bibliothek", "open-monitor"])
     }
 
     func testFilterIgnoresCaseAndUmlauts() {
