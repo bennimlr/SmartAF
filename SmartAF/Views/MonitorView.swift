@@ -162,6 +162,8 @@ struct MonitorView: View {
     @AppStorage("monitorPeriod") private var period: Monitor.Period = .twoDays
     @State private var selected: String?
     @AppStorage("monitorColumns") private var showColumns = true
+    @AppStorage("monitorConflicts") private var showConflicts = true
+    @State private var selectedConflict: String?
     /// Ausschnitt von Washington bis Peking, Europa in der Mitte
     @State private var camera: MapCameraPosition = .region(MKCoordinateRegion(center: .init(latitude: 28, longitude: 22), span: .init(latitudeDelta: 115, longitudeDelta: 215)))
 
@@ -177,6 +179,18 @@ struct MonitorView: View {
                             if let c = Monitor.centers[s.id] {
                                 Annotation(s.name, coordinate: .init(latitude: c.0, longitude: c.1), anchor: .center) {
                                     bubble(s, max: maxReports)
+                                }
+                                .annotationTitles(.hidden)
+                            }
+                        }
+                        if showConflicts {
+                            ForEach(Conflicts.all) { c in
+                                Annotation(c.name, coordinate: .init(latitude: c.lat, longitude: c.lon), anchor: .center) {
+                                    Button { selectedConflict = selectedConflict == c.id ? nil : c.id; selected = nil } label: {
+                                        ConflictMarker(conflict: c, selected: selectedConflict == c.id)
+                                    }
+                                    .buttonStyle(.plain)
+                                    .help("\(c.name): \(c.status.title) (CFR)")
                                 }
                                 .annotationTitles(.hidden)
                             }
@@ -201,6 +215,7 @@ struct MonitorView: View {
         }
         .onAppear {
             if let c = UserDefaults.standard.string(forKey: "monitorCountry") { selected = c }
+            if let c = UserDefaults.standard.string(forKey: "monitorConflict") { selectedConflict = c }
         }
     }
 
@@ -241,7 +256,7 @@ struct MonitorView: View {
     private func bubble(_ s: Monitor.CountryState, max: Int) -> some View {
         let size = 14 + 46 * sqrt(Double(s.reports) / Double(max))
         let on = selected == s.id
-        return Button { selected = on ? nil : s.id } label: {
+        return Button { selected = on ? nil : s.id; selectedConflict = nil } label: {
             ZStack {
                 Circle().fill(layer.color.opacity(0.28)).frame(width: size * 1.5, height: size * 1.5).blur(radius: 6)
                 Circle().fill(layer.color.opacity(on ? 0.95 : 0.7)).frame(width: size, height: size)
@@ -258,6 +273,7 @@ struct MonitorView: View {
 
     private var mapToggles: some View {
         HStack(spacing: 2) {
+            mapToggle("Konfliktlage", symbol: "diamond.fill", on: $showConflicts, help: "Konflikte aus dem CFR Global Conflict Tracker auf der Karte zeigen")
             mapToggle("Spalten", symbol: "rectangle.split.3x1", on: $showColumns, help: "Meldungen nach Weltgegend unter der Karte zeigen")
         }
         .padding(3)
@@ -276,6 +292,52 @@ struct MonitorView: View {
         }
         .buttonStyle(.plain)
         .help(help)
+    }
+
+    private func conflictPanel(_ c: Conflict, states: [Monitor.CountryState]) -> some View {
+        var seen = Set<String>()
+        let stories = states.filter { c.countries.contains($0.id) }.flatMap(\.stories)
+            .filter { seen.insert($0.id).inserted }
+            .sorted { ($0.outletIDs.count, $0.latest) > ($1.outletIDs.count, $1.latest) }
+        let background = Background.matches(title: c.name, countries: c.countries, limit: 3)
+        return VStack(alignment: .leading, spacing: 16) {
+            BackLink { selectedConflict = nil }
+            ConflictCard(conflict: c)
+            HStack(spacing: 6) {
+                ForEach(c.countries, id: \.self) { id in
+                    Button(Geo.byID[id]?.name ?? id) { selected = id; selectedConflict = nil }
+                        .buttonStyle(.plain).font(Theme.sans(12, weight: .medium))
+                        .padding(.horizontal, 9).padding(.vertical, 4).hairline(12)
+                }
+            }
+            VStack(alignment: .leading, spacing: 10) {
+                Kicker(text: "Aktuelle Meldungen", color: layer.color)
+                if stories.isEmpty { Text("Keine Meldungen in dieser Ebene und diesem Zeitraum.").font(Theme.sans(12.5)).foregroundStyle(Theme.mute) }
+                ForEach(stories.prefix(6)) { st in
+                    Button { model.open(story: st) } label: {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(st.lead.title).font(Theme.serif(14.5)).multilineTextAlignment(.leading).lineLimit(3)
+                            SourceBadge(sources: Monitor.sources(st.outletIDs, catalog: news.catalog.outlet))
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            if !background.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    Kicker(text: "Hintergrund", color: Theme.amber)
+                    ForEach(background) { m in
+                        Button { model.read(m.resource.target) } label: {
+                            Label("\(m.resource.title) · \(m.resource.source)", systemImage: m.resource.kind.symbol)
+                                .font(Theme.sans(12.5)).multilineTextAlignment(.leading)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     // MARK: Länder-Spalten
@@ -359,13 +421,16 @@ struct MonitorView: View {
     // MARK: Seitenleiste
 
     @ViewBuilder private func side(_ states: [Monitor.CountryState]) -> some View {
-        if let id = selected, let s = states.first(where: { $0.id == id }) {
+        if let id = selectedConflict, let c = Conflicts.all.first(where: { $0.id == id }) {
+            conflictPanel(c, states: states)
+        } else if let id = selected, let s = states.first(where: { $0.id == id }) {
             countryPanel(s)
         } else if let id = selected, let c = Geo.byID[id] {
             VStack(alignment: .leading, spacing: 10) {
                 BackLink { selected = nil }
                 Text(c.name).font(Theme.serif(24, weight: .bold))
                 Text("Keine Meldungen in dieser Ebene und diesem Zeitraum.").font(Theme.sans(13)).foregroundStyle(Theme.mute)
+                ForEach(Conflicts.touching(id)) { ConflictCard(conflict: $0) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         } else {
@@ -416,6 +481,13 @@ struct MonitorView: View {
                 Text(s.name).font(Theme.serif(26, weight: .bold))
                 Text("\(s.stories.count) Meldungen · \(s.reports) Berichte").font(Theme.sans(12.5)).foregroundStyle(Theme.mute)
                 SourceBadge(sources: Monitor.sources(s.outlets, catalog: news.catalog.outlet))
+            }
+            let conflicts = Conflicts.touching(s.id)
+            if !conflicts.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    Kicker(text: "Konfliktlage", color: Conflict.Status.worsening.color)
+                    ForEach(conflicts) { ConflictCard(conflict: $0) }
+                }
             }
             VStack(alignment: .leading, spacing: 8) {
                 Kicker(text: "Wer berichtet")
