@@ -43,17 +43,26 @@ enum Markets {
         struct Response: Decodable {
             struct Chart: Decodable { let result: [Result]? }
             struct Result: Decodable {
-                struct Meta: Decodable { let regularMarketPrice: Double?; let chartPreviousClose: Double?; let previousClose: Double?; let currency: String? }
+                struct Meta: Decodable { let regularMarketPrice: Double?; let chartPreviousClose: Double?; let currency: String?; let gmtoffset: Int? }
                 struct Indicators: Decodable { struct Quote: Decodable { let close: [Double?]? }; let quote: [Quote]? }
                 let meta: Meta
+                let timestamp: [Double]?
                 let indicators: Indicators?
             }
             let chart: Chart
         }
         guard let r = try? JSONDecoder().decode(Response.self, from: data).chart.result?.first else { return nil }
-        let closes = (r.indicators?.quote?.first?.close ?? []).compactMap { $0 }
+        let raw = r.indicators?.quote?.first?.close ?? []
+        let times = r.timestamp ?? []
+        // Paare aus Zeit und Kurs, Lücken (null) fallen weg
+        let points = zip(times, raw).compactMap { t, c in c.map { (t, $0) } }
+        let closes = points.isEmpty ? raw.compactMap { $0 } : points.map(\.1)
         guard let price = r.meta.regularMarketPrice ?? closes.last else { return nil }
-        let prev = r.meta.chartPreviousClose ?? r.meta.previousClose ?? closes.first ?? price
+        // Vortag: letzter Kurs vor dem Handelstag des jüngsten Kurses (Börsenzeit). chartPreviousClose wäre der Stand vor 5 Tagen.
+        let offset = Double(r.meta.gmtoffset ?? 0)
+        func day(_ t: Double) -> Int { Int(((t + offset) / 86400).rounded(.down)) }
+        var prev = r.meta.chartPreviousClose ?? closes.first ?? price
+        if let last = points.last, let before = points.last(where: { day($0.0) < day(last.0) }) { prev = before.1 }
         return MarketQuote(id: item.symbol, name: item.name, price: price, previousClose: prev, closes: closes, currency: r.meta.currency)
     }
 }
