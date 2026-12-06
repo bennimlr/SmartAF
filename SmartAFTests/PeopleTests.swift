@@ -19,8 +19,9 @@ final class PeopleTests: XCTestCase {
     func testHistoryPicksBestMatchAndParsesDates() throws {
         let data = results([
             ["name": "Julius Caesar", "p": "http://www.wikidata.org/entity/Q1048", "label": "Gaius Iulius Caesar", "desc": "römischer Staatsmann",
-             "birth": "-0100-07-12T00:00:00Z", "death": "-0044-03-15T00:00:00Z", "sl": "250", "brit": "biography/Julius-Caesar-Roman-ruler"],
+             "birth": "-0099-07-12T00:00:00Z", "death": "-0043-03-15T00:00:00Z", "sl": "250", "brit": "biography/Julius-Caesar-Roman-ruler"],
             ["name": "Julius Caesar", "p": "http://www.wikidata.org/entity/Q999", "label": "Julius Caesar (Film)", "sl": "3"],
+            ["name": "Charlemagne", "p": "http://www.wikidata.org/entity/Q555", "label": "Charlemagne", "desc": "Architekt", "sl": "2"],
             ["name": "Albert Einstein", "p": "http://www.wikidata.org/entity/Q937", "label": "Albert Einstein",
              "birth": "1879-03-14T00:00:00Z", "death": "1955-04-18T00:00:00Z", "sl": "300", "image": "http://commons.wikimedia.org/wiki/Special:FilePath/Einstein.jpg"],
         ])
@@ -29,6 +30,7 @@ final class PeopleTests: XCTestCase {
         XCTAssertEqual(caesar.id, "Q1048", "der Eintrag mit den meisten Sprachversionen")
         XCTAssertEqual(caesar.lifeText, "100 v. Chr. – 44 v. Chr.")
         XCTAssertEqual(caesar.britannicaURL?.absoluteString, "https://www.britannica.com/biography/Julius-Caesar-Roman-ruler")
+        XCTAssertNil(h["Charlemagne"], "Namensvetter mit 2 Sprachversionen ist nicht gemeint")
         let einstein = try XCTUnwrap(h["Albert Einstein"])
         XCTAssertEqual(einstein.lifeText, "1879 – 1955")
         XCTAssertEqual(einstein.thumbnail?.absoluteString, "https://commons.wikimedia.org/wiki/Special:FilePath/Einstein.jpg?width=240")

@@ -128,12 +128,12 @@ enum People {
 
     static func date(_ s: String?) -> Date? {
         guard var s else { return nil }
-        // Wikidata: „1879-03-14T00:00:00Z“, vor Christus „-0099-…“
+        // Wikidata: „1879-03-14T00:00:00Z“; vor Christus astronomisch gezählt („-0099“ = 100 v. Chr., Jahr 0 = 1 v. Chr.)
         var bc = false
         if s.hasPrefix("-") { bc = true; s.removeFirst() }
         let parts = s.prefix(10).split(separator: "-").compactMap { Int($0) }
         guard parts.count == 3 else { return nil }
-        var c = DateComponents(); c.year = max(parts[0], 1); c.month = max(parts[1], 1); c.day = max(parts[2], 1); c.era = bc ? 0 : 1
+        var c = DateComponents(); c.year = bc ? parts[0] + 1 : max(parts[0], 1); c.month = max(parts[1], 1); c.day = max(parts[2], 1); c.era = bc ? 0 : 1
         var cal = Calendar(identifier: .gregorian); cal.timeZone = TimeZone(identifier: "UTC")!
         return cal.date(from: c)
     }
@@ -147,6 +147,8 @@ enum People {
         for b in r.results.bindings {
             guard let name = b["name"]?.value, let p = b["p"]?.value else { continue }
             let sl = Int(b["sl"]?.value ?? "") ?? 0
+            // Bedeutende Personen haben Artikel in vielen Sprachen; Namensvettern mit wenigen fallen weg
+            guard sl >= 40 else { continue }
             let id = qid(p)
             if let cur = best[name], cur.id != id, cur.sitelinks >= sl { continue }
             if let cur = best[name], cur.id == id { // weitere Zeile derselben Person: Lücken füllen
