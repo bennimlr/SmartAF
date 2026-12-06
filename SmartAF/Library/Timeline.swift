@@ -45,7 +45,7 @@ enum Timeline {
     }
 }
 
-struct TimelineView: View {
+struct LibraryTimeline: View {
     let query: String
     @Query private var saved: [SavedItem]
     @Query private var highlights: [Highlight]

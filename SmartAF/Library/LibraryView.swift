@@ -38,7 +38,7 @@ struct LibraryView: View {
             case .saved: SavedList(query: query)
             case .highlights: HighlightList(query: query)
             case .notes: NotesView(query: query)
-            case .timeline: TimelineView(query: query)
+            case .timeline: LibraryTimeline(query: query)
             }
         }
         .task { DemoLibrary.seedIfRequested(context)
