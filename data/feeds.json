@@ -804,15 +804,6 @@
    "language": "en"
   },
   {
-   "id": "the-independent-world",
-   "name": "The Independent – World",
-   "outlet": "independent",
-   "url": "https://www.independent.co.uk/news/world/rss",
-   "topic": "allgemein",
-   "language": "en",
-   "scope": "international"
-  },
-  {
    "id": "sky-news-world",
    "name": "Sky News – World",
    "outlet": "sky",

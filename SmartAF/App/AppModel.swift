@@ -32,12 +32,24 @@ enum Tab: String, CaseIterable, Identifiable {
 final class AppModel {
     var tab: Tab = .heute
     var showPalette = false
+    /// Geöffnete Meldung im News-Tab
+    var openStoryID: String?
+    var newsFilter = NewsFilter()
+    /// Gerade gezeigter Bericht innerhalb einer Meldung (Zeitung umschalten)
+    var selectedArticleID: String?
+
+    func open(story: Story) {
+        openStoryID = story.id
+        selectedArticleID = story.lead.id
+        tab = .news
+    }
 
     init() {
         // Für Screenshots und Tests: SmartAF -tab news -palette YES
         let defaults = UserDefaults.standard
         if let raw = defaults.string(forKey: "tab"), let t = Tab(rawValue: raw) { tab = t }
         if defaults.bool(forKey: "palette") { showPalette = true }
+        if let t = defaults.string(forKey: "topic").flatMap(Topic.init(rawValue:)) { newsFilter.topic = t }
     }
 
     func run(_ command: PaletteCommand) {

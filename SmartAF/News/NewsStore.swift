@@ -7,6 +7,8 @@ final class NewsStore {
     enum Phase: Equatable { case idle, loading, failed }
 
     private(set) var stories: [Story] = []
+    /// Länder je Meldung (für Filter)
+    private(set) var info: [String: StoryInfo] = [:]
     private(set) var articleCount = 0
     private(set) var updated: Date?
     private(set) var phase: Phase = .idle
@@ -39,6 +41,29 @@ final class NewsStore {
         }
     }
 
+    func story(_ id: String) -> Story? { stories.first { $0.id == id } }
+
+    /// Top-Meldungen der letzten 24 Stunden, nach Wichtigkeit
+    func top(_ filter: NewsFilter, limit: Int = 7, now: Date = .now) -> [Story] {
+        Array(filtered(filter).filter { now.timeIntervalSince($0.latest) < 24 * 3600 }
+            .sorted { Desk.score($0, now: now) > Desk.score($1, now: now) }.prefix(limit))
+    }
+
+    func breaking(now: Date = .now) -> [Story] {
+        stories.filter { Desk.isBreaking($0, now: now) }.sorted { $0.first > $1.first }
+    }
+
+    func filtered(_ filter: NewsFilter) -> [Story] {
+        filter.isEmpty ? stories : stories.filter { Desk.matches($0, info: info[$0.id], filter: filter) }
+    }
+
+    /// Länder, zu denen es gerade Meldungen gibt, häufigste zuerst
+    func availableCountries() -> [Country] {
+        var count: [String: Int] = [:]
+        for i in info.values { for c in i.countries { count[c, default: 0] += 1 } }
+        return count.sorted { $0.value > $1.value }.compactMap { Geo.byID[$0.key] }
+    }
+
     func refresh() async {
         guard phase != .loading else { return }
         phase = .loading
@@ -59,9 +84,13 @@ final class NewsStore {
 
     private func apply(_ list: [Article], updated: Date) async {
         let outlets = catalog.outlets
-        let stories = await Task.detached(priority: .userInitiated) {
-            Clusterer.stories(from: list, trust: { outlets[$0]?.trust ?? 0 })
+        let catalog = self.catalog
+        let (stories, info) = await Task.detached(priority: .userInitiated) {
+            let s = Clusterer.stories(from: list, trust: { outlets[$0]?.trust ?? 0 })
+            let i = Dictionary(uniqueKeysWithValues: s.map { ($0.id, Desk.info(for: $0, catalog: catalog)) })
+            return (s, i)
         }.value
+        self.info = info
         self.articles = list
         self.articleCount = list.count
         self.stories = stories
