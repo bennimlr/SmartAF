@@ -21,8 +21,7 @@ final class VideoController: NSObject, WKScriptMessageHandler {
     struct Track: Hashable { let code: String; let name: String; let auto: Bool }
 
     override init() {
-        let config = WKWebViewConfiguration()
-        config.websiteDataStore = .default()
+        let config = WebSession.configuration()
         config.mediaTypesRequiringUserActionForPlayback = []
         config.preferences.isElementFullscreenEnabled = true
         webView = WKWebView(frame: .zero, configuration: config)
@@ -34,13 +33,15 @@ final class VideoController: NSObject, WKScriptMessageHandler {
         let ucc = webView.configuration.userContentController
         ucc.removeAllUserScripts()
         ucc.addUserScript(WKUserScript(source: Self.hook(lang: lang), injectionTime: .atDocumentStart, forMainFrameOnly: false))
-        let src = "https://www.youtube-nocookie.com/embed/\(videoID)?cc_lang_pref=\(lang)&hl=\(lang)&rel=0&playsinline=1" + (UserDefaults.standard.bool(forKey: "autoplayVideo") ? "&autoplay=1&mute=1" : "")
+        let src = "https://www.youtube.com/embed/\(videoID)?cc_lang_pref=\(lang)&hl=\(lang)&rel=0&playsinline=1" + (UserDefaults.standard.bool(forKey: "autoplayVideo") ? "&autoplay=1&mute=1" : "")
         let html = """
         <!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;height:100%;background:#000}iframe{border:0;width:100%;height:100%}</style></head>
         <body><iframe id="p" src="\(src)" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
         <script>function smartafPost(m){document.getElementById('p').contentWindow.postMessage(m,'*');}</script></body></html>
         """
-        webView.loadHTMLString(html, baseURL: URL(string: "https://smartaf.local/"))
+        // Die Hülle gilt als youtube.com: so ist der Player kein fremder Rahmen, und dein YouTube-Login
+        // (z. B. Premium ohne Werbung) zählt auch hier.
+        webView.loadHTMLString(html, baseURL: URL(string: "https://www.youtube.com/"))
     }
 
     func seek(_ seconds: Double) {
@@ -88,7 +89,7 @@ final class VideoController: NSObject, WKScriptMessageHandler {
     static func hook(lang: String) -> String {
         """
         (function(){
-          if(location.hostname.indexOf('youtube')<0) return;
+          if(location.hostname.indexOf('youtube')<0 || location.pathname.indexOf('/embed/')!==0) return;
           var PREF = ['\(lang)', 'de', 'en'];
           function send(m){ try{ window.webkit.messageHandlers.smartafVideo.postMessage(m); }catch(e){} }
           function check(u,t){ if(u && String(u).indexOf('timedtext')>=0 && t && t.length>20) send({type:'captions',body:t,lang:(String(u).match(/[?&]lang=([^&]+)/)||[])[1]||''}); }

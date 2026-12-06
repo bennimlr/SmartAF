@@ -21,6 +21,7 @@ struct RootView: View {
         .animation(Motion.fade, value: model.showPalette)
         .foregroundStyle(Theme.fg)
         .onAppear(perform: installMouseBack)
+        .sheet(item: Binding(get: { PopupCenter.shared.current }, set: { PopupCenter.shared.current = $0 })) { PopupSheet(popup: $0) }
     }
 
     /// Seitentaste „zurück“ an der Maus (Taste 4) wie überall auf dem Mac

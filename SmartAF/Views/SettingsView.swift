@@ -5,6 +5,8 @@ struct SettingsView: View {
     @Environment(NewsStore.self) private var news
     @State private var useAI = true
     @State private var available: Bool?
+    @State private var confirmClear = false
+    @State private var cleared = false
 
     var body: some View {
         Form {
@@ -15,6 +17,15 @@ struct SettingsView: View {
                     .font(.caption).foregroundStyle(.secondary)
                 LabeledContent("Status", value: status)
                 LabeledContent("Einsortiert", value: "\(news.sortedCount) Meldungen")
+            }
+            Section("Anmeldungen") {
+                Text("Logins, Cookies und Cookie-Einwilligungen bleiben wie in Safari gespeichert, auch nach einem Neustart. Bei YouTube angemeldet zu sein gilt auch für Videos in der App.")
+                    .font(.caption).foregroundStyle(.secondary)
+                Button(cleared ? "Gelöscht" : "Alle Website-Daten löschen …", role: .destructive) { confirmClear = true }
+                    .disabled(cleared)
+                    .confirmationDialog("Alle Logins und Cookies löschen?", isPresented: $confirmClear) {
+                        Button("Löschen", role: .destructive) { Task { await WebSession.clearAll(); cleared = true } }
+                    }
             }
             Section("Quellen") {
                 LabeledContent("Feeds", value: "\(news.allFeeds.count)")
