@@ -4,6 +4,8 @@ import WebKit
 /// WKWebView mit „Markieren“ im Kontextmenü, wenn Text ausgewählt ist.
 final class ReaderWebView: WKWebView {
     var onMarkRequest: ((_ withNote: Bool) -> Void)?
+    /// Auswahl ins eigene Glossar übernehmen
+    var onGlossaryRequest: (() -> Void)?
     var hasSelection = false
 
     override func willOpenMenu(_ menu: NSMenu, with event: NSEvent) {
@@ -12,6 +14,7 @@ final class ReaderWebView: WKWebView {
         let note = ClosureMenuItem(title: "Markieren mit Notiz …") { [weak self] in self?.onMarkRequest?(true) }
         let mark = ClosureMenuItem(title: "Markieren") { [weak self] in self?.onMarkRequest?(false) }
         menu.insertItem(.separator(), at: 0)
+        if let g = onGlossaryRequest { menu.insertItem(ClosureMenuItem(title: "Ins Glossar") { g() }, at: 0) }
         menu.insertItem(note, at: 0)
         menu.insertItem(mark, at: 0)
     }

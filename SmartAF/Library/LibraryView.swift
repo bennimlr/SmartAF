@@ -4,7 +4,7 @@ import SwiftData
 /// Bibliothek: gespeicherte Artikel, Markierungen und eigene Notizen.
 struct LibraryView: View {
     enum Section: String, CaseIterable, Identifiable {
-        case saved = "Gespeichert", highlights = "Markierungen", notes = "Notizen", timeline = "Zeitleiste"
+        case saved = "Gespeichert", highlights = "Markierungen", notes = "Notizen", glossary = "Glossar", timeline = "Zeitleiste"
         var id: String { rawValue }
     }
 
@@ -38,6 +38,7 @@ struct LibraryView: View {
             case .saved: SavedList(query: query)
             case .highlights: HighlightList(query: query)
             case .notes: NotesView(query: query)
+            case .glossary: GlossaryView(query: query)
             case .timeline: LibraryTimeline(query: query)
             }
         }
@@ -287,5 +288,13 @@ enum DemoLibrary {
         lib.toggleSaved(ReaderTarget(url: URL(string: "https://www.bpb.de/themen/kalter-krieg/")!, title: "Kalter Krieg", source: "bpb"))
         if let k = try? context.fetch(FetchDescriptor<SavedItem>()).first(where: { $0.url.contains("bpb.de") }) { k.savedAt = .now.addingTimeInterval(-day * 3 - 7200) }
         try? context.save()
+        if Glossary.shared.terms.isEmpty {
+            let wiki = URL(string: "https://en.wikipedia.org/wiki/Charlemagne")!
+            Glossary.shared.add("Karolinger", url: wiki, itemTitle: "Charlemagne")
+            if let p = Glossary.shared.add("Pfalz", url: wiki, itemTitle: "Charlemagne") { Glossary.shared.setNote(p.id, "Wechselnde Königsresidenz, kein fester Hauptstadt-Sitz") }
+            Glossary.shared.add("Leitzins")
+            Glossary.shared.add("Total Expense Ratio")
+            Glossary.shared.add("Eiserner Vorhang")
+        }
     }
 }

@@ -433,6 +433,7 @@ struct ArticleReaderView: View {
             controller.onPDF = { url in model.read(ReaderTarget(url: url, title: target.title, source: target.source, kind: .pdf), replace: true) }
             controller.onLink = { url in model.read(ReaderTarget(url: url)) }
             controller.webView.onMarkRequest = { withNote in Task { await mark(withNote: withNote) } }
+            controller.webView.onGlossaryRequest = { Task { await addToGlossary() } }
             let c = controller
             model.pageBack[target.id] = { c.goBackInPage() }
             controller.stickiesVisible = showStickies
@@ -452,6 +453,12 @@ struct ArticleReaderView: View {
             }
         }
         .onDisappear { model.pageBack[target.id] = nil }
+    }
+
+    private func addToGlossary() async {
+        let t = try? await controller.webView.evaluateJavaScript("window.getSelection().toString()") as? String
+        guard let t else { return }
+        Glossary.shared.add(t, url: resolved.url, itemTitle: resolved.title.isEmpty ? controller.title : resolved.title)
     }
 
     private func addSticky() async {
