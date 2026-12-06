@@ -12,3 +12,21 @@ final class MemoryTests: XCTestCase {
         XCTAssertEqual(cg.width, 1200); XCTAssertEqual(cg.height, 800, "Seitenverhältnis bleibt")
     }
 }
+
+@MainActor
+final class ReaderReleaseTests: XCTestCase {
+    /// Ein geschlossener Artikel muss samt WebView freigegeben werden, auch wenn Rückrufe ihn festhalten
+    func testClosedArticleIsReleased() {
+        weak var weakController: ArticleController?
+        autoreleasepool {
+            let c = ArticleController(url: URL(string: "about:blank")!)
+            // Wie in der Ansicht: Rückrufe, die den Controller festhalten (Kreis)
+            c.webView.onMarkRequest = { _ in _ = c.title }
+            c.onProgress = { _ in _ = c.title }
+            c.savedQuotes = { [c.title] }
+            weakController = c
+            c.teardown()
+        }
+        XCTAssertNil(weakController, "Controller bleibt nach dem Schließen nicht im Speicher")
+    }
+}
