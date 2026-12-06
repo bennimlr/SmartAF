@@ -8,13 +8,17 @@ func hexColor(_ hex: String) -> Color {
 
 struct LearnView: View {
     @Environment(AppModel.self) private var model
+    @Environment(PackStore.self) private var packs
     private let catalog = LearningCatalog.shared
 
     var body: some View {
-        if let id = model.learnCategoryID, let cat = catalog.categories.first(where: { $0.id == id }) {
+        if let id = model.learnPackID, let pack = packs.pack(id) {
+            PackPage(pack: pack)
+        } else if let id = model.learnCategoryID, let cat = catalog.categories.first(where: { $0.id == id }) {
             CategoryPage(category: cat)
         } else {
             PageScaffold(kicker: "Jeden Tag etwas Sinnvolles", title: "Lernen") {
+                LearnPacksSection()
                 SectionHeader(title: "Kategorien")
                 LazyVGrid(columns: [GridItem(.flexible(), spacing: 16), GridItem(.flexible(), spacing: 16), GridItem(.flexible(), spacing: 16)], spacing: 16) {
                     ForEach(catalog.categories) { c in
@@ -28,16 +32,8 @@ struct LearnView: View {
                         Divider().overlay(Theme.line)
                     }
                 }
-                LearnPacksSection()
             }
         }
-    }
-}
-
-/// Platzhalter bis Schritt 7
-struct LearnPacksSection: View {
-    var body: some View {
-        SectionPlaceholder(title: "Lernpakete", text: "Hier fügst du eigene Pakete ein, zum Beispiel Börse.")
     }
 }
 

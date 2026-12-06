@@ -6,6 +6,7 @@ struct SmartAFApp: App {
     @State private var model = AppModel()
     @State private var news = NewsStore()
     @State private var learn = LearnStore()
+    @State private var packs = PackStore()
 
     init() {
         // Bilder und Seiten großzügig zwischenspeichern, damit nichts doppelt geladen wird
@@ -18,7 +19,12 @@ struct SmartAFApp: App {
                 .environment(model)
                 .environment(news)
                 .environment(learn)
-                .task { await news.start() }
+                .environment(packs)
+                .task {
+                    let packs = packs
+                    news.extraFeeds = { packs.newsFeeds }
+                    await news.start()
+                }
                 .environment(\.locale, .de)
                 .frame(minWidth: 960, minHeight: 620)
         }

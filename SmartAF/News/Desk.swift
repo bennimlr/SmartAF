@@ -35,8 +35,11 @@ struct NewsFilter: Equatable {
     var topic: Topic?
     var region: Region?
     var country: String?
+    /// Nur Meldungen aus diesen Feeds (Lernpaket)
+    var feedIDs: Set<String>?
+    var packTitle: String?
 
-    var isEmpty: Bool { topic == nil && region == nil && country == nil }
+    var isEmpty: Bool { topic == nil && region == nil && country == nil && feedIDs == nil }
 }
 
 /// Einordnung einer Meldung: betroffene Länder.
@@ -71,6 +74,7 @@ enum Desk {
         if let t = filter.topic, story.topic != t, !story.articles.contains(where: { $0.topic == t }) { return false }
         if let c = filter.country, !(info?.countries.contains(c) ?? false) { return false }
         if let r = filter.region, !(info?.regions.contains(r) ?? false) { return false }
+        if let f = filter.feedIDs, !story.articles.contains(where: { f.contains($0.feedID) }) { return false }
         return true
     }
 
