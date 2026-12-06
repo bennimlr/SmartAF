@@ -29,6 +29,7 @@ WAIT=20 shot news -tab news
 WAIT=2 shot news-schnellstart -tab news
 WAIT=14 shot monitor -tab monitor
 WAIT=14 shot monitor-land -tab monitor -monitorCountry US -monitorLayer politik
+WAIT=14 shot monitor-konflikt -tab monitor -monitorConflict sudan -monitorLayer alle
 WAIT=8 shot meldung -tab news -openTop YES
 WAIT=8 shot filter-politik -tab news -topic politik
 WAIT=12 shot lesemodus -openURL "https://en.wikipedia.org/wiki/Charlemagne"

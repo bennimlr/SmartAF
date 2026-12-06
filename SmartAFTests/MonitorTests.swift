@@ -66,4 +66,16 @@ final class MonitorTests: XCTestCase {
         XCTAssertEqual(cols["asien"], [])
         XCTAssertEqual(Monitor.columns(states).first?.title, "USA & Kanada")
     }
+
+    func testConflictsLoadFromCFRSnapshot() {
+        XCTAssertEqual(Conflicts.all.count, 27)
+        XCTAssertFalse(Conflicts.file.asOf.isEmpty)
+        XCTAssertTrue(Conflicts.file.sourceURL.hasPrefix("https://www.cfr.org/"))
+        XCTAssertEqual(Conflicts.touching("UA").map(\.id), ["ukraine"])
+        XCTAssertEqual(Set(Conflicts.touching("PK").map(\.id)), ["afghanistan-pakistan", "india-pakistan"])
+        XCTAssertEqual(Conflicts.all.first { $0.id == "sudan" }?.status, .worsening)
+        for c in Conflicts.all {
+            XCTAssertTrue((-90...90).contains(c.lat) && (-180...180).contains(c.lon), c.id)
+        }
+    }
 }
