@@ -35,8 +35,32 @@ final class LearnTests: XCTestCase {
         let c = try LearningCatalog.load()
         let a = Article(id: "x", title: "Ukraine: Neue Gespräche über Waffenruhe", summary: "", link: URL(string: "https://x")!, published: .now,
                         imageURL: nil, feedID: "f", outletID: "orf", topic: .politik, language: "de", scope: nil)
-        let related = c.related(to: Story(id: "s", articles: [a]), countries: ["UA"])
-        XCTAssertTrue(related.contains { $0.tags.contains("ukraine") })
+        let related = Background.matches(for: Story(id: "s", articles: [a]), countries: ["UA"], catalog: c)
+        XCTAssertTrue(related.contains { $0.resource.tags.contains("ukraine") })
+    }
+
+    func testBackgroundMatchesTopics() throws {
+        let c = try LearningCatalog.load()
+        let zins = Background.matches(title: "EZB senkt den Leitzins erneut", catalog: c)
+        XCTAssertFalse(zins.isEmpty)
+        XCTAssertTrue(zins.first!.resource.tags.contains { ["zinsen", "ezb", "geld"].contains($0) }, "\(zins.map(\.resource.title))")
+        XCTAssertEqual(zins.first?.reason, "Zinsen & Notenbanken")
+
+        let klima = Background.matches(title: "Weltklimakonferenz: Einigung auf weniger CO2-Emissionen", catalog: c)
+        XCTAssertTrue(klima.contains { $0.resource.tags.contains("klima") })
+
+        let ki = Background.matches(title: "Neue KI-Regeln der EU treten in Kraft", catalog: c)
+        XCTAssertTrue(ki.contains { $0.resource.tags.contains("ki") || $0.resource.tags.contains("ai") })
+        XCTAssertTrue(ki.contains { $0.resource.tags.contains("eu") })
+
+        // Ganze Wörter: „aid“ ist nicht „AI“, „war“ (deutsch) ist kein Krieg
+        XCTAssertTrue(Background.concepts(in: "Foreign aid package").allSatisfy { $0.label != "Künstliche Intelligenz" })
+        XCTAssertTrue(Background.concepts(in: "Es war ein ruhiger Tag").isEmpty)
+
+        // Höchstens zwei Quellen derselben Stelle, nie mehr als das Limit
+        let many = Background.matches(title: "Wahl in Österreich: Regierung und Parlament", countries: ["AT"], catalog: c, limit: 5)
+        XCTAssertLessThanOrEqual(many.count, 5)
+        XCTAssertTrue(Dictionary(grouping: many, by: \.resource.source).values.allSatisfy { $0.count <= 2 })
     }
 
     func testPodcastEpisodesAndToday() {
