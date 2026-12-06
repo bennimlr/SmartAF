@@ -25,6 +25,7 @@ struct RootView: View {
         .animation(Motion.fade, value: model.showPalette)
         .foregroundStyle(Theme.fg)
         .onAppear(perform: installMouseBack)
+        .modifier(ReadLaterReceiver())
         .sheet(item: Binding(get: { PopupCenter.shared.current }, set: { PopupCenter.shared.current = $0 })) { PopupSheet(popup: $0) }
     }
 

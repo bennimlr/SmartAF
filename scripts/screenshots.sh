@@ -10,6 +10,8 @@ shot() {
   "$BIN" "$@" >"$OUT/$name.log" 2>&1 &
   local pid=$!
   sleep "${WAIT:-6}"
+  # Optional: einen Link an die laufende App schicken (z. B. smartaf://save, wie aus dem Teilen-Menü)
+  if [ -n "${AFTER_OPEN:-}" ]; then open "$AFTER_OPEN"; sleep 2; fi
   # Fenster-ID der App suchen, sonst ganzen Bildschirm
   local wid
   wid=$(swift -e 'import CoreGraphics; let l = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as! [[String: Any]]; for w in l where (w["kCGWindowOwnerName"] as? String) == "SmartAF" && (w["kCGWindowLayer"] as? Int) == 0 { print(w["kCGWindowNumber"]!); break }' 2>/dev/null)
@@ -49,5 +51,9 @@ shot paket-einfuegen -tab lernen -pastePack YES
 shot paket -tab lernen -learnPack boerse -installDemoPack YES
 shot lernen-mit-paket -tab lernen
 shot suche -tab news -palette YES
+# Später lesen: Link wie aus der Safari-Teilen-Erweiterung an die laufende App
+/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$APP" || true
+AFTER_OPEN="smartaf://save?url=https%3A%2F%2Fwww.nzz.ch%2Finternational%2Fbeispiel-ld.1&title=Test%20aus%20Safari%3A%20NZZ%20International" shot spaeter-lesen -tab bibliothek -librarySection Gespeichert
+echo "--- Teilen-Erweiterung in der App:"; ls -la "$APP/Contents/PlugIns" || echo "FEHLT"
 ls -la "$OUT"
 exit 0
