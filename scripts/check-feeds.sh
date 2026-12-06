@@ -48,3 +48,19 @@ with cf.ThreadPoolExecutor(16) as ex:
 for r in sorted(res): print('OK  ' if r[1] == 200 and r[2] != 0 else ('BOT ' if '403' in str(r[1]) else 'FAIL'), *r)
 PY
 exit 0
+echo
+echo "Börsenkurse (Yahoo Finance):"
+python3 - <<'PY'
+import json, urllib.request, urllib.parse
+d = json.load(open('data/markets.json'))
+for it in d['items']:
+    u = 'https://query1.finance.yahoo.com/v8/finance/chart/' + urllib.parse.quote(it['symbol'], safe='-.') + '?range=5d&interval=1h'
+    try:
+        req = urllib.request.Request(u, headers={'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 15_0) SmartAF/1.0'})
+        with urllib.request.urlopen(req, timeout=12) as r:
+            j = json.load(r)['chart']['result'][0]
+            closes = [c for c in j['indicators']['quote'][0]['close'] if c is not None]
+            print('OK  ', it['name'], j['meta'].get('regularMarketPrice'), len(closes), 'Punkte')
+    except Exception as e:
+        print('FAIL', it['name'], str(e)[:80])
+PY
