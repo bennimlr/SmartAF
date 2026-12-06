@@ -3,6 +3,7 @@ import SwiftData
 
 @main
 struct SmartAFApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @State private var model = AppModel()
     @State private var news = NewsStore()
     @State private var learn = LearnStore()
@@ -50,5 +51,13 @@ struct SmartAFApp: App {
         Settings {
             SettingsView().environment(news)
         }
+    }
+}
+
+/// Setzt das Logo beim Start direkt ins Dock. So erscheint es auch dann,
+/// wenn macOS noch ein altes, leeres Symbol der App im Zwischenspeicher hat.
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        if let icon = NSImage(named: "AppIcon") { NSApp.applicationIconImage = icon }
     }
 }
