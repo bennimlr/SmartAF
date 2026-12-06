@@ -188,9 +188,10 @@ struct MonitorView: View {
                 }
                 .overlay(alignment: .topTrailing) { regionButtons }
                 .overlay(alignment: .topLeading) { mapToggles }
+                .clipped()
                 if showColumns {
                     Divider().overlay(Theme.line)
-                    columns(Monitor.columns(states))
+                    columns(Monitor.columns(states, perColumn: 4))
                 }
             }
             Divider().overlay(Theme.line)
@@ -312,6 +313,7 @@ struct MonitorView: View {
             }
         }
         .frame(height: 230)
+        .clipped()
         .background(Theme.bg)
     }
 
