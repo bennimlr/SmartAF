@@ -183,6 +183,13 @@ final class ArticleController: NSObject, WKNavigationDelegate, WKUIDelegate, WKS
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
         picking = false
         if mode == .web { applyHidden() }
+        // Im Lesemodus Haftnotizen gleich zeigen, nicht erst wenn alle Bilder geladen sind
+        if mode == .reader, extracted != nil {
+            Task {
+                try? await Task.sleep(for: .milliseconds(600))
+                await renderStickies()
+            }
+        }
     }
 
     private func installMarks() async {
