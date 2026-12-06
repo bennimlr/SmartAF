@@ -95,11 +95,22 @@ targets:
         BUNDLE_LOADER: "$(TEST_HOST)"
         TEST_HOST: "$(BUILT_PRODUCTS_DIR)/SmartAF.app/Contents/MacOS/SmartAF"
         GENERATE_INFOPLIST_FILE: YES
+  SmartAFUITests:
+    type: bundle.ui-testing
+    platform: macOS
+    sources: [SmartAFUITests]
+    dependencies:
+      - target: SmartAF
+    settings:
+      base:
+        TEST_TARGET_NAME: SmartAF
+        GENERATE_INFOPLIST_FILE: YES
 schemes:
   SmartAF:
     build:
       targets:
         SmartAF: all
         SmartAFTests: [test]
+        SmartAFUITests: [test]
     test:
-      targets: [SmartAFTests]
+      targets: [SmartAFTests, SmartAFUITests]
