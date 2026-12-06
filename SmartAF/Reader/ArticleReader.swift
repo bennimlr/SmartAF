@@ -40,6 +40,7 @@ final class ArticleController: NSObject, WKNavigationDelegate, WKUIDelegate, WKS
         webView.customUserAgent = WebSession.userAgent
         super.init()
         config.userContentController.add(WeakScriptHandler(self), name: "smartafSel")
+        config.userContentController.add(WeakScriptHandler(self), name: "smartafHide")
         webView.navigationDelegate = self
         webView.uiDelegate = self
         webView.allowsBackForwardNavigationGestures = true
@@ -91,6 +92,7 @@ final class ArticleController: NSObject, WKNavigationDelegate, WKUIDelegate, WKS
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         if mode == .web {
             if webStartItem == nil { webStartItem = webView.backForwardList.currentItem }
+            applyHidden()
             state = .ready; title = webView.title ?? title; return
         }
         if extracted != nil {   // gerenderter Lesemodus fertig
@@ -119,11 +121,57 @@ final class ArticleController: NSObject, WKNavigationDelegate, WKUIDelegate, WKS
     // MARK: Markieren
 
     nonisolated func userContentController(_ c: WKUserContentController, didReceive message: WKScriptMessage) {
+        if message.name == "smartafHide" {
+            let body = message.body as? [String: Any]
+            let selector = body?["selector"] as? String
+            let done = body?["done"] as? Bool ?? false
+            MainActor.assumeIsolated {
+                if let selector { Distractions.add(selector, host: Distractions.host(self.webView.url)); self.hiddenCount += 1 }
+                if done { self.picking = false }
+            }
+            return
+        }
         let on = message.body as? Bool ?? false
         MainActor.assumeIsolated {
             self.hasSelection = on
             self.webView.hasSelection = on
         }
+    }
+
+    // MARK: Ablenkungen ausblenden
+
+    /// Auswahlmodus aktiv: Klicks blenden Elemente aus
+    private(set) var picking = false
+    /// Auf dieser Website ausgeblendete Elemente
+    private(set) var hiddenCount = 0
+
+    func startPicking() {
+        guard mode == .web else { return }
+        picking = true
+        webView.evaluateJavaScript(Distractions.pickScript)
+    }
+
+    func stopPicking() {
+        picking = false
+        webView.evaluateJavaScript(Distractions.stopScript)
+    }
+
+    func showHiddenAgain() {
+        Distractions.clear(host: Distractions.host(webView.url))
+        hiddenCount = 0
+        webView.evaluateJavaScript(Distractions.applyScript([]))
+    }
+
+    private func applyHidden() {
+        let rules = Distractions.rules(for: Distractions.host(webView.url))
+        hiddenCount = rules.count
+        guard !rules.isEmpty else { return }
+        webView.evaluateJavaScript(Distractions.applyScript(rules))
+    }
+
+    func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+        picking = false
+        if mode == .web { applyHidden() }
     }
 
     private func installMarks() async {
@@ -164,6 +212,7 @@ final class ArticleController: NSObject, WKNavigationDelegate, WKUIDelegate, WKS
             readerAvailable = false
             mode = .web
             webStartItem = webView.backForwardList.currentItem
+            applyHidden()
             state = .ready
             title = webView.title ?? ""
             return
@@ -255,8 +304,18 @@ struct ArticleReaderView: View {
                     .buttonStyle(.plain).foregroundStyle(controller.hasSelection ? Theme.amber : Theme.mute)
                     .keyboardShortcut("h", modifiers: [.command, .shift])
                     .help("Ausgewählten Text markieren (⇧⌘H)")
+                if controller.mode == .web {
+                    Button { controller.picking ? controller.stopPicking() : controller.startPicking() } label: {
+                        Label("Ausblenden", systemImage: "eye.slash")
+                    }
+                    .buttonStyle(.plain).foregroundStyle(controller.picking ? Theme.accent : Theme.mute)
+                    .help("Störende Elemente anklicken, um sie auf dieser Website dauerhaft auszublenden")
+                }
                 Button { showPanel.toggle() } label: { Image(systemName: "sidebar.right") }
                     .buttonStyle(.plain).foregroundStyle(showPanel ? Theme.accent : Theme.mute).help("Markierungen und Notizen")
+            }
+            if controller.picking {
+                DistractionBar(controller: controller)
             }
             HStack(spacing: 0) {
                 ZStack {
@@ -318,6 +377,33 @@ struct ReaderToolbar<Extra: View>: View {
         }
         .padding(.horizontal, 20).padding(.vertical, 9)
         .background(Theme.bar)
+        .overlay(alignment: .bottom) { Divider().overlay(Theme.line) }
+    }
+}
+
+/// Hinweiszeile beim Ausblenden
+struct DistractionBar: View {
+    let controller: ArticleController
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "eye.slash").foregroundStyle(Theme.accent)
+            if controller.picking {
+                Text("Klicke auf alles, was verschwinden soll. Es bleibt auf dieser Website ausgeblendet.")
+            } else {
+                Text("\(controller.hiddenCount) Element\(controller.hiddenCount == 1 ? "" : "e") auf dieser Website ausgeblendet")
+            }
+            Spacer()
+            if controller.hiddenCount > 0 {
+                Button("Alles wieder einblenden") { controller.showHiddenAgain() }.buttonStyle(.plain).foregroundStyle(Theme.mute)
+            }
+            if controller.picking {
+                Button("Fertig") { controller.stopPicking() }.keyboardShortcut(.defaultAction)
+            }
+        }
+        .font(Theme.sans(12.5))
+        .padding(.horizontal, 20).padding(.vertical, 7)
+        .background(Theme.accent.opacity(0.08))
         .overlay(alignment: .bottom) { Divider().overlay(Theme.line) }
     }
 }
