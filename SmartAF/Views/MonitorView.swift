@@ -212,9 +212,6 @@ struct MonitorView: View {
                     Text("Weltlage aus \(news.catalog.outlets.count) Medien").font(Theme.serif(24, weight: .bold))
                 }
                 Spacer()
-                Toggle(isOn: $showColumns) { Label("Länder-Spalten", systemImage: "rectangle.split.3x1") }
-                    .toggleStyle(.button).font(Theme.sans(12))
-                    .help("Meldungen nach Weltgegend unter der Karte zeigen")
                 Picker("", selection: $period) { ForEach(Monitor.Period.allCases) { Text($0.rawValue).tag($0) } }
                     .pickerStyle(.segmented).fixedSize()
             }
@@ -232,6 +229,9 @@ struct MonitorView: View {
                     .buttonStyle(.plain)
                 }
                 Spacer(minLength: 0)
+                Toggle(isOn: $showColumns) { Label("Länder-Spalten", systemImage: "rectangle.split.3x1").lineLimit(1).fixedSize() }
+                    .toggleStyle(.button).font(Theme.sans(12))
+                    .help("Meldungen nach Weltgegend unter der Karte zeigen")
             }
             Text("\(states.count) Länder · \(Set(states.flatMap { $0.stories.map(\.id) }).count) Meldungen · Wirtschaft, Konflikte, Klima und Wissenschaft nach Stichwörtern")
                 .font(Theme.mono(11)).foregroundStyle(Theme.mute)
@@ -289,7 +289,7 @@ struct MonitorView: View {
                 }
             }
         }
-        .frame(height: 300)
+        .frame(height: 230)
         .background(Theme.bg)
     }
 
