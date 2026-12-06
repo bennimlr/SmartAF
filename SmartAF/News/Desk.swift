@@ -45,6 +45,8 @@ struct NewsFilter: Equatable {
 /// Einordnung einer Meldung: betroffene Länder.
 struct StoryInfo: Hashable {
     let countries: [String]
+    /// Rubrik, die Apple Intelligence im Hintergrund vergeben hat (nur wenn der Feed keine hatte)
+    var sortedTopic: Topic? = nil
     var regions: [Region] { var seen = Set<Region>(); return countries.compactMap { Geo.byID[$0]?.region }.filter { seen.insert($0).inserted } }
 }
 
@@ -71,7 +73,7 @@ enum Desk {
     }
 
     static func matches(_ story: Story, info: StoryInfo?, filter: NewsFilter) -> Bool {
-        if let t = filter.topic, story.topic != t, !story.articles.contains(where: { $0.topic == t }) { return false }
+        if let t = filter.topic, story.topic != t, info?.sortedTopic != t, !story.articles.contains(where: { $0.topic == t }) { return false }
         if let c = filter.country, !(info?.countries.contains(c) ?? false) { return false }
         if let r = filter.region, !(info?.regions.contains(r) ?? false) { return false }
         if let f = filter.feedIDs, !story.articles.contains(where: { f.contains($0.feedID) }) { return false }
