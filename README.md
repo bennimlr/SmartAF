@@ -1,43 +1,38 @@
 # SmartAF
 
-News und Lernen an einem Ort, für Mac und Android, aus **einer** Flutter-Codebasis.
+Native Mac-App (SwiftUI) für News aus seriösen Quellen und tägliches sinnvolles Lernen.
+Keine KI-Inhalte: Alles stammt von Medien, Unis, Britannica, bpb und ähnlichen Quellen.
+Apple Intelligence sortiert höchstens im Hintergrund.
 
-- **News:** Schlagzeilen aus den RSS-Feeds seriöser Medien (ORF, Der Standard, NYT, FT, tagesschau, BBC, …),
-  nach Bereich filterbar. Abo-Medien (FT, Economist, NYT, …) zeigen nur Schlagzeile und Teaser; gelesen wird im
-  Browser mit deinem eigenen Login. Quellen: [`assets/news_sources.json`](assets/news_sources.json).
-- **Lernen:** Kategorien (Geschichte, Politik, Wirtschaft, Wissenschaft, Kultur) mit **Lernpaketen**. Jeden Tag schlägt
-  die App eine Lektion vor; eine Lektion ist eine Leitfrage plus Links zu seriösen Quellen (bpb, Britannica,
-  Parlament, Universitäten, Institutionen; Wikipedia nur, wenn es nichts Gleichwertiges gibt).
-- **Eigene Themen:** Lass dir von Claude ein Lernpaket schreiben und füge es unter *Lernen → Paket hinzufügen* ein.
-  Vorlage und Format: [docs/lernpaket.md](docs/lernpaket.md).
+## Auf dem Mac starten
 
-In der App steckt keine KI und es wird kein Inhalt generiert. Pakete ordnen nur Quellen; der Inhalt kommt von den
-verlinkten Seiten.
+Voraussetzung: Xcode 16 oder neuer, macOS 15 oder neuer.
 
-Fortschritt und eigene Pakete werden lokal auf dem Gerät gespeichert (vorerst kein Sync).
-
-## Bauen
-
-Flutter 3.50 (stable):
-
-```bash
-flutter pub get
-flutter test
-flutter run -d macos        # Mac
-flutter run -d <android-id> # Android
+```sh
+brew install xcodegen      # einmalig
+xcodegen generate          # erzeugt SmartAF.xcodeproj aus project.yml
+open SmartAF.xcodeproj     # dann in Xcode ⌘R
 ```
 
-Jeder Pull Request baut über GitHub Actions eine Android-APK und eine Mac-App; beide liegen als Artefakte am Lauf
-(*Actions → Build → Artifacts*).
+Oder ohne Xcode: Im Tab „Actions“ auf GitHub beim letzten Lauf `SmartAF-macos` herunterladen,
+entpacken, die App mit Rechtsklick → Öffnen starten (sie ist nicht von Apple signiert).
 
 ## Aufbau
 
-```
-lib/models/       Lernpaket- und News-Datenmodell
-lib/services/     Feed-Parser, News laden, Pakete & Fortschritt, Tageslektion
-lib/ui/           News, Lernen (Kategorien, Paket, Lektion), Paket-Import
-assets/           News-Quellen, Kategorien, eingebaute Lernpakete
-data/outlets.json Vertrauens- und Ausrichtungsdaten der Medien (aus v1, für später)
-```
+- `project.yml`: Projektbeschreibung für XcodeGen (das Xcode-Projekt wird nicht eingecheckt)
+- `SmartAF/`: App-Code (App, Design, Views)
+- `SmartAFTests/`: Tests
+- `data/`: Quellenliste mit Ausrichtung und Vertrauenswert (`outlets.json`) und Feeds (`news_sources.json`)
+- `scripts/screenshots.sh`: startet die App je Tab und macht Screenshots (läuft in der CI)
 
-Die alte Version (Swift für Mac, Kotlin für Android) liegt in der Git-Historie vor diesem Umbau.
+## Plan
+
+Gebaut in 8 Schritten, je ein PR:
+1. Aufräumen und Grundgerüst
+2. Quellen und schnelles Laden
+3. News-Ansicht
+4. Lesen in der App
+5. Markieren, Notizen, Speichern
+6. Lernen
+7. Lernpakete einfügen
+8. Apple Intelligence im Hintergrund

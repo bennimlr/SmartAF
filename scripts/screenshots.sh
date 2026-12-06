@@ -1,0 +1,26 @@
+#!/bin/bash
+# Startet die App einmal pro Tab und speichert einen Screenshot.
+# Aufruf: scripts/screenshots.sh <Pfad zur SmartAF.app> <Zielordner>
+set -u
+APP="$1"; OUT="$2"
+mkdir -p "$OUT"
+BIN="$APP/Contents/MacOS/SmartAF"
+shot() {
+  local name="$1"; shift
+  "$BIN" "$@" >"$OUT/$name.log" 2>&1 &
+  local pid=$!
+  sleep "${WAIT:-6}"
+  # Fenster-ID der App suchen, sonst ganzen Bildschirm
+  local wid
+  wid=$(swift -e 'import CoreGraphics; let l = CGWindowListCopyWindowInfo([.optionOnScreenOnly], kCGNullWindowID) as! [[String: Any]]; for w in l where (w["kCGWindowOwnerName"] as? String) == "SmartAF" && (w["kCGWindowLayer"] as? Int) == 0 { print(w["kCGWindowNumber"]!); break }' 2>/dev/null)
+  if [ -n "$wid" ]; then screencapture -x -o -l "$wid" "$OUT/$name.png"; else screencapture -x "$OUT/$name.png"; fi
+  kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null
+  if [ -s "$OUT/$name.log" ]; then echo "--- $name.log"; tail -20 "$OUT/$name.log"; fi
+}
+shot heute -tab heute
+shot news -tab news
+shot lernen -tab lernen
+shot bibliothek -tab bibliothek
+shot suche -tab news -palette YES
+ls -la "$OUT"
+exit 0

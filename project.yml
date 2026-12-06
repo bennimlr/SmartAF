@@ -1,0 +1,60 @@
+name: SmartAF
+options:
+  bundleIdPrefix: at.bennimlr
+  deploymentTarget:
+    macOS: "15.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1"
+    CURRENT_PROJECT_VERSION: "1"
+    CODE_SIGN_IDENTITY: "-"
+    CODE_SIGN_STYLE: Manual
+    DEVELOPMENT_TEAM: ""
+    ENABLE_HARDENED_RUNTIME: NO
+targets:
+  SmartAF:
+    type: application
+    platform: macOS
+    sources:
+      - SmartAF
+      - path: data
+        type: folder
+        buildPhase: resources
+    info:
+      path: SmartAF/Info.plist
+      properties:
+        CFBundleDisplayName: SmartAF
+        LSApplicationCategoryType: public.app-category.news
+        NSHumanReadableCopyright: ""
+    entitlements:
+      path: SmartAF/SmartAF.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.network.client: true
+        com.apple.security.files.user-selected.read-only: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: at.bennimlr.SmartAF
+        PRODUCT_NAME: SmartAF
+        GENERATE_INFOPLIST_FILE: NO
+  SmartAFTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources: [SmartAFTests]
+    dependencies:
+      - target: SmartAF
+    settings:
+      base:
+        BUNDLE_LOADER: "$(TEST_HOST)"
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/SmartAF.app/Contents/MacOS/SmartAF"
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  SmartAF:
+    build:
+      targets:
+        SmartAF: all
+        SmartAFTests: [test]
+    test:
+      targets: [SmartAFTests]
