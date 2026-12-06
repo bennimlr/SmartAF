@@ -27,13 +27,13 @@ final class History {
         }
     }
 
-    static var defaultFile: URL? {
+    nonisolated static var defaultFile: URL? {
         guard let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?.appendingPathComponent("SmartAF") else { return nil }
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir.appendingPathComponent("verlauf.json")
     }
 
-    static func key(_ url: URL) -> String {
+    nonisolated static func key(_ url: URL) -> String {
         var c = URLComponents(url: url, resolvingAgainstBaseURL: false)
         c?.fragment = nil
         c?.queryItems = c?.queryItems?.filter { !$0.name.hasPrefix("utm_") }
