@@ -32,6 +32,10 @@ struct Outlet: Codable, Identifiable, Hashable {
     let survey: Survey?
     let leaning: Leaning?
     let reprimands: Reprimands?
+    /// Schreibweisen des Namens (zum Zuordnen)
+    var match: [String]? = nil
+    /// Berichtet über Politik (für die Lesestatistik)
+    var political: Bool? = nil
 
     /// Anteil der Befragten, die dem Medium vertrauen (0–100), falls erhoben.
     var trust: Int? { survey?.trust }

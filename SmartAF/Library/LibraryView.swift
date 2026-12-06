@@ -4,7 +4,7 @@ import SwiftData
 /// Bibliothek: gespeicherte Artikel, Markierungen und eigene Notizen.
 struct LibraryView: View {
     enum Section: String, CaseIterable, Identifiable {
-        case saved = "Gespeichert", highlights = "Markierungen", notes = "Notizen", glossary = "Glossar", timeline = "Zeitleiste"
+        case saved = "Gespeichert", highlights = "Markierungen", notes = "Notizen", glossary = "Glossar", timeline = "Zeitleiste", stats = "Statistik"
         var id: String { rawValue }
     }
 
@@ -40,6 +40,7 @@ struct LibraryView: View {
             case .notes: NotesView(query: query)
             case .glossary: GlossaryView(query: query)
             case .timeline: LibraryTimeline(query: query)
+            case .stats: ReadingStatsView()
             }
         }
         .task { DemoLibrary.seedIfRequested(context)
@@ -288,6 +289,18 @@ enum DemoLibrary {
         lib.toggleSaved(ReaderTarget(url: URL(string: "https://www.bpb.de/themen/kalter-krieg/")!, title: "Kalter Krieg", source: "bpb"))
         if let k = try? context.fetch(FetchDescriptor<SavedItem>()).first(where: { $0.url.contains("bpb.de") }) { k.savedAt = .now.addingTimeInterval(-day * 3 - 7200) }
         try? context.save()
+        if History.shared.entries.count < 5 {
+            let reads: [(String, String)] = [
+                ("https://www.derstandard.at/story/1", "Der Standard"), ("https://www.derstandard.at/story/2", "Der Standard"),
+                ("https://www.derstandard.at/story/3", "Der Standard"), ("https://www.zeit.de/politik/1", "ZEIT"),
+                ("https://www.sueddeutsche.de/politik/1", "Süddeutsche Zeitung"), ("https://www.theguardian.com/world/1", "The Guardian"),
+                ("https://www.theguardian.com/world/2", "The Guardian"), ("https://www.nytimes.com/2026/12/01/world/1.html", "New York Times"),
+                ("https://orf.at/stories/1", "ORF"), ("https://orf.at/stories/2", "ORF"), ("https://www.bbc.com/news/1", "BBC"),
+                ("https://www.ft.com/content/1", "Financial Times"),
+            ]
+            for (u, s) in reads { History.shared.opened(URL(string: u)!, kind: .article, source: s) }
+            History.shared.setDone(URL(string: "https://www.derstandard.at/story/1")!, kind: .article, true)
+        }
         if Glossary.shared.terms.isEmpty {
             let wiki = URL(string: "https://en.wikipedia.org/wiki/Charlemagne")!
             Glossary.shared.add("Karolinger", url: wiki, itemTitle: "Charlemagne")

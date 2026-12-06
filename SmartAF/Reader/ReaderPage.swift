@@ -5,7 +5,7 @@ struct ReaderPage: View {
     let target: ReaderTarget
 
     var body: some View {
-        content.onAppear { if target.kind != .feed { History.shared.opened(target.url, kind: target.kind) } }
+        content.onAppear { if target.kind != .feed { History.shared.opened(target.url, kind: target.kind, source: target.source) } }
     }
 
     @ViewBuilder private var content: some View {

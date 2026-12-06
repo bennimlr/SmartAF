@@ -14,6 +14,8 @@ final class History {
         var position: Double?     // Sekunden (Video, Podcast)
         var last: Date
         var kind: String          // ReaderTarget.Kind
+        /// Herausgeber, wie beim Öffnen angezeigt (für die Lesestatistik)
+        var source: String? = nil
     }
 
     private(set) var entries: [String: Entry] = [:]
@@ -55,8 +57,11 @@ final class History {
         }
     }
 
-    func opened(_ url: URL, kind: ReaderTarget.Kind) {
-        update(url, kind: kind) { $0.progress = max($0.progress, 0.02) }
+    func opened(_ url: URL, kind: ReaderTarget.Kind, source: String? = nil) {
+        update(url, kind: kind) {
+            $0.progress = max($0.progress, 0.02)
+            if let source, !source.isEmpty { $0.source = source }
+        }
     }
 
     func progress(_ url: URL, kind: ReaderTarget.Kind, fraction: Double, position: Double? = nil) {
@@ -82,7 +87,7 @@ final class History {
         change(&e)
         e.last = .now
         // Nur sichtbare Änderungen veröffentlichen, sonst jede Sekunde neu zeichnen
-        if e.done != before.done || abs(e.progress - before.progress) >= 0.05 || entries[k] == nil {
+        if e.done != before.done || abs(e.progress - before.progress) >= 0.05 || entries[k] == nil || e.source != before.source {
             entries[k] = e
         } else {
             entries[k]?.position = e.position
