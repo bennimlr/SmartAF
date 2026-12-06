@@ -49,4 +49,17 @@ final class LibraryTests: XCTestCase {
     func testJSStringEscaping() {
         XCTAssertEqual(ArticleController.jsString("a\"b\nc"), "\"a\\\"b\\nc\"")
     }
+
+    func testNotesForPageStickyAndColor() {
+        lib.newNote(body: "frei")
+        let sticky = lib.newNote(body: "Haft", page: target, posY: 0.4, color: .rosa)
+        lib.newNote(body: "zur Seite", page: target)
+        let page = lib.notes(for: target.url)
+        XCTAssertEqual(page.count, 2)
+        XCTAssertEqual(page.filter(\.isSticky).map(\.body), ["Haft"])
+        XCTAssertEqual(sticky.color, "rosa")
+        XCTAssertEqual(sticky.itemTitle, "Budget beschlossen")
+        XCTAssertEqual(lib.note(id: sticky.id)?.body, "Haft")
+        XCTAssertEqual(NoteColor("unbekannt"), .gelb)
+    }
 }

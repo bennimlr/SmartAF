@@ -41,6 +41,7 @@ final class ArticleController: NSObject, WKNavigationDelegate, WKUIDelegate, WKS
         super.init()
         config.userContentController.add(WeakScriptHandler(self), name: "smartafSel")
         config.userContentController.add(WeakScriptHandler(self), name: "smartafHide")
+        config.userContentController.add(WeakScriptHandler(self), name: "smartafSticky")
         webView.navigationDelegate = self
         webView.uiDelegate = self
         webView.allowsBackForwardNavigationGestures = true
@@ -93,6 +94,7 @@ final class ArticleController: NSObject, WKNavigationDelegate, WKUIDelegate, WKS
         if mode == .web {
             if webStartItem == nil { webStartItem = webView.backForwardList.currentItem }
             applyHidden()
+            Task { await renderStickies() }
             state = .ready; title = webView.title ?? title; return
         }
         if extracted != nil {   // gerenderter Lesemodus fertig
@@ -121,6 +123,15 @@ final class ArticleController: NSObject, WKNavigationDelegate, WKUIDelegate, WKS
     // MARK: Markieren
 
     nonisolated func userContentController(_ c: WKUserContentController, didReceive message: WKScriptMessage) {
+        if message.name == "smartafSticky" {
+            let body = message.body as? [String: Any] ?? [:]
+            guard let id = body["id"] as? String else { return }
+            let text = body["text"] as? String
+            let y = (body["y"] as? NSNumber)?.doubleValue
+            let del = body["del"] as? Bool ?? false
+            MainActor.assumeIsolated { self.onSticky?(id, text, y, del) }
+            return
+        }
         if message.name == "smartafHide" {
             let body = message.body as? [String: Any]
             let selector = body?["selector"] as? String
@@ -172,6 +183,13 @@ final class ArticleController: NSObject, WKNavigationDelegate, WKUIDelegate, WKS
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
         picking = false
         if mode == .web { applyHidden() }
+        // Im Lesemodus Haftnotizen gleich zeigen, nicht erst wenn alle Bilder geladen sind
+        if mode == .reader, extracted != nil {
+            Task {
+                try? await Task.sleep(for: .milliseconds(600))
+                await renderStickies()
+            }
+        }
     }
 
     private func installMarks() async {
@@ -180,6 +198,34 @@ final class ArticleController: NSObject, WKNavigationDelegate, WKUIDelegate, WKS
             let js = "window.smartaf.mark(\(Self.jsString(q)))"
             _ = try? await webView.evaluateJavaScript(js)
         }
+        await renderStickies()
+    }
+
+    // MARK: Haftnotizen
+
+    /// Haftnotizen dieser Seite (vom View gesetzt)
+    var stickies: () -> [Stickies.Item] = { [] }
+    var stickiesVisible = true
+    /// Änderung an einem Zettel: id, neuer Text, neue Position, gelöscht
+    var onSticky: ((String, String?, Double?, Bool) -> Void)?
+
+    func renderStickies(focus: String? = nil) async {
+        // Auf der Webseite nur auf der Ausgangsseite, nicht auf weitergeklickten Seiten
+        let onPage = mode == .reader || webView.backForwardList.currentItem == webStartItem
+        let items = onPage ? stickies() : []
+        _ = try? await webView.evaluateJavaScript(Stickies.script + ";0")
+        do {
+            let n = try await webView.evaluateJavaScript(Stickies.renderScript(items, visible: stickiesVisible, focus: focus))
+            if !items.isEmpty { NSLog("SmartAF Haftnotizen: %d für Seite, %@ im Dokument", items.count, String(describing: n)) }
+        } catch {
+            NSLog("SmartAF Haftnotizen: Fehler %@", error.localizedDescription)
+        }
+    }
+
+    /// Wo eine neue Haftnotiz hinkommt: etwas oberhalb der Fenstermitte
+    func stickyPosition() async -> Double {
+        let v = try? await webView.evaluateJavaScript(Stickies.centerScript)
+        return (v as? NSNumber)?.doubleValue ?? 0.1
     }
 
     /// Markiert die aktuelle Auswahl im Lesemodus und gibt den Text zurück.
@@ -278,6 +324,8 @@ struct ArticleReaderView: View {
     @State private var controller: ArticleController
     @State private var editing: Highlight?
     @AppStorage("readerPanel") private var showPanel = true
+    @AppStorage("showStickies") private var showStickies = true
+    @State private var stickyCount = 0
 
     init(target: ReaderTarget) {
         self.target = target
@@ -304,6 +352,17 @@ struct ArticleReaderView: View {
                     .buttonStyle(.plain).foregroundStyle(controller.hasSelection ? Theme.amber : Theme.mute)
                     .keyboardShortcut("h", modifiers: [.command, .shift])
                     .help("Ausgewählten Text markieren (⇧⌘H)")
+                Button { Task { await addSticky() } } label: { Label("Haftnotiz", systemImage: "note.text.badge.plus") }
+                    .buttonStyle(.plain).foregroundStyle(Theme.mute)
+                    .keyboardShortcut("j", modifiers: [.command, .shift])
+                    .help("Haftnotiz auf diese Seite kleben (⇧⌘J)")
+                if stickyCount > 0 {
+                    Button { showStickies.toggle(); controller.stickiesVisible = showStickies; Task { await controller.renderStickies() } } label: {
+                        Image(systemName: showStickies ? "eye" : "eye.slash.circle")
+                    }
+                    .buttonStyle(.plain).foregroundStyle(showStickies ? Theme.accent : Theme.mute)
+                    .help(showStickies ? "Haftnotizen ausblenden" : "Haftnotizen einblenden (\(stickyCount))")
+                }
                 if controller.mode == .web {
                     Button { controller.picking ? controller.stopPicking() : controller.startPicking() } label: {
                         Label("Ausblenden", systemImage: "eye.slash")
@@ -349,8 +408,29 @@ struct ArticleReaderView: View {
             controller.webView.onMarkRequest = { withNote in Task { await mark(withNote: withNote) } }
             let c = controller
             model.pageBack[target.id] = { c.goBackInPage() }
+            controller.stickiesVisible = showStickies
+            controller.stickies = {
+                let notes = Library(context: ctx).notes(for: url).filter(\.isSticky)
+                stickyCount = notes.count
+                return notes.map { Stickies.Item(id: $0.id.uuidString, text: $0.body, y: $0.posY ?? 0, color: NoteColor($0.color).hex) }
+            }
+            controller.onSticky = { id, text, y, del in
+                let lib = Library(context: ctx)
+                guard let uuid = UUID(uuidString: id), let n = lib.note(id: uuid) else { return }
+                if del { lib.delete(n); stickyCount = max(0, stickyCount - 1); return }
+                if let text { n.body = text; n.updatedAt = .now }
+                if let y { n.posY = y }
+                try? ctx.save()
+            }
         }
         .onDisappear { model.pageBack[target.id] = nil }
+    }
+
+    private func addSticky() async {
+        let y = await controller.stickyPosition()
+        let n = Library(context: context).newNote(page: resolved, posY: y)
+        if !showStickies { showStickies = true; controller.stickiesVisible = true }
+        await controller.renderStickies(focus: n.id.uuidString)
     }
 
     private func mark(withNote: Bool) async {

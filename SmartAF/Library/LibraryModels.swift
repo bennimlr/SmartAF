@@ -53,7 +53,7 @@ final class Highlight {
     }
 }
 
-/// Eigene Notiz, unabhängig von einem Artikel.
+/// Eigene Notiz. Frei, zu einer Seite gehörend, oder als Haftnotiz direkt auf einer Seite.
 @Model
 final class Note {
     var id: UUID
@@ -61,6 +61,15 @@ final class Note {
     var body: String
     var createdAt: Date
     var updatedAt: Date
+    /// Farbe des Zettels (NoteColor)
+    var color: String = "gelb"
+    /// Oben angeheftet
+    var pinned: Bool = false
+    /// Seite, zu der die Notiz gehört
+    var url: String? = nil
+    var itemTitle: String? = nil
+    /// Haftnotiz: senkrechte Position auf der Seite (0 = oben, 1 = unten)
+    var posY: Double? = nil
 
     init(title: String = "", body: String = "", createdAt: Date = .now) {
         self.id = UUID()
@@ -69,6 +78,9 @@ final class Note {
         self.createdAt = createdAt
         self.updatedAt = createdAt
     }
+
+    var target: ReaderTarget? { url.flatMap(URL.init(string:)).map { ReaderTarget(url: $0, title: itemTitle ?? "") } }
+    var isSticky: Bool { posY != nil }
 
     var displayTitle: String {
         let t = title.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -127,10 +139,39 @@ struct Library {
     }
 
     @discardableResult
-    func newNote(body: String = "") -> Note {
+    func newNote(body: String = "", page: ReaderTarget? = nil, posY: Double? = nil, color: NoteColor = .gelb) -> Note {
         let n = Note(body: body)
+        n.color = color.rawValue
+        if let page {
+            n.url = page.url.absoluteString
+            n.itemTitle = page.title.isEmpty ? page.url.host() : page.title
+        }
+        n.posY = posY
         context.insert(n)
         try? context.save()
         return n
     }
+
+    func notes(for url: URL) -> [Note] {
+        let s = url.absoluteString
+        return (try? context.fetch(FetchDescriptor<Note>(predicate: #Predicate { $0.url == s }, sortBy: [SortDescriptor(\.createdAt)]))) ?? []
+    }
+
+    func note(id: UUID) -> Note? {
+        try? context.fetch(FetchDescriptor<Note>(predicate: #Predicate { $0.id == id })).first
+    }
+}
+
+/// Zettelfarben
+enum NoteColor: String, CaseIterable, Identifiable {
+    case gelb, rosa, blau, gruen, lila
+    var id: String { rawValue }
+    var name: String {
+        switch self { case .gelb: "Gelb"; case .rosa: "Rosa"; case .blau: "Blau"; case .gruen: "Grün"; case .lila: "Lila" }
+    }
+    /// Hintergrund als Hex (auch für die Haftnotizen auf Webseiten)
+    var hex: String {
+        switch self { case .gelb: "FFF1A8"; case .rosa: "FFD6E0"; case .blau: "D4E8FF"; case .gruen: "D7F2D0"; case .lila: "E6DBFF" }
+    }
+    init(_ raw: String) { self = NoteColor(rawValue: raw) ?? .gelb }
 }

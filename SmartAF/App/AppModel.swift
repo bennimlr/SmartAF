@@ -32,6 +32,8 @@ enum Tab: String, CaseIterable, Identifiable {
 final class AppModel {
     var tab: Tab = .heute
     var showPalette = false
+    /// Schnellnotiz-Zettel unten rechts (⇧⌘N)
+    var quickNote = false
     /// Geöffnete Meldung im News-Tab
     var openStoryID: String?
     var newsFilter = NewsFilter()
@@ -82,6 +84,7 @@ final class AppModel {
         if let raw = defaults.string(forKey: "tab"), let t = Tab(rawValue: raw) { tab = t }
         if defaults.bool(forKey: "palette") { showPalette = true }
         if let u = defaults.string(forKey: "openURL").flatMap(URL.init(string:)) { readerStack = [ReaderTarget(url: u)] }
+        quickNote = defaults.bool(forKey: "quickNote")
         learnCategoryID = defaults.string(forKey: "learnCategory")
         learnPackID = defaults.string(forKey: "learnPack")
         if let t = defaults.string(forKey: "topic").flatMap(Topic.init(rawValue:)) { newsFilter.topic = t }

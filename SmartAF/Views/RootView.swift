@@ -13,6 +13,10 @@ struct RootView: View {
         }
         .background(Theme.bg)
         .ignoresSafeArea(.container, edges: .top)
+        .overlay(alignment: .bottomTrailing) {
+            if model.quickNote { QuickNotePanel().padding(22).transition(.move(edge: .bottom).combined(with: .opacity)) }
+        }
+        .animation(Motion.fade, value: model.quickNote)
         .overlay {
             if model.showPalette {
                 CommandPaletteView().transition(.opacity)

@@ -33,6 +33,9 @@ WAIT=25 shot video -openURL "https://www.youtube.com/watch?v=arj7oStGLkU"
 shot bibliothek-gespeichert -tab bibliothek -demoLibrary YES -librarySection Gespeichert
 shot bibliothek-markierungen -tab bibliothek -librarySection Markierungen
 shot bibliothek-notizen -tab bibliothek -librarySection Notizen
+shot bibliothek-pinnwand -tab bibliothek -librarySection Notizen -notesBoard YES
+WAIT=14 shot haftnotiz -openURL "https://en.wikipedia.org/wiki/Charlemagne"
+shot schnellnotiz -tab lernen -quickNote YES
 WAIT=14 shot heute -tab heute
 shot lernen-kategorie -tab lernen -learnCategory geschichte
 WAIT=10 shot podcast -openURL "https://www.geschichte.fm/feed/mp3/"
