@@ -241,7 +241,13 @@ final class PeopleStore {
         // Nacheinander: Wikidata drosselt gleichzeitige Abfragen
         let ld = await fetch(People.leadersQuery, cache: "leaders.json", maxAge: 3 * 86400)
         let names = People.file.groups.flatMap(\.names)
-        let hd = await fetch(People.historyQuery(names: names), cache: "persoenlichkeiten.json", maxAge: 30 * 86400)
+        var hd = await fetch(People.historyQuery(names: names), cache: "persoenlichkeiten.json", maxAge: 30 * 86400)
+        if hd == nil {
+            // Gedrosselt (HTTP 429): nach einer Minute noch einmal
+            if let ld { leaders = People.parseLeaders(ld) }
+            try? await Task.sleep(for: .seconds(65))
+            hd = await fetch(People.historyQuery(names: names), cache: "persoenlichkeiten.json", maxAge: 30 * 86400)
+        }
         if let ld { leaders = People.parseLeaders(ld) }
         if let hd {
             let byName = People.parseHistory(hd)
