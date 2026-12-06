@@ -45,6 +45,8 @@ shot bibliothek-statistik -tab bibliothek -librarySection Statistik
 shot bibliothek-quellen -tab bibliothek -librarySection Quellen -demoSources YES
 WAIT=14 shot haftnotiz -openURL "https://en.wikipedia.org/wiki/Charlemagne"
 shot schnellnotiz -tab lernen -quickNote YES
+WAIT=20 shot personen-aktuell -tab lernen -learnCategory persoenlichkeiten -peopleMode aktuell
+WAIT=12 shot personen-geschichte -tab lernen -learnCategory persoenlichkeiten -peopleMode geschichte
 WAIT=14 shot heute -tab heute
 shot lernen-kategorie -tab lernen -learnCategory geschichte
 WAIT=10 shot podcast -openURL "https://www.geschichte.fm/feed/mp3/"

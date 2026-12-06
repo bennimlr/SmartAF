@@ -215,6 +215,7 @@ struct MonitorView: View {
                 .frame(width: 360)
                 .background(Theme.bar)
         }
+        .task { await PeopleStore.shared.loadIfNeeded() }
         .onAppear {
             if let c = UserDefaults.standard.string(forKey: "monitorCountry") { selected = c }
             if let c = UserDefaults.standard.string(forKey: "monitorConflict") { selectedConflict = c }
@@ -483,6 +484,13 @@ struct MonitorView: View {
                 Text(s.name).font(Theme.serif(26, weight: .bold))
                 Text("\(s.stories.count) Meldungen · \(s.reports) Berichte").font(Theme.sans(12.5)).foregroundStyle(Theme.mute)
                 SourceBadge(sources: Monitor.sources(s.outlets, catalog: news.catalog.outlet))
+            }
+            let leaders = PeopleStore.shared.leaders(of: s.id)
+            if !leaders.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    Kicker(text: "Staatsspitze")
+                    ForEach(leaders) { PersonRow(person: $0, compact: true) }
+                }
             }
             let conflicts = Conflicts.touching(s.id)
             if !conflicts.isEmpty {

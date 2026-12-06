@@ -15,6 +15,8 @@ struct LearnView: View {
     var body: some View {
         if let id = model.learnPackID, let pack = packs.pack(id) {
             PackPage(pack: pack)
+        } else if model.learnCategoryID == "persoenlichkeiten" {
+            PeoplePage()
         } else if let id = model.learnCategoryID, let cat = catalog.categories.first(where: { $0.id == id }) {
             CategoryPage(category: cat)
         } else {
@@ -45,6 +47,7 @@ struct LearnView: View {
         LearnPacksSection()
         SectionHeader(title: "Kategorien")
         LazyVGrid(columns: [GridItem(.flexible(), spacing: 16), GridItem(.flexible(), spacing: 16), GridItem(.flexible(), spacing: 16)], spacing: 16) {
+            Button { model.learnCategoryID = "persoenlichkeiten" } label: { PeopleCard() }.buttonStyle(.plain)
             ForEach(catalog.categories) { c in
                 Button { model.learnCategoryID = c.id } label: { CategoryCard(category: c) }.buttonStyle(.plain)
             }
