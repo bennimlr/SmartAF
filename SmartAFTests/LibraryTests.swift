@@ -62,4 +62,25 @@ final class LibraryTests: XCTestCase {
         XCTAssertEqual(lib.note(id: sticky.id)?.body, "Haft")
         XCTAssertEqual(NoteColor("unbekannt"), .gelb)
     }
+
+    func testTimelineOrdersAndFiltersByTopic() throws {
+        lib.toggleSaved(target)
+        let ukraine = ReaderTarget(url: URL(string: "https://dw.com/ukraine")!, title: "Ukraine: Gespräche über Waffenruhe", source: "DW")
+        lib.highlight(ukraine, quote: "Die Gespräche sollen in Genf stattfinden.")
+        let n = lib.newNote(body: "Waffenruhe Ukraine nachverfolgen")
+        n.createdAt = .now.addingTimeInterval(-86400 * 2)
+        let all = Timeline.events(saved: try container.mainContext.fetch(FetchDescriptor<SavedItem>()),
+                                  highlights: try container.mainContext.fetch(FetchDescriptor<Highlight>()),
+                                  notes: try container.mainContext.fetch(FetchDescriptor<Note>()))
+        XCTAssertEqual(all.count, 3)
+        XCTAssertEqual(all.last?.kind, .note, "älteste zuletzt")
+        let topic = Timeline.events(saved: try container.mainContext.fetch(FetchDescriptor<SavedItem>()),
+                                    highlights: try container.mainContext.fetch(FetchDescriptor<Highlight>()),
+                                    notes: try container.mainContext.fetch(FetchDescriptor<Note>()), query: "ukraine")
+        XCTAssertEqual(Set(topic.map(\.kind)), [.highlight, .note])
+        let days = Timeline.byDay(all)
+        XCTAssertEqual(days.count, 2)
+        XCTAssertEqual(days.first?.events.count, 2)
+        XCTAssertEqual(topic.first?.target?.url.host(), "dw.com")
+    }
 }

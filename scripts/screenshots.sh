@@ -34,6 +34,7 @@ shot bibliothek-gespeichert -tab bibliothek -demoLibrary YES -librarySection Ges
 shot bibliothek-markierungen -tab bibliothek -librarySection Markierungen
 shot bibliothek-notizen -tab bibliothek -librarySection Notizen
 shot bibliothek-pinnwand -tab bibliothek -librarySection Notizen -notesBoard YES
+shot bibliothek-zeitleiste -tab bibliothek -librarySection Zeitleiste -notesBoard NO
 WAIT=14 shot haftnotiz -openURL "https://en.wikipedia.org/wiki/Charlemagne"
 shot schnellnotiz -tab lernen -quickNote YES
 WAIT=14 shot heute -tab heute
