@@ -47,7 +47,6 @@ with cf.ThreadPoolExecutor(16) as ex:
 # 403 = Seite sperrt Skripte (z. B. Britannica), im App-Browser geht sie
 for r in sorted(res): print('OK  ' if r[1] == 200 and r[2] != 0 else ('BOT ' if '403' in str(r[1]) else 'FAIL'), *r)
 PY
-exit 0
 echo
 echo "Börsenkurse (Yahoo Finance):"
 python3 - <<'PY'
@@ -64,3 +63,4 @@ for it in d['items']:
     except Exception as e:
         print('FAIL', it['name'], str(e)[:80])
 PY
+exit 0
