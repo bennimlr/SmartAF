@@ -98,15 +98,15 @@ enum Monitor {
         .sorted { $0.reports != $1.reports ? $0.reports > $1.reports : $0.name < $1.name }
     }
 
-    /// Ungefährer Mittelpunkt je Land (Breite, Länge) für die Karte
+    /// Kartenpunkt je Land (Breite, Länge): Landesmitte, bei großen Ländern die Hauptstadt, um die es meist geht
     static let centers: [String: (Double, Double)] = [
         "AT": (47.6, 14.1), "DE": (51.2, 10.4), "CH": (46.8, 8.2), "GB": (53.0, -1.8), "FR": (46.6, 2.4), "IT": (42.8, 12.6),
-        "ES": (40.2, -3.6), "PL": (52.1, 19.4), "UA": (49.0, 31.4), "RU": (56.0, 40.0), "HU": (47.2, 19.4), "NL": (52.2, 5.5),
+        "ES": (40.2, -3.6), "PL": (52.1, 19.4), "UA": (49.0, 31.4), "RU": (55.75, 37.6), "HU": (47.2, 19.4), "NL": (52.2, 5.5),
         "BE": (50.6, 4.6), "EU": (50.85, 4.35), "TR": (39.0, 35.2), "IL": (31.4, 35.0), "PS": (31.9, 35.25), "IR": (32.4, 53.7),
-        "SY": (35.0, 38.5), "LB": (33.9, 35.9), "SA": (24.0, 45.0), "CN": (35.0, 104.0), "JP": (36.2, 138.3), "IN": (21.0, 78.0),
-        "KR": (36.5, 127.8), "PK": (30.4, 69.3), "AF": (33.9, 67.7), "US": (39.5, -98.4), "CA": (56.1, -106.3), "MX": (23.6, -102.5),
-        "BR": (-10.3, -53.2), "AR": (-38.4, -63.6), "VE": (7.1, -66.2), "ZA": (-30.6, 22.9), "EG": (26.8, 30.8), "SD": (15.6, 30.2),
-        "NG": (9.1, 8.7), "AU": (-25.3, 133.8),
+        "SY": (35.0, 38.5), "LB": (33.9, 35.9), "SA": (24.0, 45.0), "CN": (39.9, 116.4), "JP": (36.2, 138.3), "IN": (28.6, 77.2),
+        "KR": (36.5, 127.8), "PK": (30.4, 69.3), "AF": (33.9, 67.7), "US": (38.9, -77.0), "CA": (45.4, -75.7), "MX": (19.4, -99.1),
+        "BR": (-15.8, -47.9), "AR": (-34.6, -58.4), "VE": (7.1, -66.2), "ZA": (-30.6, 22.9), "EG": (26.8, 30.8), "SD": (15.6, 30.2),
+        "NG": (9.1, 8.7), "AU": (-33.9, 151.2),
     ]
 }
 
@@ -116,7 +116,8 @@ struct MonitorView: View {
     @AppStorage("monitorLayer") private var layer: Monitor.Layer = .alle
     @AppStorage("monitorPeriod") private var period: Monitor.Period = .twoDays
     @State private var selected: String?
-    @State private var camera: MapCameraPosition = .automatic
+    /// Ausschnitt von Washington bis Peking, Europa in der Mitte
+    @State private var camera: MapCameraPosition = .region(MKCoordinateRegion(center: .init(latitude: 28, longitude: 22), span: .init(latitudeDelta: 115, longitudeDelta: 215)))
 
     var body: some View {
         let states = Monitor.states(stories: news.stories, info: news.info, layer: layer, period: period)
