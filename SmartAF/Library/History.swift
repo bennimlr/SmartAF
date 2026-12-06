@@ -34,11 +34,13 @@ final class History {
     }
 
     nonisolated static func key(_ url: URL) -> String {
-        var c = URLComponents(url: url, resolvingAgainstBaseURL: false)
-        c?.fragment = nil
-        c?.queryItems = c?.queryItems?.filter { !$0.name.hasPrefix("utm_") }
-        if c?.queryItems?.isEmpty == true { c?.queryItems = nil }
-        var s = c?.string ?? url.absoluteString
+        var s = url.absoluteString
+        if var c = URLComponents(url: url, resolvingAgainstBaseURL: false) {
+            c.fragment = nil
+            let items = (c.queryItems ?? []).filter { !$0.name.hasPrefix("utm_") }
+            c.queryItems = items.isEmpty ? nil : items
+            s = c.string ?? s
+        }
         if s.hasSuffix("/") { s.removeLast() }
         return s.replacingOccurrences(of: "http://", with: "https://")
     }
