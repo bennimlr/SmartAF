@@ -140,6 +140,7 @@ struct MonitorView: View {
                     .environment(\.colorScheme, .dark)
                     legend
                 }
+                .overlay(alignment: .topTrailing) { regionButtons }
             }
             Divider().overlay(Theme.line)
             ScrollView { side(states).padding(22) }
@@ -199,6 +200,29 @@ struct MonitorView: View {
         }
         .buttonStyle(.plain)
         .help("\(s.name): \(s.stories.count) Meldungen, \(s.reports) Berichte")
+    }
+
+    /// Schnell zu einer Weltregion springen (die Karte lässt sich auch ziehen und zoomen)
+    private static let regions: [(String, Double, Double, Double, Double)] = [
+        ("Überblick", 28, 22, 115, 215), ("Europa", 51, 14, 30, 50), ("Nahost", 30, 42, 26, 40),
+        ("Amerika", 15, -80, 110, 120), ("Asien", 30, 100, 60, 90), ("Afrika", 3, 20, 75, 70), ("Ozeanien", -28, 145, 45, 70),
+    ]
+
+    private var regionButtons: some View {
+        HStack(spacing: 2) {
+            ForEach(Self.regions, id: \.0) { r in
+                Button(r.0) {
+                    withAnimation(.easeInOut(duration: 0.6)) {
+                        camera = .region(MKCoordinateRegion(center: .init(latitude: r.1, longitude: r.2), span: .init(latitudeDelta: r.3, longitudeDelta: r.4)))
+                    }
+                }
+                .buttonStyle(.plain).font(Theme.sans(11.5, weight: .medium)).foregroundStyle(.white.opacity(0.9))
+                .padding(.horizontal, 8).padding(.vertical, 5).contentShape(Rectangle())
+            }
+        }
+        .padding(3)
+        .background(.black.opacity(0.55), in: Capsule())
+        .padding(12)
     }
 
     private var legend: some View {
