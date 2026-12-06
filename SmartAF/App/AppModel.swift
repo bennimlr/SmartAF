@@ -3,7 +3,7 @@ import Observation
 
 /// Die vier Bereiche oben in der Leiste.
 enum Tab: String, CaseIterable, Identifiable {
-    case heute, news, lernen, bibliothek
+    case heute, news, lernen, bibliothek, monitor
     var id: String { rawValue }
 
     var title: String {
@@ -12,6 +12,7 @@ enum Tab: String, CaseIterable, Identifiable {
         case .news: "News"
         case .lernen: "Lernen"
         case .bibliothek: "Bibliothek"
+        case .monitor: "Monitor"
         }
     }
 
@@ -21,10 +22,11 @@ enum Tab: String, CaseIterable, Identifiable {
         case .news: "newspaper"
         case .lernen: "graduationcap"
         case .bibliothek: "books.vertical"
+        case .monitor: "globe.europe.africa"
         }
     }
 
-    /// ⌘1 … ⌘4
+    /// ⌘1 … ⌘5
     var shortcut: KeyEquivalent { KeyEquivalent(Character(String(Tab.allCases.firstIndex(of: self)! + 1))) }
 }
 
