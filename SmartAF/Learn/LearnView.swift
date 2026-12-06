@@ -146,7 +146,10 @@ struct ResourceRow: View {
                             .padding(.horizontal, 4).overlay(RoundedRectangle(cornerRadius: 3).strokeBorder(Theme.line))
                     }
                     Text(resource.title).font(Theme.serif(17, weight: .semibold))
-                    Text(resource.source).font(Theme.sans(12)).foregroundStyle(Theme.mute)
+                    HStack(spacing: 8) {
+                        Text(resource.source).font(Theme.sans(12)).foregroundStyle(Theme.mute)
+                        if resource.feed == nil { ProgressBadge(url: resource.url) }
+                    }
                 }
                 Spacer()
                 Image(systemName: "chevron.right").foregroundStyle(Theme.faint)

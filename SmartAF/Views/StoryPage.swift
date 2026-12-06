@@ -74,6 +74,7 @@ struct OutletSwitcher: View {
                             HStack(spacing: 5) {
                                 if let l = news.catalog.outlet(a.outletID)?.leaning { LeaningDot(value: l.value) }
                                 Text(news.catalog.outlet(a.outletID)?.name ?? a.outletID)
+                                if History.shared.entry(a.link)?.done == true { Image(systemName: "checkmark").font(.system(size: 9, weight: .bold)).foregroundStyle(Theme.good) }
                             }
                             .font(Theme.sans(12.5, weight: on ? .semibold : .regular))
                             .foregroundStyle(on ? Theme.accent : Theme.fg)

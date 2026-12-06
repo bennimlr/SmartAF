@@ -42,6 +42,7 @@ final class ArticleController: NSObject, WKNavigationDelegate, WKUIDelegate, WKS
         config.userContentController.add(WeakScriptHandler(self), name: "smartafSel")
         config.userContentController.add(WeakScriptHandler(self), name: "smartafHide")
         config.userContentController.add(WeakScriptHandler(self), name: "smartafSticky")
+        config.userContentController.add(WeakScriptHandler(self), name: "smartafProgress")
         webView.navigationDelegate = self
         webView.uiDelegate = self
         webView.allowsBackForwardNavigationGestures = true
@@ -123,6 +124,14 @@ final class ArticleController: NSObject, WKNavigationDelegate, WKUIDelegate, WKS
     // MARK: Markieren
 
     nonisolated func userContentController(_ c: WKUserContentController, didReceive message: WKScriptMessage) {
+        if message.name == "smartafProgress" {
+            let f = (message.body as? NSNumber)?.doubleValue ?? 0
+            MainActor.assumeIsolated {
+                let onPage = self.mode == .reader || self.webView.backForwardList.currentItem == self.webStartItem
+                if onPage { self.onProgress?(f) }
+            }
+            return
+        }
         if message.name == "smartafSticky" {
             let body = message.body as? [String: Any] ?? [:]
             guard let id = body["id"] as? String else { return }
@@ -209,7 +218,25 @@ final class ArticleController: NSObject, WKNavigationDelegate, WKUIDelegate, WKS
     /// Änderung an einem Zettel: id, neuer Text, neue Position, gelöscht
     var onSticky: ((String, String?, Double?, Bool) -> Void)?
 
+    /// Wie weit gelesen (0 … 1), vom View in den Verlauf geschrieben
+    var onProgress: ((Double) -> Void)?
+
+    static let progressScript = """
+    (function(){
+      if (window.__smartafProg) return; window.__smartafProg = 1;
+      var last = 0, pending = false;
+      function send(){
+        var h = Math.max(document.documentElement.scrollHeight, 1);
+        var f = Math.min(1, (window.scrollY + window.innerHeight) / h);
+        if (f > last + 0.04 || (f >= 0.99 && last < 0.99)) { last = f; try { window.webkit.messageHandlers.smartafProgress.postMessage(f); } catch(e) {} }
+      }
+      window.addEventListener('scroll', function(){ if (pending) return; pending = true; setTimeout(function(){ pending = false; send(); }, 800); }, {passive: true});
+      setTimeout(send, 15000);   // kurze Texte: nach 15 Sekunden zählen sie als gelesen
+    })();
+    """
+
     func renderStickies(focus: String? = nil) async {
+        _ = try? await webView.evaluateJavaScript(Self.progressScript)
         // Auf der Webseite nur auf der Ausgangsseite, nicht auf weitergeklickten Seiten
         let onPage = mode == .reader || webView.backForwardList.currentItem == webStartItem
         let items = onPage ? stickies() : []
@@ -414,6 +441,7 @@ struct ArticleReaderView: View {
                 stickyCount = notes.count
                 return notes.map { Stickies.Item(id: $0.id.uuidString, text: $0.body, y: $0.posY ?? 0, color: NoteColor($0.color).hex) }
             }
+            controller.onProgress = { f in History.shared.progress(url, kind: .article, fraction: f) }
             controller.onSticky = { id, text, y, del in
                 let lib = Library(context: ctx)
                 guard let uuid = UUID(uuidString: id), let n = lib.note(id: uuid) else { return }
@@ -452,6 +480,7 @@ struct ReaderToolbar<Extra: View>: View {
             Text(target.source ?? target.url.host() ?? "").font(Theme.sans(12, weight: .semibold)).foregroundStyle(Theme.mute).textCase(.uppercase).lineLimit(1)
             Spacer()
             extra
+            if target.kind != .feed { DoneButton(target: target) }
             SaveButton(target: target)
             ShareLink(item: target.url) { Image(systemName: "square.and.arrow.up") }.buttonStyle(.plain).foregroundStyle(Theme.mute)
         }
@@ -485,5 +514,18 @@ struct DistractionBar: View {
         .padding(.horizontal, 20).padding(.vertical, 7)
         .background(Theme.accent.opacity(0.08))
         .overlay(alignment: .bottom) { Divider().overlay(Theme.line) }
+    }
+}
+
+/// Als gelesen / angeschaut / gehört markieren oder wieder zurücksetzen
+struct DoneButton: View {
+    let target: ReaderTarget
+    var body: some View {
+        let done = History.shared.entry(target.url)?.done ?? false
+        Button { History.shared.setDone(target.url, kind: target.kind, !done) } label: {
+            Image(systemName: done ? "checkmark.circle.fill" : "checkmark.circle")
+        }
+        .buttonStyle(.plain).foregroundStyle(done ? Theme.good : Theme.mute)
+        .help(done ? "Als nicht \(ProgressBadge.doneText(target.kind).lowercased()) markieren" : "Als \(ProgressBadge.doneText(target.kind).lowercased()) markieren")
     }
 }
