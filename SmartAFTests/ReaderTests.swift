@@ -34,7 +34,7 @@ final class ReaderTests: XCTestCase {
 
     func testParsesYouTubeJSON3AndPodcastJSON() {
         let j = #"{"events":[{"tStartMs":0,"segs":[{"utf8":"at the time"}]},{"tStartMs":1500,"segs":[{"utf8":" of his death."}]}]}"#
-        XCTAssertEqual(Transcript.parse(Data(j.utf8)).first?.text, "at the time  of his death.")
+        XCTAssertEqual(Transcript.parse(Data(j.utf8)).first?.text, "at the time of his death.")
         let p = #"{"version":"1.0","segments":[{"startTime":0.5,"body":"Willkommen."}]}"#
         XCTAssertEqual(Transcript.parse(Data(p.utf8)).first?.start, 0.5)
     }
