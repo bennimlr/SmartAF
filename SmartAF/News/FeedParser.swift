@@ -8,6 +8,9 @@ final class FeedParser: NSObject, XMLParserDelegate {
         var summary = ""
         var date: Date?
         var image: String?
+        /// Podcast: Audiodatei und mitgeliefertes Transkript
+        var audio: String?
+        var transcript: String?
     }
 
     static func parse(_ data: Data) -> [Entry] {
@@ -37,7 +40,20 @@ final class FeedParser: NSObject, XMLParserDelegate {
                 if current!.image == nil || name == "media:content" { current!.image = u }
             }
         case "enclosure":
-            if current != nil, let u = a["url"], (a["type"] ?? "").hasPrefix("image"), current!.image == nil { current!.image = u }
+            if current != nil, let u = a["url"] {
+                let type = a["type"] ?? ""
+                if type.hasPrefix("image"), current!.image == nil { current!.image = u }
+                if type.hasPrefix("audio") || u.lowercased().contains(".mp3") || u.lowercased().contains(".m4a") { current!.audio = u }
+            }
+        case "podcast:transcript":
+            // Bevorzugt VTT/SRT/JSON mit Zeitangaben
+            if current != nil, let u = a["url"] {
+                let type = (a["type"] ?? "").lowercased()
+                let timed = type.contains("vtt") || type.contains("srt") || type.contains("json")
+                if current!.transcript == nil || timed { current!.transcript = u }
+            }
+        case "itunes:image":
+            if current != nil, let u = a["href"], current!.image == nil { current!.image = u }
         default: break
         }
     }

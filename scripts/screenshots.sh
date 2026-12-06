@@ -33,7 +33,9 @@ WAIT=25 shot video -openURL "https://www.youtube.com/watch?v=arj7oStGLkU"
 shot bibliothek-gespeichert -tab bibliothek -demoLibrary YES -librarySection Gespeichert
 shot bibliothek-markierungen -tab bibliothek -librarySection Markierungen
 shot bibliothek-notizen -tab bibliothek -librarySection Notizen
-shot heute -tab heute
+WAIT=14 shot heute -tab heute
+shot lernen-kategorie -tab lernen -learnCategory geschichte
+WAIT=10 shot podcast -openURL "https://www.geschichte.fm/feed/mp3/"
 shot lernen -tab lernen
 shot suche -tab news -palette YES
 ls -la "$OUT"

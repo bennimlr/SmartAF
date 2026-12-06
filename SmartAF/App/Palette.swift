@@ -28,6 +28,7 @@ struct PaletteCommand: Identifiable, Equatable {
             case .audio: kind = "Anhören"
             case .pdf: kind = "PDF lesen"
             case .article: kind = "Im Lesemodus öffnen"
+            case .feed: kind = "Podcast öffnen"
             }
             list.insert(PaletteCommand(id: "url", title: u.host() ?? u.absoluteString, hint: kind, shortcut: nil, keywords: [], action: .openURL(u)), at: 0)
         }

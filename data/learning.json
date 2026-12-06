@@ -1,0 +1,614 @@
+{
+ "version": 1,
+ "categories": [
+  {
+   "id": "geschichte",
+   "title": "Geschichte",
+   "symbol": "building.columns",
+   "color": "B4612D",
+   "resources": [
+    {
+     "title": "Geschichten aus der Geschichte",
+     "source": "Richard Hemmer & Daniel Meßner",
+     "kind": "podcast",
+     "url": "https://www.geschichte.fm",
+     "lang": "de",
+     "tags": [
+      "geschichte",
+      "history"
+     ],
+     "feed": "https://www.geschichte.fm/feed/mp3/",
+     "free": true,
+     "id": "geschichte-richard-hemmer-daniel-me-ner-geschichten-aus-der-geschichte"
+    },
+    {
+     "title": "Kalenderblatt",
+     "source": "Deutschlandfunk",
+     "kind": "podcast",
+     "url": "https://www.deutschlandfunk.de/kalenderblatt-100.html",
+     "lang": "de",
+     "tags": [
+      "jahrestag"
+     ],
+     "feed": "https://www.deutschlandfunk.de/dlf-kalenderblatt-100.xml",
+     "free": true,
+     "id": "geschichte-deutschlandfunk-kalenderblatt"
+    },
+    {
+     "title": "Das Kalenderblatt",
+     "source": "Bayerischer Rundfunk",
+     "kind": "podcast",
+     "url": "https://www.br.de/radio/bayern2/sendungen/kalenderblatt/index.html",
+     "lang": "de",
+     "tags": [
+      "jahrestag"
+     ],
+     "feed": "https://feeds.br.de/das-kalenderblatt/feed.xml",
+     "free": true,
+     "id": "geschichte-bayerischer-rundfunk-das-kalenderblatt"
+    },
+    {
+     "title": "ZeitZeichen",
+     "source": "WDR",
+     "kind": "podcast",
+     "url": "https://www1.wdr.de/mediathek/audio/zeitzeichen/zeitzeichen-podcast-100.html",
+     "lang": "de",
+     "tags": [
+      "jahrestag"
+     ],
+     "feed": "https://www1.wdr.de/mediathek/audio/zeitzeichen/zeitzeichen-podcast-100.podcast",
+     "free": true,
+     "id": "geschichte-wdr-zeitzeichen"
+    },
+    {
+     "title": "In Our Time: History",
+     "source": "BBC Radio 4",
+     "kind": "podcast",
+     "url": "https://www.bbc.co.uk/programmes/b006qykl",
+     "lang": "en",
+     "tags": [
+      "history"
+     ],
+     "feed": "https://podcasts.files.bbci.co.uk/b006qykl.rss",
+     "free": true,
+     "id": "geschichte-bbc-radio-4-in-our-time-history"
+    },
+    {
+     "title": "Terra X History",
+     "source": "ZDF",
+     "kind": "video",
+     "url": "https://www.youtube.com/@TerraXHistory",
+     "lang": "de",
+     "tags": [
+      "doku",
+      "geschichte"
+     ],
+     "free": true,
+     "id": "geschichte-zdf-terra-x-history"
+    },
+    {
+     "title": "Crash Course World History",
+     "source": "Crash Course",
+     "kind": "video",
+     "url": "https://www.youtube.com/playlist?list=PLBDA2E52FB1EF80C9",
+     "lang": "en",
+     "tags": [
+      "history"
+     ],
+     "free": true,
+     "id": "geschichte-crash-course-crash-course-world-history"
+    },
+    {
+     "title": "Kings and Generals",
+     "source": "Kings and Generals",
+     "kind": "video",
+     "url": "https://www.youtube.com/@KingsandGenerals",
+     "lang": "en",
+     "tags": [
+      "krieg",
+      "war",
+      "mittelalter"
+     ],
+     "free": true,
+     "id": "geschichte-kings-and-generals-kings-and-generals"
+    },
+    {
+     "title": "ARTE Geschichte",
+     "source": "ARTE",
+     "kind": "doku",
+     "url": "https://www.arte.tv/de/videos/geschichte/",
+     "lang": "de",
+     "tags": [
+      "doku"
+     ],
+     "free": true,
+     "id": "geschichte-arte-arte-geschichte"
+    },
+    {
+     "title": "World History",
+     "source": "Encyclopaedia Britannica",
+     "kind": "artikel",
+     "url": "https://www.britannica.com/browse/World-History",
+     "lang": "en",
+     "tags": [
+      "history"
+     ],
+     "free": true,
+     "id": "geschichte-encyclopaedia-britannica-world-history"
+    },
+    {
+     "title": "Zeitgeschichte",
+     "source": "Bundeszentrale für politische Bildung",
+     "kind": "artikel",
+     "url": "https://www.bpb.de/themen/zeit-kulturgeschichte/",
+     "lang": "de",
+     "tags": [
+      "zeitgeschichte",
+      "deutschland"
+     ],
+     "free": true,
+     "id": "geschichte-bundeszentrale-f-r-politische-bildung-zeitgeschichte"
+    },
+    {
+     "title": "World History",
+     "source": "Khan Academy",
+     "kind": "kurs",
+     "url": "https://www.khanacademy.org/humanities/world-history",
+     "lang": "en",
+     "tags": [
+      "history"
+     ],
+     "free": true,
+     "id": "geschichte-khan-academy-world-history"
+    },
+    {
+     "title": "History Courses",
+     "source": "Open Yale Courses",
+     "kind": "kurs",
+     "url": "https://oyc.yale.edu/history",
+     "lang": "en",
+     "tags": [
+      "history",
+      "universität"
+     ],
+     "free": true,
+     "id": "geschichte-open-yale-courses-history-courses"
+    }
+   ]
+  },
+  {
+   "id": "politik",
+   "title": "Politik & Gesellschaft",
+   "symbol": "scalemass",
+   "color": "2E5A8A",
+   "resources": [
+    {
+     "title": "Politisches System Österreichs",
+     "source": "Demokratiezentrum Wien",
+     "kind": "website",
+     "url": "https://www.demokratiezentrum.org",
+     "lang": "de",
+     "tags": [
+      "österreich",
+      "demokratie"
+     ],
+     "free": true,
+     "id": "politik-demokratiezentrum-wien-politisches-system-sterreichs"
+    },
+    {
+     "title": "Parlament Österreich",
+     "source": "Republik Österreich",
+     "kind": "website",
+     "url": "https://www.parlament.gv.at",
+     "lang": "de",
+     "tags": [
+      "österreich",
+      "nationalrat",
+      "gesetz"
+     ],
+     "free": true,
+     "id": "politik-republik-sterreich-parlament-sterreich"
+    },
+    {
+     "title": "Themen",
+     "source": "Bundeszentrale für politische Bildung",
+     "kind": "artikel",
+     "url": "https://www.bpb.de/themen/",
+     "lang": "de",
+     "tags": [
+      "deutschland",
+      "demokratie",
+      "europa"
+     ],
+     "free": true,
+     "id": "politik-bundeszentrale-f-r-politische-bildung-themen"
+    },
+    {
+     "title": "Hintergrund aktuell",
+     "source": "Bundeszentrale für politische Bildung",
+     "kind": "artikel",
+     "url": "https://www.bpb.de/kurz-knapp/hintergrund-aktuell/",
+     "lang": "de",
+     "tags": [
+      "aktuell"
+     ],
+     "free": true,
+     "id": "politik-bundeszentrale-f-r-politische-bildung-hintergrund-aktuell"
+    },
+    {
+     "title": "eurotopics: Europas Presseschau",
+     "source": "Bundeszentrale für politische Bildung",
+     "kind": "website",
+     "url": "https://www.eurotopics.net/de/",
+     "lang": "de",
+     "tags": [
+      "europa",
+      "eu",
+      "presse"
+     ],
+     "free": true,
+     "id": "politik-bundeszentrale-f-r-politische-bildung-eurotopics-europas-pre"
+    },
+    {
+     "title": "Lage der Nation",
+     "source": "Philip Banse & Ulf Buermeyer",
+     "kind": "podcast",
+     "url": "https://lagedernation.org",
+     "lang": "de",
+     "tags": [
+      "deutschland",
+      "politik"
+     ],
+     "feed": "https://feeds.lagedernation.org/feeds/ldn-mp3.xml",
+     "free": true,
+     "id": "politik-philip-banse-ulf-buermeyer-lage-der-nation"
+    },
+    {
+     "title": "Our World in Data",
+     "source": "University of Oxford",
+     "kind": "website",
+     "url": "https://ourworldindata.org",
+     "lang": "en",
+     "tags": [
+      "daten",
+      "statistik",
+      "armut",
+      "klima"
+     ],
+     "free": true,
+     "id": "politik-university-of-oxford-our-world-in-data"
+    },
+    {
+     "title": "Council on Foreign Relations: Backgrounders",
+     "source": "CFR",
+     "kind": "artikel",
+     "url": "https://www.cfr.org/backgrounders",
+     "lang": "en",
+     "tags": [
+      "usa",
+      "international",
+      "krieg",
+      "ukraine",
+      "nahost",
+      "china"
+     ],
+     "free": true,
+     "id": "politik-cfr-council-on-foreign-relations-backgrounders"
+    },
+    {
+     "title": "Politics and Government",
+     "source": "Encyclopaedia Britannica",
+     "kind": "artikel",
+     "url": "https://www.britannica.com/browse/Politics-Law-Government",
+     "lang": "en",
+     "tags": [
+      "politics"
+     ],
+     "free": true,
+     "id": "politik-encyclopaedia-britannica-politics-and-government"
+    }
+   ]
+  },
+  {
+   "id": "wirtschaft",
+   "title": "Wirtschaft & Finanzen",
+   "symbol": "chart.line.uptrend.xyaxis",
+   "color": "2D7A57",
+   "resources": [
+    {
+     "title": "Planet Money",
+     "source": "NPR",
+     "kind": "podcast",
+     "url": "https://www.npr.org/sections/money/",
+     "lang": "en",
+     "tags": [
+      "economy",
+      "wirtschaft"
+     ],
+     "feed": "https://feeds.npr.org/510289/podcast.xml",
+     "free": true,
+     "id": "wirtschaft-npr-planet-money"
+    },
+    {
+     "title": "Economics and Finance",
+     "source": "Khan Academy",
+     "kind": "kurs",
+     "url": "https://www.khanacademy.org/economics-finance-domain",
+     "lang": "en",
+     "tags": [
+      "börse",
+      "zinsen",
+      "inflation"
+     ],
+     "free": true,
+     "id": "wirtschaft-khan-academy-economics-and-finance"
+    },
+    {
+     "title": "Principles of Microeconomics",
+     "source": "MIT OpenCourseWare",
+     "kind": "kurs",
+     "url": "https://ocw.mit.edu/courses/14-01-principles-of-microeconomics-fall-2018/",
+     "lang": "en",
+     "tags": [
+      "universität",
+      "mikroökonomie"
+     ],
+     "free": true,
+     "id": "wirtschaft-mit-opencourseware-principles-of-microeconomics"
+    },
+    {
+     "title": "Wirtschaft",
+     "source": "Bundeszentrale für politische Bildung",
+     "kind": "artikel",
+     "url": "https://www.bpb.de/themen/wirtschaft/",
+     "lang": "de",
+     "tags": [
+      "wirtschaft",
+      "arbeit"
+     ],
+     "free": true,
+     "id": "wirtschaft-bundeszentrale-f-r-politische-bildung-wirtschaft"
+    },
+    {
+     "title": "Finanzbildung",
+     "source": "Oesterreichische Nationalbank",
+     "kind": "website",
+     "url": "https://www.oenb.at/finanzbildung.html",
+     "lang": "de",
+     "tags": [
+      "geld",
+      "inflation",
+      "zinsen",
+      "österreich"
+     ],
+     "free": true,
+     "id": "wirtschaft-oesterreichische-nationalbank-finanzbildung"
+    },
+    {
+     "title": "Explainers",
+     "source": "Europäische Zentralbank",
+     "kind": "artikel",
+     "url": "https://www.ecb.europa.eu/ecb-and-you/explainers/html/index.en.html",
+     "lang": "en",
+     "tags": [
+      "ezb",
+      "zinsen",
+      "inflation",
+      "euro"
+     ],
+     "free": true,
+     "id": "wirtschaft-europ-ische-zentralbank-explainers"
+    }
+   ]
+  },
+  {
+   "id": "wissenschaft",
+   "title": "Wissenschaft",
+   "symbol": "atom",
+   "color": "5B4BB0",
+   "resources": [
+    {
+     "title": "Quanta Magazine",
+     "source": "Simons Foundation",
+     "kind": "artikel",
+     "url": "https://www.quantamagazine.org",
+     "lang": "en",
+     "tags": [
+      "physik",
+      "mathematik",
+      "biologie"
+     ],
+     "free": true,
+     "id": "wissenschaft-simons-foundation-quanta-magazine"
+    },
+    {
+     "title": "Kurzgesagt – In a Nutshell",
+     "source": "Kurzgesagt",
+     "kind": "video",
+     "url": "https://www.youtube.com/@kurzgesagt",
+     "lang": "en",
+     "tags": [
+      "wissenschaft",
+      "weltall"
+     ],
+     "free": true,
+     "id": "wissenschaft-kurzgesagt-kurzgesagt-in-a-nutshell"
+    },
+    {
+     "title": "maiThink X",
+     "source": "ZDFneo",
+     "kind": "video",
+     "url": "https://www.youtube.com/@maiLab",
+     "lang": "de",
+     "tags": [
+      "wissenschaft"
+     ],
+     "free": true,
+     "id": "wissenschaft-zdfneo-maithink-x"
+    },
+    {
+     "title": "Quarks Daily",
+     "source": "WDR",
+     "kind": "podcast",
+     "url": "https://www.quarks.de/podcast/",
+     "lang": "de",
+     "tags": [
+      "wissenschaft"
+     ],
+     "feed": "https://www1.wdr.de/mediathek/audio/quarks-hintergrund/quarks-daily-102.podcast",
+     "free": true,
+     "id": "wissenschaft-wdr-quarks-daily"
+    },
+    {
+     "title": "Science",
+     "source": "Khan Academy",
+     "kind": "kurs",
+     "url": "https://www.khanacademy.org/science",
+     "lang": "en",
+     "tags": [
+      "biologie",
+      "chemie",
+      "physik"
+     ],
+     "free": true,
+     "id": "wissenschaft-khan-academy-science"
+    },
+    {
+     "title": "MIT OpenCourseWare",
+     "source": "Massachusetts Institute of Technology",
+     "kind": "kurs",
+     "url": "https://ocw.mit.edu",
+     "lang": "en",
+     "tags": [
+      "universität"
+     ],
+     "free": true,
+     "id": "wissenschaft-massachusetts-institute-of-technology-mit-opencourseware"
+    },
+    {
+     "title": "Science",
+     "source": "Encyclopaedia Britannica",
+     "kind": "artikel",
+     "url": "https://www.britannica.com/browse/Science",
+     "lang": "en",
+     "tags": [
+      "science"
+     ],
+     "free": true,
+     "id": "wissenschaft-encyclopaedia-britannica-science"
+    }
+   ]
+  },
+  {
+   "id": "kultur",
+   "title": "Kultur & Philosophie",
+   "symbol": "theatermasks",
+   "color": "A8385E",
+   "resources": [
+    {
+     "title": "Stanford Encyclopedia of Philosophy",
+     "source": "Stanford University",
+     "kind": "artikel",
+     "url": "https://plato.stanford.edu",
+     "lang": "en",
+     "tags": [
+      "philosophie"
+     ],
+     "free": true,
+     "id": "kultur-stanford-university-stanford-encyclopedia-of-philosophy"
+    },
+    {
+     "title": "In Our Time: Philosophy",
+     "source": "BBC Radio 4",
+     "kind": "podcast",
+     "url": "https://www.bbc.co.uk/programmes/p01f0vzr",
+     "lang": "en",
+     "tags": [
+      "philosophie"
+     ],
+     "feed": "https://podcasts.files.bbci.co.uk/p02pc9qx.rss",
+     "free": true,
+     "id": "kultur-bbc-radio-4-in-our-time-philosophy"
+    },
+    {
+     "title": "Aeon",
+     "source": "Aeon Media",
+     "kind": "artikel",
+     "url": "https://aeon.co",
+     "lang": "en",
+     "tags": [
+      "essay",
+      "philosophie"
+     ],
+     "free": true,
+     "id": "kultur-aeon-media-aeon"
+    },
+    {
+     "title": "Philosophy",
+     "source": "Khan Academy",
+     "kind": "kurs",
+     "url": "https://www.khanacademy.org/humanities/philosophy",
+     "lang": "en",
+     "tags": [
+      "philosophie"
+     ],
+     "free": true,
+     "id": "kultur-khan-academy-philosophy"
+    },
+    {
+     "title": "Google Arts & Culture",
+     "source": "Google Cultural Institute",
+     "kind": "website",
+     "url": "https://artsandculture.google.com",
+     "lang": "en",
+     "tags": [
+      "kunst",
+      "museum"
+     ],
+     "free": true,
+     "id": "kultur-google-cultural-institute-google-arts-culture"
+    },
+    {
+     "title": "Smithsonian Magazine",
+     "source": "Smithsonian Institution",
+     "kind": "artikel",
+     "url": "https://www.smithsonianmag.com",
+     "lang": "en",
+     "tags": [
+      "kunst",
+      "geschichte"
+     ],
+     "free": true,
+     "id": "kultur-smithsonian-institution-smithsonian-magazine"
+    }
+   ]
+  }
+ ],
+ "onThisDay": [
+  {
+   "id": "dlf-kalenderblatt",
+   "name": "Deutschlandfunk Kalenderblatt",
+   "feed": "https://www.deutschlandfunk.de/dlf-kalenderblatt-100.xml"
+  },
+  {
+   "id": "br-kalenderblatt",
+   "name": "BR Kalenderblatt",
+   "feed": "https://feeds.br.de/das-kalenderblatt/feed.xml"
+  },
+  {
+   "id": "wdr-zeitzeichen",
+   "name": "WDR ZeitZeichen",
+   "feed": "https://www1.wdr.de/mediathek/audio/zeitzeichen/zeitzeichen-podcast-100.podcast"
+  }
+ ],
+ "lookup": [
+  {
+   "name": "Britannica",
+   "url": "https://www.britannica.com/search?query={q}"
+  },
+  {
+   "name": "bpb",
+   "url": "https://www.bpb.de/suche/?term={q}"
+  }
+ ]
+}

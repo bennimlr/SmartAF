@@ -5,6 +5,7 @@ import SwiftData
 struct SmartAFApp: App {
     @State private var model = AppModel()
     @State private var news = NewsStore()
+    @State private var learn = LearnStore()
 
     init() {
         // Bilder und Seiten großzügig zwischenspeichern, damit nichts doppelt geladen wird
@@ -16,6 +17,7 @@ struct SmartAFApp: App {
             RootView()
                 .environment(model)
                 .environment(news)
+                .environment(learn)
                 .task { await news.start() }
                 .environment(\.locale, .de)
                 .frame(minWidth: 960, minHeight: 620)
