@@ -33,7 +33,7 @@ final class VideoController: NSObject, WKScriptMessageHandler {
         let ucc = webView.configuration.userContentController
         ucc.removeAllUserScripts()
         ucc.addUserScript(WKUserScript(source: Self.hook(lang: lang), injectionTime: .atDocumentStart, forMainFrameOnly: false))
-        let src = "https://www.youtube-nocookie.com/embed/\(videoID)?cc_lang_pref=\(lang)&hl=\(lang)&rel=0&playsinline=1"
+        let src = "https://www.youtube-nocookie.com/embed/\(videoID)?cc_lang_pref=\(lang)&hl=\(lang)&rel=0&playsinline=1" + (UserDefaults.standard.bool(forKey: "autoplayVideo") ? "&autoplay=1&mute=1" : "")
         let html = """
         <!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;height:100%;background:#000}iframe{border:0;width:100%;height:100%}</style></head>
         <body><iframe id="p" src="\(src)" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
@@ -119,7 +119,16 @@ final class VideoController: NSObject, WKScriptMessageHandler {
             return true;
           }
           var tries=0;
-          var timer=setInterval(function(){ tries++; if(load()){ clearInterval(timer); } else if(tries>40){ clearInterval(timer); if(!reported) send({type:'tracks', list:[]}); } },500);
+          // Der eingebettete Player kennt seine Untertitel oft erst, wenn das Video läuft.
+          // Also weiter versuchen und „keine“ erst melden, wenn es schon eine Weile gelaufen ist.
+          var saidNone=false;
+          var timer=setInterval(function(){
+            tries++;
+            if(load()){ clearInterval(timer); return; }
+            var v=document.querySelector('video');
+            if(!saidNone && !reported && v && v.currentTime>8){ saidNone=true; send({type:'tracks', list:[]}); }
+            if(tries>3600) clearInterval(timer);
+          },500);
           setInterval(function(){ var v=document.querySelector('video'); var tt=(document.querySelector('.ytp-title-link')||{}).textContent||''; if(v) send({type:'time',t:v.currentTime,paused:v.paused,d:v.duration||0,title:tt}); },1000);
           window.addEventListener('message',function(e){
             var d=e.data; if(!d) return;
@@ -159,7 +168,7 @@ struct VideoReaderView: View {
                         .frame(maxWidth: .infinity)
                         .background(.black)
                     TranscriptList(lines: video.transcript, time: video.time, title: video.title.isEmpty ? target.title : video.title,
-                                   emptyText: video.tracks == [] ? "Dieses Video hat keine Untertitel." : "Untertitel werden geladen …",
+                                   emptyText: video.tracks == nil ? "Das Transkript erscheint, sobald das Video läuft." : (video.tracks == [] ? "Dieses Video hat keine Untertitel." : "Untertitel werden geladen …"),
                                    label: nil) { video.seek($0) }
                 }
             }

@@ -29,7 +29,7 @@ WAIT=8 shot meldung -tab news -openTop YES
 WAIT=8 shot filter-politik -tab news -topic politik
 WAIT=12 shot lesemodus -openURL "https://en.wikipedia.org/wiki/Charlemagne"
 WAIT=10 shot pdf -openURL "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf"
-WAIT=25 shot video -openURL "https://www.youtube.com/watch?v=arj7oStGLkU"
+WAIT=30 shot video -autoplayVideo YES -openURL "https://www.youtube.com/watch?v=arj7oStGLkU"
 shot heute -tab heute
 shot lernen -tab lernen
 shot bibliothek -tab bibliothek
