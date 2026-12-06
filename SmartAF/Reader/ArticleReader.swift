@@ -47,9 +47,21 @@ final class ArticleController: NSObject, WKNavigationDelegate, WKUIDelegate, WKS
         webView.load(URLRequest(url: url))
     }
 
+    /// Erste Seite der Webseiten-Ansicht; davor wird nicht zurückgeblättert
+    private var webStartItem: WKBackForwardListItem?
+
+    /// Auf der Webseite eine Seite zurück, falls man darin weitergeklickt hat
+    func goBackInPage() -> Bool {
+        guard mode == .web, let start = webStartItem, let current = webView.backForwardList.currentItem,
+              current != start, webView.canGoBack else { return false }
+        webView.goBack()
+        return true
+    }
+
     func show(_ m: Mode) {
         guard m != mode else { return }
         mode = m
+        webStartItem = nil
         switch m {
         case .web:
             webView.load(URLRequest(url: url))
@@ -78,7 +90,10 @@ final class ArticleController: NSObject, WKNavigationDelegate, WKUIDelegate, WKS
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-        if mode == .web { state = .ready; title = webView.title ?? title; return }
+        if mode == .web {
+            if webStartItem == nil { webStartItem = webView.backForwardList.currentItem }
+            state = .ready; title = webView.title ?? title; return
+        }
         if extracted != nil {   // gerenderter Lesemodus fertig
             state = .ready
             Task { await installMarks() }
@@ -147,6 +162,7 @@ final class ArticleController: NSObject, WKNavigationDelegate, WKUIDelegate, WKS
             // Kein Artikeltext (z. B. Paywall, Startseite): Original zeigen
             readerAvailable = false
             mode = .web
+            webStartItem = webView.backForwardList.currentItem
             state = .ready
             title = webView.title ?? ""
             return
@@ -271,7 +287,10 @@ struct ArticleReaderView: View {
             controller.onPDF = { url in model.read(ReaderTarget(url: url, title: target.title, source: target.source, kind: .pdf), replace: true) }
             controller.onLink = { url in model.read(ReaderTarget(url: url)) }
             controller.webView.onMarkRequest = { withNote in Task { await mark(withNote: withNote) } }
+            let c = controller
+            model.pageBack[target.id] = { c.goBackInPage() }
         }
+        .onDisappear { model.pageBack[target.id] = nil }
     }
 
     private func mark(withNote: Bool) async {
@@ -289,9 +308,7 @@ struct ReaderToolbar<Extra: View>: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            Button { model.closeReader() } label: { Label("Zurück", systemImage: "chevron.left") }
-                .buttonStyle(.plain).font(Theme.sans(13)).foregroundStyle(Theme.mute)
-                .keyboardShortcut(.cancelAction)
+            BackButton(title: "Zurück").keyboardShortcut(.cancelAction)
             Text(target.source ?? target.url.host() ?? "").font(Theme.sans(12, weight: .semibold)).foregroundStyle(Theme.mute).textCase(.uppercase).lineLimit(1)
             Spacer()
             extra

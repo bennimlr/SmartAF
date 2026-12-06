@@ -53,6 +53,23 @@ final class AppModel {
 
     func closeReader() { if !readerStack.isEmpty { readerStack.removeLast() } }
 
+    /// Seiten, die selbst zurückblättern können (Webseite mit Verlauf), nach Lesestück
+    @ObservationIgnored var pageBack: [String: @MainActor () -> Bool] = [:]
+
+    /// Ein Schritt zurück, egal von wo: Knopf, ⌘[, Esc oder Maus-Zurücktaste.
+    @MainActor func goBack() {
+        if let r = reader {
+            if pageBack[r.id]?() == true { return }
+            closeReader()
+        } else if openStoryID != nil, tab == .news {
+            openStoryID = nil
+        } else if tab == .lernen, learnPackID != nil {
+            learnPackID = nil
+        } else if tab == .lernen, learnCategoryID != nil {
+            learnCategoryID = nil
+        }
+    }
+
     func open(story: Story) {
         openStoryID = story.id
         selectedArticleID = story.lead.id

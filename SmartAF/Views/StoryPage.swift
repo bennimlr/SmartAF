@@ -14,8 +14,7 @@ struct StoryPage: View {
         HStack(spacing: 0) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    Button { model.openStoryID = nil } label: { Label("Zurück", systemImage: "chevron.left") }
-                        .buttonStyle(.plain).font(Theme.sans(13)).foregroundStyle(Theme.mute)
+                    BackButton(title: "Zurück")
                     OutletSwitcher(story: story)
                     article
                     if story.articles.count > 1 {

@@ -71,8 +71,7 @@ struct CategoryPage: View {
         let list = category.resources.filter { kind == nil || $0.kind == kind }
         PageScaffold(kicker: "Lernen", title: category.title) {
             HStack(spacing: 16) {
-                Button { model.learnCategoryID = nil } label: { Label("Alle Kategorien", systemImage: "chevron.left") }
-                    .buttonStyle(.plain).font(Theme.sans(13)).foregroundStyle(Theme.mute)
+                BackButton(title: "Alle Kategorien")
                 ChipGroup(label: "Art", options: ResourceKind.allCases.filter { k in category.resources.contains { $0.kind == k } }.map { ($0.title, $0) }, selection: $kind)
             }
             VStack(spacing: 0) {
