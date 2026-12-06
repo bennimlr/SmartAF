@@ -187,6 +187,7 @@ struct MonitorView: View {
                     legend
                 }
                 .overlay(alignment: .topTrailing) { regionButtons }
+                .overlay(alignment: .topLeading) { mapToggles }
                 if showColumns {
                     Divider().overlay(Theme.line)
                     columns(Monitor.columns(states))
@@ -229,9 +230,6 @@ struct MonitorView: View {
                     .buttonStyle(.plain)
                 }
                 Spacer(minLength: 0)
-                Toggle(isOn: $showColumns) { Label("Länder-Spalten", systemImage: "rectangle.split.3x1").lineLimit(1).fixedSize() }
-                    .toggleStyle(.button).font(Theme.sans(12))
-                    .help("Meldungen nach Weltgegend unter der Karte zeigen")
             }
             Text("\(states.count) Länder · \(Set(states.flatMap { $0.stories.map(\.id) }).count) Meldungen · Wirtschaft, Konflikte, Klima und Wissenschaft nach Stichwörtern")
                 .font(Theme.mono(11)).foregroundStyle(Theme.mute)
@@ -253,6 +251,30 @@ struct MonitorView: View {
         }
         .buttonStyle(.plain)
         .help(bubbleHelp(s))
+    }
+
+    // MARK: Schalter auf der Karte
+
+    private var mapToggles: some View {
+        HStack(spacing: 2) {
+            mapToggle("Spalten", symbol: "rectangle.split.3x1", on: $showColumns, help: "Meldungen nach Weltgegend unter der Karte zeigen")
+        }
+        .padding(3)
+        .background(.black.opacity(0.55), in: Capsule())
+        .padding(12)
+    }
+
+    private func mapToggle(_ title: String, symbol: String, on: Binding<Bool>, help: String) -> some View {
+        Button { on.wrappedValue.toggle() } label: {
+            Label(title, systemImage: symbol).lineLimit(1).fixedSize()
+                .font(Theme.sans(11.5, weight: .medium))
+                .foregroundStyle(.white.opacity(on.wrappedValue ? 1 : 0.55))
+                .padding(.horizontal, 8).padding(.vertical, 5)
+                .background(on.wrappedValue ? .white.opacity(0.2) : .clear, in: Capsule())
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .help(help)
     }
 
     // MARK: Länder-Spalten
