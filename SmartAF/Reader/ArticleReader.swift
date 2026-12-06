@@ -200,11 +200,7 @@ enum ReaderTemplate {
 }
 
 struct WebViewHost: NSViewRepresentable {
-    let webView: ReaderWebView
-    /// Text ist ausgewählt (für den Markieren-Knopf)
-    private(set) var hasSelection = false
-    /// Gespeicherte Markierungen, die nach dem Rendern wieder angezeigt werden
-    var savedQuotes: () -> [String] = { [] }
+    let webView: WKWebView
     func makeNSView(context: Context) -> WKWebView { webView }
     func updateNSView(_ nsView: WKWebView, context: Context) {}
 }
