@@ -27,7 +27,8 @@ jobs:
           set -o pipefail
           xcodebuild test -project SmartAF.xcodeproj -scheme SmartAF \
             -destination 'platform=macOS' -derivedDataPath build \
-            CODE_SIGN_IDENTITY=- | tail -n 120
+            CODE_SIGN_IDENTITY=- | tee build.log | tail -n 120 \
+            || { echo "Fehler:"; grep -E ": error:|error: " build.log | sort -u | head -40; exit 1; }
       - name: App-Icon prüfen
         run: scripts/check-icon.sh build/Build/Products/Debug/SmartAF.app screenshots
       - name: Speicherverbrauch messen

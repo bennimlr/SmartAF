@@ -87,7 +87,8 @@ enum People {
         """
         SELECT ?name ?p ?label ?desc ?birth ?death ?image ?brit ?sl WHERE {
           VALUES ?name { \(names.map(sparqlString).joined(separator: " ")) }
-          ?p rdfs:label ?name; wdt:P31 wd:Q5; wikibase:sitelinks ?sl.
+          { ?p rdfs:label ?name } UNION { ?p skos:altLabel ?name }
+          ?p wdt:P31 wd:Q5; wikibase:sitelinks ?sl.
           OPTIONAL { ?p rdfs:label ?label FILTER(lang(?label) = "de") }
           OPTIONAL { ?p schema:description ?desc FILTER(lang(?desc) = "de") }
           OPTIONAL { ?p wdt:P569 ?birth }
@@ -100,6 +101,7 @@ enum People {
 
     static let leadersQuery = """
         SELECT ?iso ?office ?rank ?p ?label ?labelEn ?desc ?start ?image ?brit ?sl WHERE {
+          hint:Query hint:optimizer "None".
           ?c wdt:P31 wd:Q6256; wdt:P297 ?iso.
           { ?c p:P35 ?st. ?st ps:P35 ?p. BIND("staat" AS ?office) }
           UNION
@@ -196,9 +198,12 @@ enum People {
             let c = cal.dateComponents([.month, .day], from: d)
             return c.month == local.month && c.day == local.day
         }
-        return people.flatMap { p -> [(Person, Bool)] in
-            (same(p.birth) ? [(p, true)] : []) + (same(p.death) ? [(p, false)] : [])
+        var out: [(person: Person, born: Bool)] = []
+        for p in people {
+            if same(p.birth) { out.append((person: p, born: true)) }
+            if same(p.death) { out.append((person: p, born: false)) }
         }
+        return out
     }
 
     /// Amtsträger, die in den Schlagzeilen einer Meldung vorkommen
