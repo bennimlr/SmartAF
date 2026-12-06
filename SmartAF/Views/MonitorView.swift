@@ -375,6 +375,7 @@ struct MonitorView: View {
 
     private func overview(_ states: [Monitor.CountryState]) -> some View {
         VStack(alignment: .leading, spacing: 12) {
+            MarketSection().padding(.bottom, 10)
             Kicker(text: "Meistberichtet", color: layer.color)
             if states.isEmpty {
                 Text(news.phase == .loading ? "Meldungen werden geladen …" : "Keine Meldungen in dieser Ebene.").font(Theme.sans(13)).foregroundStyle(Theme.mute)

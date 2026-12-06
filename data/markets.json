@@ -1,0 +1,16 @@
+{
+  "source": "Yahoo Finance (Kurse verzögert)",
+  "sourceURL": "https://finance.yahoo.com/markets/",
+  "items": [
+    {"symbol": "^GSPC", "name": "S&P 500", "kind": "index"},
+    {"symbol": "^IXIC", "name": "Nasdaq", "kind": "index"},
+    {"symbol": "^GDAXI", "name": "DAX", "kind": "index"},
+    {"symbol": "^ATX", "name": "ATX", "kind": "index"},
+    {"symbol": "^STOXX50E", "name": "Euro Stoxx 50", "kind": "index"},
+    {"symbol": "^N225", "name": "Nikkei 225", "kind": "index"},
+    {"symbol": "GC=F", "name": "Gold", "kind": "rohstoff"},
+    {"symbol": "BZ=F", "name": "Öl (Brent)", "kind": "rohstoff"},
+    {"symbol": "EURUSD=X", "name": "Euro in Dollar", "kind": "waehrung"},
+    {"symbol": "BTC-USD", "name": "Bitcoin", "kind": "krypto"}
+  ]
+}
