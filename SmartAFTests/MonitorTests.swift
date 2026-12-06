@@ -1,0 +1,43 @@
+import XCTest
+@testable import SmartAF
+
+final class MonitorTests: XCTestCase {
+    private func story(_ id: String, _ title: String, outlets: [String], topic: Topic = .politik, hoursAgo: Double = 1) -> Story {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let arts = outlets.enumerated().map { i, o in
+            Article(id: "\(id)-\(i)", title: title, summary: "", link: URL(string: "https://\(o).example/\(id)")!,
+                    published: now.addingTimeInterval(-hoursAgo * 3600), imageURL: nil, feedID: o, outletID: o,
+                    topic: topic, language: "de", scope: nil)
+        }
+        return Story(id: id, articles: arts)
+    }
+
+    func testStatesCountLayersAndPeriod() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let a = story("a", "Ukraine: Russland greift Kiew mit Drohnen an", outlets: ["orf", "zeit", "bbc"])
+        let b = story("b", "Polen erhält neue Finanzhilfe der EU", outlets: ["dw"], topic: .wirtschaft)
+        let c = story("c", "USA: Senat beschließt Haushalt", outlets: ["nyt", "wapo"])
+        let old = story("d", "Ukraine: alte Meldung", outlets: ["orf"], hoursAgo: 100)
+        let info: [String: StoryInfo] = ["a": StoryInfo(countries: ["UA"]), "b": StoryInfo(countries: ["PL", "EU"]),
+                                          "c": StoryInfo(countries: ["US"]), "d": StoryInfo(countries: ["UA"])]
+        let all = Monitor.states(stories: [a, b, c, old], info: info, layer: .alle, period: .twoDays, now: now)
+        XCTAssertEqual(all.first?.id, "UA")
+        XCTAssertEqual(all.first?.stories.map(\.id), ["a"], "alte Meldung außerhalb von 48 Std.")
+        XCTAssertEqual(all.first?.reports, 3)
+        XCTAssertEqual(all.map(\.id).prefix(2), ["UA", "US"], "meistberichtet zuerst")
+        XCTAssertEqual(Set(all.map(\.id)), ["UA", "PL", "EU", "US"])
+
+        let conflicts = Monitor.states(stories: [a, b, c], info: info, layer: .konflikte, period: .twoDays, now: now)
+        XCTAssertEqual(conflicts.map(\.id), ["UA"], "nur die Meldung mit Drohnenangriff")
+
+        let econ = Monitor.states(stories: [a, b, c], info: info, layer: .wirtschaft, period: .twoDays, now: now)
+        XCTAssertEqual(Set(econ.map(\.id)), ["PL", "EU"])
+
+        let week = Monitor.states(stories: [a, old], info: info, layer: .alle, period: .week, now: now)
+        XCTAssertEqual(week.first { $0.id == "UA" }?.stories.count, 2)
+    }
+
+    func testEveryDetectableCountryHasAMapPosition() {
+        for c in Geo.countries { XCTAssertNotNil(Monitor.centers[c.id], "Kein Kartenpunkt für \(c.id)") }
+    }
+}

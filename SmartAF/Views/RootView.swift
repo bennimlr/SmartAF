@@ -51,6 +51,7 @@ struct RootView: View {
         case .news: NewsView()
         case .lernen: LearnView()
         case .bibliothek: LibraryView()
+        case .monitor: MonitorView()
         }
     }
 }
