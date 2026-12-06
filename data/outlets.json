@@ -1476,6 +1476,240 @@
    "country": "EU",
    "type": "official",
    "political": false
+  },
+  {
+   "id": "yahoo",
+   "name": "Yahoo News",
+   "match": [
+    "yahoo news",
+    "yahoo"
+   ],
+   "country": "US",
+   "type": "portal",
+   "political": true,
+   "leaning": {
+    "value": -0.33,
+    "label": "Lean Left",
+    "basis": "allsides"
+   }
+  },
+  {
+   "id": "yahoofinance",
+   "name": "Yahoo Finance",
+   "match": [
+    "yahoo finance"
+   ],
+   "country": "US",
+   "type": "portal",
+   "political": false
+  },
+  {
+   "id": "bloomberg",
+   "name": "Bloomberg",
+   "match": [
+    "bloomberg"
+   ],
+   "country": "US",
+   "type": "quality",
+   "political": true,
+   "leaning": {
+    "value": -0.33,
+    "label": "Lean Left",
+    "basis": "allsides"
+   }
+  },
+  {
+   "id": "politico",
+   "name": "Politico Europe",
+   "match": [
+    "politico"
+   ],
+   "country": "INT",
+   "type": "quality",
+   "political": true,
+   "leaning": {
+    "value": -0.33,
+    "label": "Lean Left",
+    "basis": "allsides"
+   }
+  },
+  {
+   "id": "aljazeera",
+   "name": "Al Jazeera English",
+   "match": [
+    "al jazeera"
+   ],
+   "country": "INT",
+   "type": "quality",
+   "political": true,
+   "leaning": {
+    "value": -0.33,
+    "label": "Lean Left",
+    "basis": "allsides"
+   }
+  },
+  {
+   "id": "nzz",
+   "name": "Neue Zürcher Zeitung",
+   "match": [
+    "nzz",
+    "neue zürcher zeitung"
+   ],
+   "country": "CH",
+   "type": "quality",
+   "political": true,
+   "leaning": {
+    "value": 0.25,
+    "label": "Liberal-conservative",
+    "basis": "eurotopics"
+   }
+  },
+  {
+   "id": "srf",
+   "name": "SRF",
+   "match": [
+    "srf"
+   ],
+   "country": "CH",
+   "type": "public",
+   "political": true
+  },
+  {
+   "id": "lemonde",
+   "name": "Le Monde",
+   "match": [
+    "le monde"
+   ],
+   "country": "FR",
+   "type": "quality",
+   "political": true,
+   "leaning": {
+    "value": -0.33,
+    "label": "Centre-left",
+    "basis": "eurotopics"
+   }
+  },
+  {
+   "id": "euronews",
+   "name": "Euronews",
+   "match": [
+    "euronews"
+   ],
+   "country": "INT",
+   "type": "private-tv",
+   "political": true
+  },
+  {
+   "id": "france24",
+   "name": "France 24",
+   "match": [
+    "france 24"
+   ],
+   "country": "FR",
+   "type": "public",
+   "political": true
+  },
+  {
+   "id": "pbs",
+   "name": "PBS NewsHour",
+   "match": [
+    "pbs"
+   ],
+   "country": "US",
+   "type": "public",
+   "political": true
+  },
+  {
+   "id": "propublica",
+   "name": "ProPublica",
+   "match": [
+    "propublica"
+   ],
+   "country": "US",
+   "type": "quality",
+   "political": true
+  },
+  {
+   "id": "foreignaffairs",
+   "name": "Foreign Affairs",
+   "match": [
+    "foreign affairs"
+   ],
+   "country": "US",
+   "type": "magazine",
+   "political": true
+  },
+  {
+   "id": "theatlantic",
+   "name": "The Atlantic",
+   "match": [
+    "the atlantic"
+   ],
+   "country": "US",
+   "type": "magazine",
+   "political": true
+  },
+  {
+   "id": "abcau",
+   "name": "ABC News Australia",
+   "match": [
+    "abc australia",
+    "abc news australia"
+   ],
+   "country": "AU",
+   "type": "public",
+   "political": true
+  },
+  {
+   "id": "cbc",
+   "name": "CBC News",
+   "match": [
+    "cbc"
+   ],
+   "country": "CA",
+   "type": "public",
+   "political": true
+  },
+  {
+   "id": "nikkei",
+   "name": "Nikkei Asia",
+   "match": [
+    "nikkei"
+   ],
+   "country": "JP",
+   "type": "quality",
+   "political": true
+  },
+  {
+   "id": "scmp",
+   "name": "South China Morning Post",
+   "match": [
+    "south china morning post",
+    "scmp"
+   ],
+   "country": "HK",
+   "type": "quality",
+   "political": true
+  },
+  {
+   "id": "marketwatch",
+   "name": "MarketWatch",
+   "match": [
+    "marketwatch"
+   ],
+   "country": "US",
+   "type": "quality",
+   "political": false
+  },
+  {
+   "id": "kyivindependent",
+   "name": "The Kyiv Independent",
+   "match": [
+    "kyiv independent"
+   ],
+   "country": "UA",
+   "type": "quality",
+   "political": true
   }
  ]
 }

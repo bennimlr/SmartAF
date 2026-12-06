@@ -36,14 +36,19 @@ struct FeedLoader {
 
     static func articles(from entries: [FeedParser.Entry], feed: Feed, now: Date, maxAge: TimeInterval) -> [Article] {
         entries.compactMap { e in
-            let title = Plain.plain(e.title, limit: 300)
+            var title = Plain.plain(e.title, limit: 300)
+            // Google-News-Feeds (für Agenturen ohne eigenen Feed) hängen „ - Reuters“ an den Titel
+            if feed.url.host() == "news.google.com", let r = title.range(of: " - ", options: .backwards) {
+                title = String(title[..<r.lowerBound])
+            }
+            let summary = feed.url.host() == "news.google.com" ? "" : Plain.plain(e.summary)
             guard !title.isEmpty, let link = URL(string: e.link.trimmingCharacters(in: .whitespaces)), link.scheme?.hasPrefix("http") == true else { return nil }
             // Ohne Datum: einen halben Tag alt, damit solche Einträge nicht ganz oben landen
             let date = min(e.date ?? now.addingTimeInterval(-12 * 3600), now)
             guard now.timeIntervalSince(date) <= maxAge else { return nil }
             var image = e.image.flatMap { URL(string: $0.replacingOccurrences(of: "&amp;", with: "&")) }
             if image?.scheme == "http" { image = URL(string: "https" + image!.absoluteString.dropFirst(4)) }
-            return Article(id: Plain.canonical(link.absoluteString), title: title, summary: Plain.plain(e.summary),
+            return Article(id: Plain.canonical(link.absoluteString), title: title, summary: summary,
                            link: link, published: date, imageURL: image, feedID: feed.id, outletID: feed.outlet,
                            topic: feed.topic, language: feed.language, scope: feed.scope)
         }
