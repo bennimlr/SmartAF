@@ -35,10 +35,9 @@ final class ArticleController: NSObject, WKNavigationDelegate, WKUIDelegate, WKS
 
     init(url: URL) {
         self.url = url
-        let config = WKWebViewConfiguration()
-        config.websiteDataStore = .default()
+        let config = WebSession.configuration()
         webView = ReaderWebView(frame: .zero, configuration: config)
-        webView.customUserAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 15_0) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15"
+        webView.customUserAgent = WebSession.userAgent
         super.init()
         config.userContentController.add(WeakScriptHandler(self), name: "smartafSel")
         webView.navigationDelegate = self
@@ -111,6 +110,8 @@ final class ArticleController: NSObject, WKNavigationDelegate, WKUIDelegate, WKS
     }
 
     func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
+        // Anmeldefenster als Blatt in der App, sonst den Link hier laden. Nie ein externes Fenster.
+        if let popup = WebSession.popup(configuration: configuration, action: action, features: windowFeatures) { return popup }
         if action.targetFrame == nil { webView.load(action.request) }
         return nil
     }

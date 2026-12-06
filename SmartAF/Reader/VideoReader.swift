@@ -21,8 +21,7 @@ final class VideoController: NSObject, WKScriptMessageHandler {
     struct Track: Hashable { let code: String; let name: String; let auto: Bool }
 
     override init() {
-        let config = WKWebViewConfiguration()
-        config.websiteDataStore = .default()
+        let config = WebSession.configuration()
         config.mediaTypesRequiringUserActionForPlayback = []
         config.preferences.isElementFullscreenEnabled = true
         webView = WKWebView(frame: .zero, configuration: config)
