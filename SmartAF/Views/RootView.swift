@@ -1,0 +1,87 @@
+import SwiftUI
+
+struct RootView: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        VStack(spacing: 0) {
+            TopBar()
+            Divider().overlay(Theme.line)
+            content
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .background(Theme.bg)
+        .ignoresSafeArea(.container, edges: .top)
+        .overlay {
+            if model.showPalette {
+                CommandPaletteView().transition(.opacity)
+            }
+        }
+        .animation(Motion.fade, value: model.showPalette)
+        .foregroundStyle(Theme.fg)
+    }
+
+    @ViewBuilder private var content: some View {
+        switch model.tab {
+        case .heute: TodayView()
+        case .news: NewsView()
+        case .lernen: LearnView()
+        case .bibliothek: LibraryView()
+        }
+    }
+}
+
+/// Leiste ganz oben: Name links (neben den Fensterknöpfen), Tabs in der Mitte, Suche rechts.
+struct TopBar: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        ZStack {
+            HStack(spacing: 0) {
+                Text("SmartAF").font(Theme.serif(19, weight: .semibold))
+                    .padding(.leading, 84)
+                Spacer()
+                Button { model.showPalette = true } label: {
+                    HStack(spacing: 6) {
+                        KeyChip(text: "⌘K")
+                        Text("Suchen").font(Theme.sans(13)).foregroundStyle(Theme.mute)
+                    }
+                    .padding(.horizontal, 9).padding(.vertical, 5)
+                    .hairline(7)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .padding(.trailing, 16)
+                .help("Suchen oder Befehl ausführen (⌘K)")
+            }
+            HStack(spacing: 4) {
+                ForEach(Tab.allCases) { t in TabButton(tab: t) }
+            }
+        }
+        .frame(height: Theme.barHeight)
+        .background(Theme.bar)
+        .gesture(WindowDragGesture())
+    }
+}
+
+struct TabButton: View {
+    let tab: Tab
+    @Environment(AppModel.self) private var model
+    @State private var hover = false
+
+    var body: some View {
+        let selected = model.tab == tab
+        Button { model.tab = tab } label: {
+            Text(tab.title)
+                .font(Theme.sans(14, weight: selected ? .semibold : .regular))
+                .foregroundStyle(selected ? Theme.accent : (hover ? Theme.fg : Theme.mute))
+                .padding(.horizontal, 14).padding(.vertical, 6)
+                .background(selected ? Theme.accentSoft : (hover ? Theme.line.opacity(0.5) : .clear),
+                            in: RoundedRectangle(cornerRadius: 7))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hover = $0 }
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
