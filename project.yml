@@ -28,6 +28,7 @@ targets:
         CFBundleDisplayName: SmartAF
         LSApplicationCategoryType: public.app-category.news
         NSHumanReadableCopyright: ""
+        NSSpeechRecognitionUsageDescription: "SmartAF schreibt Podcasts ohne Transkript auf diesem Mac ab, wenn du das möchtest."
     entitlements:
       path: SmartAF/SmartAF.entitlements
       properties:

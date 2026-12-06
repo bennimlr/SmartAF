@@ -5,7 +5,6 @@ struct StoryPage: View {
     let story: Story
     @Environment(AppModel.self) private var model
     @Environment(NewsStore.self) private var news
-    @State private var reading: Article?
 
     private var current: Article {
         story.articles.first { $0.id == model.selectedArticleID } ?? story.lead
@@ -33,7 +32,6 @@ struct StoryPage: View {
                 .frame(width: 330)
                 .background(Theme.bar)
         }
-        .sheet(item: $reading) { a in WebSheet(article: a) }
     }
 
     private var article: some View {
@@ -49,7 +47,7 @@ struct StoryPage: View {
                 Text(current.summary).font(Theme.serif(18)).lineSpacing(4).fixedSize(horizontal: false, vertical: true)
             }
             HStack(spacing: 10) {
-                Button { reading = current } label: { Label("Artikel lesen", systemImage: "book") }
+                Button { model.read(ReaderTarget(url: current.link, title: current.title, source: news.catalog.outlet(current.outletID)?.name)) } label: { Label("Artikel lesen", systemImage: "book") }
                     .buttonStyle(.borderedProminent).tint(Theme.accent).controlSize(.large)
                 if news.catalog.feeds.first(where: { $0.id == current.feedID })?.paid == true {
                     Text("Abo").font(Theme.sans(11, weight: .medium)).foregroundStyle(Theme.mute)
