@@ -19,6 +19,11 @@ final class NewsStore {
     private var loader: FeedLoader
     private var articles: [Article] = []
     private var autoRefresh: Task<Void, Never>?
+    let sorter = TopicSorter()
+    private var sorting: Task<Void, Never>?
+    /// Wie viele Meldungen Apple Intelligence einsortiert hat (für die Einstellungen)
+    private(set) var sortedCount = 0
+
     /// Zusätzliche Feeds aus Lernpaketen
     var extraFeeds: () -> [Feed] = { [] }
 
@@ -49,6 +54,19 @@ final class NewsStore {
                 try? await Task.sleep(for: .seconds(10 * 60))
                 await self?.refresh()
             }
+        }
+    }
+
+    /// Im Hintergrund Meldungen ohne Rubrik einsortieren lassen
+    private func startSorting() {
+        sorting?.cancel()
+        let list = stories
+        sorting = Task(priority: .background) { [weak self] in
+            guard let self else { return }
+            let found = await self.sorter.sort(list)
+            guard !Task.isCancelled, !found.isEmpty else { return }
+            for (id, t) in found { self.info[id]?.sortedTopic = t }
+            self.sortedCount = self.info.values.filter { $0.sortedTopic != nil }.count
         }
     }
 
@@ -101,7 +119,11 @@ final class NewsStore {
             let i = Dictionary(uniqueKeysWithValues: s.map { ($0.id, Desk.info(for: $0, catalog: catalog)) })
             return (s, i)
         }.value
-        self.info = info
+        var merged = info
+        for s in stories { if let t = sorter.topic(for: s), t != .allgemein { merged[s.id]?.sortedTopic = t } }
+        self.info = merged
+        sortedCount = merged.values.filter { $0.sortedTopic != nil }.count
+        startSorting()
         self.articles = list
         self.articleCount = list.count
         self.stories = stories

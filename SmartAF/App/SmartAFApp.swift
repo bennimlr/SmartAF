@@ -32,6 +32,7 @@ struct SmartAFApp: App {
         .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 1320, height: 860)
         .commands {
+            CommandGroup(replacing: .help) {}
             CommandGroup(replacing: .newItem) {}
             CommandMenu("Gehe zu") {
                 ForEach(Tab.allCases) { t in
@@ -41,6 +42,10 @@ struct SmartAFApp: App {
                 Button("Suchen …") { model.showPalette.toggle() }.keyboardShortcut("k", modifiers: .command)
                 Button("Neu laden") { Task { await news.refresh() } }.keyboardShortcut("r", modifiers: .command)
             }
+        }
+
+        Settings {
+            SettingsView().environment(news)
         }
     }
 }

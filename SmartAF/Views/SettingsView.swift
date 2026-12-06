@@ -1,0 +1,41 @@
+import SwiftUI
+
+/// Einstellungen (⌘,)
+struct SettingsView: View {
+    @Environment(NewsStore.self) private var news
+    @State private var useAI = true
+    @State private var available: Bool?
+
+    var body: some View {
+        Form {
+            Section("Apple Intelligence") {
+                Toggle("Meldungen ohne Rubrik im Hintergrund einsortieren", isOn: $useAI)
+                    .onChange(of: useAI) { _, v in news.sorter.enabled = v }
+                Text("Apple Intelligence wählt auf diesem Mac nur eine Rubrik (Politik, Wirtschaft, …) für Meldungen, deren Feed keine angibt. Es schreibt und verändert keine Texte. Alle Inhalte stammen von den Medien selbst.")
+                    .font(.caption).foregroundStyle(.secondary)
+                LabeledContent("Status", value: status)
+                LabeledContent("Einsortiert", value: "\(news.sortedCount) Meldungen")
+            }
+            Section("Quellen") {
+                LabeledContent("Feeds", value: "\(news.allFeeds.count)")
+                if !news.failedFeeds.isEmpty {
+                    LabeledContent("Zuletzt nicht erreichbar", value: news.failedFeeds.joined(separator: ", "))
+                }
+            }
+        }
+        .formStyle(.grouped)
+        .frame(width: 520)
+        .task {
+            useAI = news.sorter.enabled
+            available = await AppleTopicClassifier().isAvailable
+        }
+    }
+
+    private var status: String {
+        switch available {
+        case .none: "wird geprüft …"
+        case .some(true): useAI ? "aktiv" : "ausgeschaltet"
+        case .some(false): "auf diesem Mac nicht verfügbar (braucht macOS 26 und eingeschaltete Apple Intelligence)"
+        }
+    }
+}
