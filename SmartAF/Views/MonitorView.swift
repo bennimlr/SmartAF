@@ -98,6 +98,23 @@ enum Monitor {
         .sorted { $0.reports != $1.reports ? $0.reports > $1.reports : $0.name < $1.name }
     }
 
+    /// Quellen-Zähler: wie viele Medien berichten, und wie sehr den erhobenen Medien vertraut wird
+    /// (Mittel der Umfragewerte aus outlets.json, z. B. Reuters Institute Digital News Report).
+    struct Sources: Equatable {
+        let outlets: Int
+        /// Durchschnittliches Vertrauen 0–100 über die Medien mit Umfragewert
+        let trust: Int?
+        /// Wie viele der Medien einen Umfragewert haben
+        let rated: Int
+    }
+
+    static func sources(_ outletIDs: some Collection<String>, catalog: (String) -> Outlet?) -> Sources {
+        let ids = Set(outletIDs)
+        let values = ids.compactMap { catalog($0)?.trust }
+        let avg = values.isEmpty ? nil : Int((Double(values.reduce(0, +)) / Double(values.count)).rounded())
+        return Sources(outlets: ids.count, trust: avg, rated: values.count)
+    }
+
     /// Kartenpunkt je Land (Breite, Länge): Landesmitte, bei großen Ländern die Hauptstadt, um die es meist geht
     static let centers: [String: (Double, Double)] = [
         "AT": (47.6, 14.1), "DE": (51.2, 10.4), "CH": (46.8, 8.2), "GB": (53.0, -1.8), "FR": (46.6, 2.4), "IT": (42.8, 12.6),
@@ -199,7 +216,13 @@ struct MonitorView: View {
             .contentShape(Circle())
         }
         .buttonStyle(.plain)
-        .help("\(s.name): \(s.stories.count) Meldungen, \(s.reports) Berichte")
+        .help(bubbleHelp(s))
+    }
+
+    private func bubbleHelp(_ s: Monitor.CountryState) -> String {
+        let src = Monitor.sources(s.outlets, catalog: news.catalog.outlet)
+        return "\(s.name): \(s.stories.count) Meldungen, \(s.reports) Berichte aus \(src.outlets) Medien"
+            + (src.trust.map { " · Ø \($0) % Vertrauen" } ?? "")
     }
 
     /// Schnell zu einer Weltregion springen (die Karte lässt sich auch ziehen und zoomen)
@@ -273,6 +296,7 @@ struct MonitorView: View {
                         .frame(height: 5)
                         if let top = s.stories.first {
                             Text(top.lead.title).font(Theme.serif(13.5)).foregroundStyle(Theme.mute).lineLimit(2).multilineTextAlignment(.leading)
+                            SourceBadge(sources: Monitor.sources(top.outletIDs, catalog: news.catalog.outlet))
                         }
                     }
                     .padding(.vertical, 4)
@@ -291,7 +315,8 @@ struct MonitorView: View {
             BackLink { selected = nil }
             VStack(alignment: .leading, spacing: 4) {
                 Text(s.name).font(Theme.serif(26, weight: .bold))
-                Text("\(s.stories.count) Meldungen · \(s.reports) Berichte · \(s.outlets.count) Medien").font(Theme.sans(12.5)).foregroundStyle(Theme.mute)
+                Text("\(s.stories.count) Meldungen · \(s.reports) Berichte").font(Theme.sans(12.5)).foregroundStyle(Theme.mute)
+                SourceBadge(sources: Monitor.sources(s.outlets, catalog: news.catalog.outlet))
             }
             VStack(alignment: .leading, spacing: 8) {
                 Kicker(text: "Wer berichtet")
@@ -305,9 +330,9 @@ struct MonitorView: View {
                             HStack(spacing: 6) {
                                 Text(news.outletName(st.lead.outletID)).font(Theme.sans(10.5, weight: .semibold)).foregroundStyle(Theme.mute).textCase(.uppercase)
                                 Text(st.latest.dayHM).font(Theme.mono(10.5)).foregroundStyle(Theme.faint)
-                                if st.outletIDs.count > 1 { Text("+\(st.outletIDs.count - 1)").font(Theme.mono(10.5)).foregroundStyle(Theme.faint) }
                             }
                             Text(st.lead.title).font(Theme.serif(15)).multilineTextAlignment(.leading).lineLimit(3)
+                            SourceBadge(sources: Monitor.sources(st.outletIDs, catalog: news.catalog.outlet))
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .contentShape(Rectangle())
@@ -344,5 +369,31 @@ private struct BackLink: View {
     var body: some View {
         Button(action: action) { Label("Alle Länder", systemImage: "chevron.left").font(Theme.sans(12.5)).foregroundStyle(Theme.mute) }
             .buttonStyle(.plain)
+    }
+}
+
+/// „5 Medien · Ø 68 % Vertrauen“ mit kleinem Balken. Vertrauen = Mittel der Umfragewerte der Medien, die erhoben wurden.
+struct SourceBadge: View {
+    let sources: Monitor.Sources
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Label("\(sources.outlets) \(sources.outlets == 1 ? "Medium" : "Medien")", systemImage: "newspaper")
+                .font(Theme.sans(11, weight: .medium)).foregroundStyle(Theme.mute)
+            if let t = sources.trust {
+                HStack(spacing: 5) {
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(Theme.line).frame(width: 40, height: 4)
+                        Capsule().fill(Self.color(t)).frame(width: 40 * Double(t) / 100, height: 4)
+                    }
+                    Text("Ø \(t) % Vertrauen").font(Theme.mono(10.5)).foregroundStyle(Theme.mute)
+                }
+                .help("Durchschnitt der Umfragewerte (\(sources.rated) von \(sources.outlets) Medien erhoben, z. B. Reuters Institute Digital News Report)")
+            }
+        }
+    }
+
+    static func color(_ t: Int) -> Color {
+        t >= 60 ? Color(red: 0.2, green: 0.62, blue: 0.4) : t >= 45 ? Color(red: 0.85, green: 0.62, blue: 0.2) : Color(red: 0.85, green: 0.33, blue: 0.28)
     }
 }

@@ -40,4 +40,15 @@ final class MonitorTests: XCTestCase {
     func testEveryDetectableCountryHasAMapPosition() {
         for c in Geo.countries { XCTAssertNotNil(Monitor.centers[c.id], "Kein Kartenpunkt für \(c.id)") }
     }
+
+    func testSourceCounterAveragesOnlyRatedOutlets() {
+        func outlet(_ id: String, _ trust: Int?) -> Outlet {
+            Outlet(id: id, name: id, country: "AT", type: "zeitung",
+                   survey: trust.map { Outlet.Survey(trust: $0, neither: nil, distrust: nil, basis: "dnr") }, leaning: nil, reprimands: nil)
+        }
+        let cat = ["orf": outlet("orf", 70), "zeit": outlet("zeit", 60), "blog": outlet("blog", nil)]
+        let s = Monitor.sources(["orf", "zeit", "blog", "orf"], catalog: { cat[$0] })
+        XCTAssertEqual(s, Monitor.Sources(outlets: 3, trust: 65, rated: 2))
+        XCTAssertNil(Monitor.sources(["blog"], catalog: { cat[$0] }).trust)
+    }
 }
