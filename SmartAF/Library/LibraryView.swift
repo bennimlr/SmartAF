@@ -272,6 +272,7 @@ enum DemoLibrary {
         let lib = Library(context: context)
         let t = ReaderTarget(url: URL(string: "https://en.wikipedia.org/wiki/Charlemagne")!, title: "Charlemagne", source: "Wikipedia")
         lib.toggleSaved(t)
+        History.shared.setDone(t.url, kind: .article, true)
         lib.highlight(t, quote: "Charlemagne was king of the Franks (768–814) and emperor (800–814).", note: "Kaiserkrönung 800 in Rom: Beginn des Heiligen Römischen Reichs?")
         lib.newNote(body: "Fragen zur Karolingerzeit\nWie hat Karl der Große Bildung gefördert?")
         lib.newNote(body: "Aachen: warum gerade dort die Pfalz?", page: t, posY: 0.004, color: .rosa)
