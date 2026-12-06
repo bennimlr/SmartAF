@@ -113,8 +113,7 @@ struct PackPage: View {
         let prog = packs.progress(pack)
         PageScaffold(kicker: "Lernpaket", title: pack.title) {
             HStack(spacing: 16) {
-                Button { model.learnPackID = nil } label: { Label("Lernen", systemImage: "chevron.left") }
-                    .buttonStyle(.plain).font(Theme.sans(13)).foregroundStyle(Theme.mute)
+                BackButton(title: "Lernen")
                 Text("\(prog.done) von \(prog.total) erledigt").font(Theme.sans(12.5)).foregroundStyle(Theme.mute)
                 Spacer()
                 if !(pack.feeds ?? []).isEmpty {

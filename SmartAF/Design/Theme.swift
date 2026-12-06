@@ -93,3 +93,19 @@ extension Date {
     /// „6. Dez., 14:05“
     var dayHM: String { formatted(.dateTime.day().month(.abbreviated).hour(.twoDigits(amPM: .omitted)).minute(.twoDigits).locale(.de)) }
 }
+
+/// Einheitlicher Zurück-Knopf: ganze Fläche klickbar, geht über AppModel.goBack() genau einen Schritt zurück.
+struct BackButton: View {
+    let title: String
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        Button { model.goBack() } label: {
+            Label(title, systemImage: "chevron.left")
+                .padding(.vertical, 6).padding(.trailing, 8)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).font(Theme.sans(13)).foregroundStyle(Theme.mute)
+        .help("Zurück (⌘[)")
+    }
+}

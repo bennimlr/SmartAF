@@ -39,6 +39,8 @@ struct SmartAFApp: App {
                     Button(t.title) { model.tab = t; model.readerStack = [] }.keyboardShortcut(t.shortcut, modifiers: .command)
                 }
                 Divider()
+                Button("Zurück") { model.goBack() }.keyboardShortcut("[", modifiers: .command)
+                Divider()
                 Button("Suchen …") { model.showPalette.toggle() }.keyboardShortcut("k", modifiers: .command)
                 Button("Neu laden") { Task { await news.refresh() } }.keyboardShortcut("r", modifiers: .command)
             }

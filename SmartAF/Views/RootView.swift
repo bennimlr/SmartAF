@@ -1,4 +1,5 @@
 import SwiftUI
+import AppKit
 
 struct RootView: View {
     @Environment(AppModel.self) private var model
@@ -19,6 +20,16 @@ struct RootView: View {
         }
         .animation(Motion.fade, value: model.showPalette)
         .foregroundStyle(Theme.fg)
+        .onAppear(perform: installMouseBack)
+    }
+
+    /// Seitentaste „zurück“ an der Maus (Taste 4) wie überall auf dem Mac
+    private func installMouseBack() {
+        let m = model
+        NSEvent.addLocalMonitorForEvents(matching: .otherMouseDown) { event in
+            if event.buttonNumber == 3 { MainActor.assumeIsolated { m.goBack() }; return nil }
+            return event
+        }
     }
 
     @ViewBuilder private var content: some View {
