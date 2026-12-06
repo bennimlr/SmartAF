@@ -24,4 +24,7 @@ if [ -s "$OUT/app-icon.png" ]; then
   sips -s format jpeg -s formatOptions 80 "$OUT/app-icon.png" --out "$OUT/app-icon.jpg" >/dev/null 2>&1
   echo "SHOT_BEGIN app-icon"; base64 -b 100 -i "$OUT/app-icon.jpg"; echo "SHOT_END app-icon"
 fi
+# Zusätzlich die icns-Datei selbst zeigen
+sips -s format jpeg -Z 256 "$APP/Contents/Resources/AppIcon.icns" --out "$OUT/app-icns.jpg" >/dev/null 2>&1 && {
+  echo "SHOT_BEGIN app-icns"; base64 -b 100 -i "$OUT/app-icns.jpg"; echo "SHOT_END app-icns"; }
 exit $fail

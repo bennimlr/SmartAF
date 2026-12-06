@@ -47,6 +47,18 @@ targets:
     dependencies:
       - target: SmartAFShare
         embed: true
+    preBuildScripts:
+      - name: Projekt aktuell?
+        basedOnDependencyAnalysis: false
+        inputFiles:
+          - $(SRCROOT)/project.yml
+          - $(PROJECT_FILE_PATH)/project.pbxproj
+        script: |
+          # Nach git pull muss "xcodegen generate" laufen, sonst fehlen neue Dateien (z. B. das Logo)
+          if [ "$SRCROOT/project.yml" -nt "$PROJECT_FILE_PATH/project.pbxproj" ]; then
+            echo "error: project.yml ist neuer als das Xcode-Projekt. Bitte im Terminal 'xcodegen generate' ausführen und Xcode neu öffnen."
+            exit 1
+          fi
   SmartAFShare:
     type: app-extension
     platform: macOS
