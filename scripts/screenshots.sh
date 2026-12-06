@@ -22,8 +22,10 @@ shot() {
   fi
   if [ -s "$OUT/$name.log" ]; then echo "--- $name.log"; tail -20 "$OUT/$name.log"; fi
 }
+WAIT=20 shot news -tab news
+# Zweiter Start: Meldungen müssen sofort aus dem Speicher da sein
+WAIT=2 shot news-schnellstart -tab news
 shot heute -tab heute
-shot news -tab news
 shot lernen -tab lernen
 shot bibliothek -tab bibliothek
 shot suche -tab news -palette YES

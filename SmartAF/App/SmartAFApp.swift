@@ -3,11 +3,19 @@ import SwiftUI
 @main
 struct SmartAFApp: App {
     @State private var model = AppModel()
+    @State private var news = NewsStore()
+
+    init() {
+        // Bilder und Seiten großzügig zwischenspeichern, damit nichts doppelt geladen wird
+        URLCache.shared = URLCache(memoryCapacity: 64 << 20, diskCapacity: 512 << 20)
+    }
 
     var body: some Scene {
         WindowGroup("SmartAF") {
             RootView()
                 .environment(model)
+                .environment(news)
+                .task { await news.start() }
                 .environment(\.locale, .de)
                 .frame(minWidth: 960, minHeight: 620)
         }
@@ -21,6 +29,7 @@ struct SmartAFApp: App {
                 }
                 Divider()
                 Button("Suchen …") { model.showPalette.toggle() }.keyboardShortcut("k", modifiers: .command)
+                Button("Neu laden") { Task { await news.refresh() } }.keyboardShortcut("r", modifiers: .command)
             }
         }
     }

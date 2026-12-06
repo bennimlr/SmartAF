@@ -13,14 +13,6 @@ struct TodayView: View {
     }
 }
 
-struct NewsView: View {
-    var body: some View {
-        PageScaffold(kicker: "Aus seriösen Quellen", title: "News") {
-            SectionPlaceholder(title: "Top-Meldungen und Eilmeldungen", text: "Kommt mit den Quellen in den nächsten Schritten.")
-            SectionPlaceholder(title: "Weitere Meldungen", text: "Alles Weitere, filterbar nach Land, Region und Thema.")
-        }
-    }
-}
 
 struct LearnView: View {
     var body: some View {
