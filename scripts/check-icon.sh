@@ -2,7 +2,7 @@
 # Prüft, ob das App-Icon wirklich in der gebauten App steckt, und zeigt es so, wie der Finder es sieht.
 # Aufruf: scripts/check-icon.sh <Pfad zur SmartAF.app> <Zielordner>
 set -u
-APP="$1"; OUT="$2"; mkdir -p "$OUT"
+APP="$(cd "$1" && pwd)"; OUT="$2"; mkdir -p "$OUT"
 echo "Info.plist (Icon):"
 /usr/libexec/PlistBuddy -c "Print :CFBundleIconFile" "$APP/Contents/Info.plist" || true
 /usr/libexec/PlistBuddy -c "Print :CFBundleIconName" "$APP/Contents/Info.plist" || true
@@ -10,6 +10,7 @@ echo "Resources:"; ls -la "$APP/Contents/Resources" | grep -i -E "icns|Assets.ca
 fail=0
 [ -f "$APP/Contents/Resources/AppIcon.icns" ] || { echo "FEHLER: AppIcon.icns fehlt"; fail=1; }
 /usr/libexec/PlistBuddy -c "Print :CFBundleIconName" "$APP/Contents/Info.plist" >/dev/null 2>&1 || { echo "FEHLER: CFBundleIconName fehlt"; fail=1; }
+# NSWorkspace braucht einen absoluten Pfad, sonst kommt das leere Dokument-Symbol
 # Icon so rendern, wie macOS es für Finder/Dock liefert
 swift - "$APP" "$OUT/app-icon.png" <<'SWIFT'
 import AppKit
