@@ -657,13 +657,12 @@
     {
      "title": "Essay und Diskurs",
      "source": "Deutschlandfunk",
-     "kind": "podcast",
+     "kind": "website",
      "url": "https://www.deutschlandfunk.de/essay-und-diskurs-100.html",
      "lang": "de",
      "tags": [
       "gesellschaft"
      ],
-     "feed": "https://www.deutschlandfunk.de/essay-und-diskurs-100.xml",
      "free": true,
      "id": "politik-deutschlandfunk-essay-und-diskurs"
     },
@@ -869,7 +868,7 @@
      "title": "Geldpolitik einfach erklärt",
      "source": "Europäische Zentralbank",
      "kind": "website",
-     "url": "https://www.ecb.europa.eu/ecb-and-you/explainers/tell-me/html/index.de.html",
+     "url": "https://www.ecb.europa.eu/ecb-and-you/explainers/html/all_explainers.de.html",
      "lang": "de",
      "tags": [
       "ezb",
@@ -1097,15 +1096,15 @@
      "id": "wissenschaft-spektrum-spektrum-der-wissenschaft"
     },
     {
-     "title": "Wissenschaft im Brennpunkt",
+     "title": "Forschung aktuell",
      "source": "Deutschlandfunk",
      "kind": "podcast",
-     "url": "https://www.deutschlandfunk.de/wissenschaft-im-brennpunkt-100.html",
+     "url": "https://www.deutschlandfunk.de/forschung-aktuell-102.html",
      "lang": "de",
      "tags": [
       "wissenschaft"
      ],
-     "feed": "https://www.deutschlandfunk.de/wissenschaft-im-brennpunkt-100.xml",
+     "feed": "https://www.deutschlandfunk.de/forschung-aktuell-102.xml",
      "free": true,
      "id": "wissenschaft-deutschlandfunk-wissenschaft-im-brennpunkt"
     },
@@ -1391,7 +1390,7 @@
      "title": "Introduction to Psychology (Paul Bloom)",
      "source": "Open Yale Courses",
      "kind": "kurs",
-     "url": "https://oyc.yale.edu/psychology/psyc-110",
+     "url": "https://oyc.yale.edu/node/698",
      "lang": "en",
      "tags": [
       "psychologie"
@@ -1909,7 +1908,7 @@
      "title": "GeoSphere Austria – Klima",
      "source": "GeoSphere Austria",
      "kind": "website",
-     "url": "https://www.geosphere.at/de/wissen",
+     "url": "https://www.geosphere.at/",
      "lang": "de",
      "tags": [
       "wetter",
@@ -2349,7 +2348,7 @@
      "title": "Wiener Philharmoniker: Geschichte",
      "source": "Wiener Philharmoniker",
      "kind": "website",
-     "url": "https://www.wienerphilharmoniker.at/de/geschichte",
+     "url": "https://www.wienerphilharmoniker.at/",
      "lang": "de",
      "tags": [
       "musik",
