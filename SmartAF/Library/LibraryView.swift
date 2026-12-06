@@ -4,7 +4,7 @@ import SwiftData
 /// Bibliothek: gespeicherte Artikel, Markierungen und eigene Notizen.
 struct LibraryView: View {
     enum Section: String, CaseIterable, Identifiable {
-        case saved = "Gespeichert", highlights = "Markierungen", notes = "Notizen"
+        case saved = "Gespeichert", highlights = "Markierungen", notes = "Notizen", timeline = "Zeitleiste"
         var id: String { rawValue }
     }
 
@@ -38,6 +38,7 @@ struct LibraryView: View {
             case .saved: SavedList(query: query)
             case .highlights: HighlightList(query: query)
             case .notes: NotesView(query: query)
+            case .timeline: LibraryTimeline(query: query)
             }
         }
         .task { DemoLibrary.seedIfRequested(context)
@@ -278,6 +279,13 @@ enum DemoLibrary {
         lib.newNote(body: "Aachen: warum gerade dort die Pfalz?", page: t, posY: 0.004, color: .rosa)
         let p = lib.newNote(body: "Lernplan Dezember\n– Kalter Krieg fertig\n– Börse Schritt 2\n– Statistik-Kurs anfangen", color: .gruen)
         p.pinned = true
-        lib.newNote(body: "ETF vs. Einzelaktie: Kosten vergleichen (TER)", color: .blau)
+        let etf = lib.newNote(body: "ETF vs. Einzelaktie: Kosten vergleichen (TER)", color: .blau)
+        // Für die Zeitleiste: Einträge über mehrere Tage verteilt
+        let day: TimeInterval = 86400
+        etf.createdAt = .now.addingTimeInterval(-day * 1 - 3600 * 3)
+        p.createdAt = .now.addingTimeInterval(-day * 3)
+        lib.toggleSaved(ReaderTarget(url: URL(string: "https://www.bpb.de/themen/kalter-krieg/")!, title: "Kalter Krieg", source: "bpb"))
+        if let k = try? context.fetch(FetchDescriptor<SavedItem>()).first(where: { $0.url.contains("bpb.de") }) { k.savedAt = .now.addingTimeInterval(-day * 3 - 7200) }
+        try? context.save()
     }
 }
