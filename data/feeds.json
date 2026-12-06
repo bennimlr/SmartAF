@@ -820,6 +820,268 @@
    "topic": "allgemein",
    "language": "en",
    "paid": true
+  },
+  {
+   "id": "reuters-world",
+   "name": "Reuters – World",
+   "outlet": "reuters",
+   "url": "https://news.google.com/rss/search?q=site:reuters.com/world+when:1d&hl=en-US&gl=US&ceid=US:en",
+   "topic": "politik",
+   "language": "en",
+   "scope": "international"
+  },
+  {
+   "id": "reuters-business",
+   "name": "Reuters – Business",
+   "outlet": "reuters",
+   "url": "https://news.google.com/rss/search?q=site:reuters.com/business+when:1d&hl=en-US&gl=US&ceid=US:en",
+   "topic": "wirtschaft",
+   "language": "en",
+   "scope": "international"
+  },
+  {
+   "id": "reuters-markets",
+   "name": "Reuters – Markets",
+   "outlet": "reuters",
+   "url": "https://news.google.com/rss/search?q=site:reuters.com/markets+when:1d&hl=en-US&gl=US&ceid=US:en",
+   "topic": "wirtschaft",
+   "language": "en",
+   "scope": "international"
+  },
+  {
+   "id": "ap-world",
+   "name": "AP – World",
+   "outlet": "ap",
+   "url": "https://news.google.com/rss/search?q=site:apnews.com+when:1d&hl=en-US&gl=US&ceid=US:en",
+   "topic": "allgemein",
+   "language": "en",
+   "scope": "international"
+  },
+  {
+   "id": "yahoo-news",
+   "name": "Yahoo News",
+   "outlet": "yahoo",
+   "url": "https://news.google.com/rss/search?q=site:yahoo.com/news+when:1d&hl=en-US&gl=US&ceid=US:en",
+   "topic": "allgemein",
+   "language": "en"
+  },
+  {
+   "id": "yahoo-finance",
+   "name": "Yahoo Finance",
+   "outlet": "yahoofinance",
+   "url": "https://news.google.com/rss/search?q=site:finance.yahoo.com+when:1d&hl=en-US&gl=US&ceid=US:en",
+   "topic": "wirtschaft",
+   "language": "en"
+  },
+  {
+   "id": "bloomberg-markets",
+   "name": "Bloomberg – Markets",
+   "outlet": "bloomberg",
+   "url": "https://feeds.bloomberg.com/markets/news.rss",
+   "topic": "wirtschaft",
+   "language": "en",
+   "scope": "international",
+   "paid": true
+  },
+  {
+   "id": "bloomberg-politics",
+   "name": "Bloomberg – Politics",
+   "outlet": "bloomberg",
+   "url": "https://feeds.bloomberg.com/politics/news.rss",
+   "topic": "politik",
+   "language": "en",
+   "scope": "international",
+   "paid": true
+  },
+  {
+   "id": "bloomberg-economics",
+   "name": "Bloomberg – Economics",
+   "outlet": "bloomberg",
+   "url": "https://feeds.bloomberg.com/economics/news.rss",
+   "topic": "wirtschaft",
+   "language": "en",
+   "scope": "international",
+   "paid": true
+  },
+  {
+   "id": "politico-europe",
+   "name": "Politico Europe",
+   "outlet": "politico",
+   "url": "https://www.politico.eu/feed/",
+   "topic": "politik",
+   "language": "en",
+   "scope": "international"
+  },
+  {
+   "id": "al-jazeera",
+   "name": "Al Jazeera English",
+   "outlet": "aljazeera",
+   "url": "https://www.aljazeera.com/xml/rss/all.xml",
+   "topic": "allgemein",
+   "language": "en",
+   "scope": "international"
+  },
+  {
+   "id": "nzz-neueste",
+   "name": "NZZ – Neueste",
+   "outlet": "nzz",
+   "url": "https://www.nzz.ch/recent.rss",
+   "topic": "allgemein",
+   "language": "de",
+   "paid": true
+  },
+  {
+   "id": "nzz-international",
+   "name": "NZZ – International",
+   "outlet": "nzz",
+   "url": "https://www.nzz.ch/international.rss",
+   "topic": "politik",
+   "language": "de",
+   "scope": "international",
+   "paid": true
+  },
+  {
+   "id": "nzz-wirtschaft",
+   "name": "NZZ – Wirtschaft",
+   "outlet": "nzz",
+   "url": "https://www.nzz.ch/wirtschaft.rss",
+   "topic": "wirtschaft",
+   "language": "de",
+   "paid": true
+  },
+  {
+   "id": "srf-international",
+   "name": "SRF – International",
+   "outlet": "srf",
+   "url": "https://www.srf.ch/news/bnf/rss/1922",
+   "topic": "politik",
+   "language": "de",
+   "scope": "international"
+  },
+  {
+   "id": "srf-wirtschaft",
+   "name": "SRF – Wirtschaft",
+   "outlet": "srf",
+   "url": "https://www.srf.ch/news/bnf/rss/1926",
+   "topic": "wirtschaft",
+   "language": "de"
+  },
+  {
+   "id": "le-monde-english",
+   "name": "Le Monde in English",
+   "outlet": "lemonde",
+   "url": "https://www.lemonde.fr/en/rss/une.xml",
+   "topic": "allgemein",
+   "language": "en",
+   "scope": "international",
+   "paid": true
+  },
+  {
+   "id": "euronews",
+   "name": "Euronews",
+   "outlet": "euronews",
+   "url": "https://www.euronews.com/rss?format=mrss&level=theme&name=news",
+   "topic": "allgemein",
+   "language": "en",
+   "scope": "international"
+  },
+  {
+   "id": "france24",
+   "name": "France 24",
+   "outlet": "france24",
+   "url": "https://www.france24.com/en/rss",
+   "topic": "allgemein",
+   "language": "en",
+   "scope": "international"
+  },
+  {
+   "id": "pbs-newshour",
+   "name": "PBS NewsHour",
+   "outlet": "pbs",
+   "url": "https://www.pbs.org/newshour/feeds/rss/headlines",
+   "topic": "allgemein",
+   "language": "en"
+  },
+  {
+   "id": "propublica",
+   "name": "ProPublica",
+   "outlet": "propublica",
+   "url": "https://feeds.propublica.org/propublica/main",
+   "topic": "politik",
+   "language": "en"
+  },
+  {
+   "id": "foreign-affairs",
+   "name": "Foreign Affairs",
+   "outlet": "foreignaffairs",
+   "url": "https://www.foreignaffairs.com/rss.xml",
+   "topic": "politik",
+   "language": "en",
+   "scope": "international",
+   "paid": true
+  },
+  {
+   "id": "the-atlantic",
+   "name": "The Atlantic",
+   "outlet": "theatlantic",
+   "url": "https://www.theatlantic.com/feed/all/",
+   "topic": "allgemein",
+   "language": "en",
+   "paid": true
+  },
+  {
+   "id": "abc-australia",
+   "name": "ABC News Australia",
+   "outlet": "abcau",
+   "url": "https://www.abc.net.au/news/feed/51120/rss.xml",
+   "topic": "allgemein",
+   "language": "en",
+   "scope": "international"
+  },
+  {
+   "id": "cbc-world",
+   "name": "CBC – World",
+   "outlet": "cbc",
+   "url": "https://www.cbc.ca/webfeed/rss/rss-world",
+   "topic": "politik",
+   "language": "en",
+   "scope": "international"
+  },
+  {
+   "id": "nikkei-asia",
+   "name": "Nikkei Asia",
+   "outlet": "nikkei",
+   "url": "https://asia.nikkei.com/rss/feed/nar",
+   "topic": "wirtschaft",
+   "language": "en",
+   "scope": "international",
+   "paid": true
+  },
+  {
+   "id": "scmp-world",
+   "name": "SCMP – World",
+   "outlet": "scmp",
+   "url": "https://www.scmp.com/rss/91/feed",
+   "topic": "politik",
+   "language": "en",
+   "scope": "international"
+  },
+  {
+   "id": "marketwatch",
+   "name": "MarketWatch",
+   "outlet": "marketwatch",
+   "url": "https://feeds.content.dowjones.io/public/rss/mw_topstories",
+   "topic": "wirtschaft",
+   "language": "en"
+  },
+  {
+   "id": "kyiv-independent",
+   "name": "The Kyiv Independent",
+   "outlet": "kyivindependent",
+   "url": "https://kyivindependent.com/news-archive/rss/",
+   "topic": "politik",
+   "language": "en",
+   "scope": "international"
   }
  ]
 }

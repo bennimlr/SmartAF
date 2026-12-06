@@ -112,6 +112,26 @@ final class NewsTests: XCTestCase {
         XCTAssertEqual(Clusterer.stories(from: [a, b]).count, 2)
     }
 
+    func testGoogleNewsTitlesLoseOutletSuffix() {
+        let rss = """
+        <rss><channel><item><title>Oil prices rise as talks stall - Reuters</title><link>https://news.google.com/rss/articles/abc</link>
+        <description>&lt;a href="x"&gt;Oil&lt;/a&gt;</description><pubDate>Sun, 06 Dec 2026 11:00:00 GMT</pubDate></item></channel></rss>
+        """
+        let feed = Feed(id: "r", name: "Reuters", outlet: "reuters", url: URL(string: "https://news.google.com/rss/search?q=site:reuters.com")!, topic: .wirtschaft, language: "en", scope: nil, paid: nil)
+        let now = FeedParser.date("Sun, 06 Dec 2026 12:00:00 GMT")!
+        let list = FeedLoader.articles(from: FeedParser.parse(Data(rss.utf8)), feed: feed, now: now, maxAge: 86400)
+        XCTAssertEqual(list.first?.title, "Oil prices rise as talks stall")
+        XCTAssertEqual(list.first?.summary, "")
+    }
+
+    func testPortfolioHasMajorOutlets() throws {
+        let c = try Catalog.load()
+        for id in ["ft", "economist", "guardian", "reuters", "yahoofinance", "bloomberg", "nzz", "lemonde", "politico"] {
+            XCTAssertTrue(c.feeds.contains { $0.outlet == id }, "Kein Feed für \(id)")
+        }
+        XCTAssertGreaterThan(c.feeds.count, 110)
+    }
+
     func testCatalogIsConsistent() throws {
         let c = try Catalog.load()
         XCTAssertGreaterThan(c.feeds.count, 50)
