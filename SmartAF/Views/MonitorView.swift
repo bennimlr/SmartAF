@@ -164,8 +164,10 @@ struct MonitorView: View {
     @AppStorage("monitorColumns") private var showColumns = true
     @AppStorage("monitorConflicts") private var showConflicts = true
     @State private var selectedConflict: String?
-    /// Ausschnitt von Washington bis Peking, Europa in der Mitte
-    @State private var camera: MapCameraPosition = .region(MKCoordinateRegion(center: .init(latitude: 28, longitude: 22), span: .init(latitudeDelta: 115, longitudeDelta: 215)))
+    /// Start: ganze Welt als Globus, Europa in der Mitte. Mit „realistic“ lässt sich die Karte bis zum Globus herauszoomen,
+    /// die flache Karte stoppt vorher.
+    @State private var camera: MapCameraPosition = Self.worldCamera
+    static let worldCamera: MapCameraPosition = .camera(MapCamera(centerCoordinate: .init(latitude: 30, longitude: 20), distance: 26_000_000))
 
     var body: some View {
         let states = Monitor.states(stories: news.stories, info: news.info, layer: layer, period: period)
@@ -196,7 +198,7 @@ struct MonitorView: View {
                             }
                         }
                     }
-                    .mapStyle(.standard(elevation: .flat, emphasis: .muted, pointsOfInterest: .excludingAll, showsTraffic: false))
+                    .mapStyle(.standard(elevation: .realistic, emphasis: .muted, pointsOfInterest: .excludingAll, showsTraffic: false))
                     .environment(\.colorScheme, .dark)
                     legend
                 }
@@ -396,7 +398,7 @@ struct MonitorView: View {
             ForEach(Self.regions, id: \.0) { r in
                 Button(r.0) {
                     withAnimation(.easeInOut(duration: 0.6)) {
-                        camera = .region(MKCoordinateRegion(center: .init(latitude: r.1, longitude: r.2), span: .init(latitudeDelta: r.3, longitudeDelta: r.4)))
+                        camera = r.0 == "Überblick" ? Self.worldCamera : .region(MKCoordinateRegion(center: .init(latitude: r.1, longitude: r.2), span: .init(latitudeDelta: r.3, longitudeDelta: r.4)))
                     }
                 }
                 .buttonStyle(.plain).font(Theme.sans(11.5, weight: .medium)).foregroundStyle(.white.opacity(0.9))
