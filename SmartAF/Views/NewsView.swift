@@ -56,9 +56,15 @@ struct NewsView: View {
     }
 
     /// Für Screenshots: SmartAF -tab news -openTop YES
+    /// Nur einmal pro Start öffnen, sonst käme die Meldung nach „Zurück“ beim nächsten Nachladen wieder
+    @MainActor private static var openedForScreenshot = false
+
     private func openForScreenshot() {
-        guard UserDefaults.standard.bool(forKey: "openTop"), model.openStoryID == nil else { return }
-        if let s = news.top(NewsFilter()).first(where: { $0.outletIDs.count > 1 }) ?? news.top(NewsFilter()).first { model.open(story: s) }
+        guard UserDefaults.standard.bool(forKey: "openTop"), !Self.openedForScreenshot, model.openStoryID == nil else { return }
+        if let s = news.top(NewsFilter()).first(where: { $0.outletIDs.count > 1 }) ?? news.top(NewsFilter()).first {
+            Self.openedForScreenshot = true
+            model.open(story: s)
+        }
     }
 }
 
