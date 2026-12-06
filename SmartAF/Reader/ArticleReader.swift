@@ -23,7 +23,7 @@ final class ArticleController: NSObject, WKNavigationDelegate, WKUIDelegate {
     private var url: URL
     private var extracted: (title: String, html: String)?
 
-    static let readability: String = {
+    nonisolated static let readability: String = {
         guard let u = Bundle.main.url(forResource: "Readability", withExtension: "js"),
               let s = try? String(contentsOf: u, encoding: .utf8) else { return "" }
         return s
