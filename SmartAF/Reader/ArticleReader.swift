@@ -5,11 +5,15 @@ import Observation
 /// Lädt eine Webseite in der App und zeigt den Artikeltext im Lesemodus (Mozilla Readability).
 /// Klappt das nicht, bleibt die Originalseite sichtbar. Nie ein externes Fenster.
 @MainActor @Observable
-final class ArticleController: NSObject, WKNavigationDelegate, WKUIDelegate {
+final class ArticleController: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
     enum Mode { case reader, web }
     enum State: Equatable { case loading, ready, failed(String) }
 
-    let webView: WKWebView
+    let webView: ReaderWebView
+    /// Text ist ausgewählt (für den Markieren-Knopf)
+    private(set) var hasSelection = false
+    /// Gespeicherte Markierungen, die nach dem Rendern wieder angezeigt werden
+    var savedQuotes: () -> [String] = { [] }
     private(set) var mode: Mode = .reader
     private(set) var state: State = .loading
     private(set) var title = ""
@@ -33,9 +37,10 @@ final class ArticleController: NSObject, WKNavigationDelegate, WKUIDelegate {
         self.url = url
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .default()
-        webView = WKWebView(frame: .zero, configuration: config)
+        webView = ReaderWebView(frame: .zero, configuration: config)
         webView.customUserAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 15_0) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15"
         super.init()
+        config.userContentController.add(WeakScriptHandler(self), name: "smartafSel")
         webView.navigationDelegate = self
         webView.uiDelegate = self
         webView.allowsBackForwardNavigationGestures = true
@@ -74,7 +79,11 @@ final class ArticleController: NSObject, WKNavigationDelegate, WKUIDelegate {
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         if mode == .web { state = .ready; title = webView.title ?? title; return }
-        if extracted != nil { state = .ready; return }   // gerenderter Lesemodus fertig
+        if extracted != nil {   // gerenderter Lesemodus fertig
+            state = .ready
+            Task { await installMarks() }
+            return
+        }
         Task { await extract() }
     }
 
@@ -89,6 +98,42 @@ final class ArticleController: NSObject, WKNavigationDelegate, WKUIDelegate {
     func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration, for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
         if action.targetFrame == nil { webView.load(action.request) }
         return nil
+    }
+
+    // MARK: Markieren
+
+    nonisolated func userContentController(_ c: WKUserContentController, didReceive message: WKScriptMessage) {
+        let on = message.body as? Bool ?? false
+        MainActor.assumeIsolated {
+            self.hasSelection = on
+            self.webView.hasSelection = on
+        }
+    }
+
+    private func installMarks() async {
+        _ = try? await webView.evaluateJavaScript(ReaderWebView.markScript)
+        for q in savedQuotes() {
+            let js = "window.smartaf.mark(\(Self.jsString(q)))"
+            _ = try? await webView.evaluateJavaScript(js)
+        }
+    }
+
+    /// Markiert die aktuelle Auswahl im Lesemodus und gibt den Text zurück.
+    func markSelection() async -> String? {
+        if mode == .web {
+            // Auf der Originalseite: nur den Text übernehmen
+            let t = try? await webView.evaluateJavaScript("window.getSelection().toString()") as? String
+            return t.flatMap { $0.isEmpty ? nil : $0 }
+        }
+        let t = try? await webView.evaluateJavaScript("window.smartaf ? window.smartaf.markSelection() : ''") as? String
+        hasSelection = false
+        return t.flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 }
+    }
+
+    nonisolated static func jsString(_ s: String) -> String {
+        let data = (try? JSONSerialization.data(withJSONObject: [s])) ?? Data("[\"\"]".utf8)
+        let arr = String(data: data, encoding: .utf8) ?? "[\"\"]"
+        return String(arr.dropFirst().dropLast())
     }
 
     // MARK: Lesemodus
@@ -155,7 +200,11 @@ enum ReaderTemplate {
 }
 
 struct WebViewHost: NSViewRepresentable {
-    let webView: WKWebView
+    let webView: ReaderWebView
+    /// Text ist ausgewählt (für den Markieren-Knopf)
+    private(set) var hasSelection = false
+    /// Gespeicherte Markierungen, die nach dem Rendern wieder angezeigt werden
+    var savedQuotes: () -> [String] = { [] }
     func makeNSView(context: Context) -> WKWebView { webView }
     func updateNSView(_ nsView: WKWebView, context: Context) {}
 }
@@ -163,16 +212,25 @@ struct WebViewHost: NSViewRepresentable {
 struct ArticleReaderView: View {
     let target: ReaderTarget
     @Environment(AppModel.self) private var model
+    @Environment(\.modelContext) private var context
     @State private var controller: ArticleController
+    @State private var editing: Highlight?
+    @AppStorage("readerPanel") private var showPanel = true
 
     init(target: ReaderTarget) {
         self.target = target
         _controller = State(initialValue: ArticleController(url: target.url))
     }
 
+    private var resolved: ReaderTarget {
+        var t = target
+        if t.title.isEmpty { t.title = controller.title }
+        return t
+    }
+
     var body: some View {
         VStack(spacing: 0) {
-            ReaderToolbar(target: target) {
+            ReaderToolbar(target: resolved) {
                 if controller.readerAvailable {
                     Picker("", selection: Binding(get: { controller.mode }, set: { controller.show($0) })) {
                         Text("Lesemodus").tag(ArticleController.Mode.reader)
@@ -180,27 +238,50 @@ struct ArticleReaderView: View {
                     }
                     .pickerStyle(.segmented).fixedSize()
                 }
+                Button { Task { await mark(withNote: false) } } label: { Label("Markieren", systemImage: "highlighter") }
+                    .buttonStyle(.plain).foregroundStyle(controller.hasSelection ? Theme.amber : Theme.mute)
+                    .keyboardShortcut("h", modifiers: [.command, .shift])
+                    .help("Ausgewählten Text markieren (⇧⌘H)")
+                Button { showPanel.toggle() } label: { Image(systemName: "sidebar.right") }
+                    .buttonStyle(.plain).foregroundStyle(showPanel ? Theme.accent : Theme.mute).help("Markierungen und Notizen")
             }
-            ZStack {
-                WebViewHost(webView: controller.webView)
-                    .opacity(controller.state == .loading && controller.mode == .reader ? 0 : 1)
-                switch controller.state {
-                case .loading where controller.mode == .reader:
-                    VStack(spacing: 10) { ProgressView(); Text("Artikel wird geladen …").font(Theme.sans(13)).foregroundStyle(Theme.mute) }
-                case .failed(let msg):
-                    VStack(spacing: 8) {
-                        Text("Seite konnte nicht geladen werden").font(Theme.serif(20, weight: .semibold))
-                        Text(msg).font(Theme.sans(12)).foregroundStyle(Theme.mute)
+            HStack(spacing: 0) {
+                ZStack {
+                    WebViewHost(webView: controller.webView)
+                        .opacity(controller.state == .loading && controller.mode == .reader ? 0 : 1)
+                    switch controller.state {
+                    case .loading where controller.mode == .reader:
+                        VStack(spacing: 10) { ProgressView(); Text("Artikel wird geladen …").font(Theme.sans(13)).foregroundStyle(Theme.mute) }
+                    case .failed(let msg):
+                        VStack(spacing: 8) {
+                            Text("Seite konnte nicht geladen werden").font(Theme.serif(20, weight: .semibold))
+                            Text(msg).font(Theme.sans(12)).foregroundStyle(Theme.mute)
+                        }
+                        .padding(30).background(Theme.bg)
+                    default: EmptyView()
                     }
-                    .padding(30).background(Theme.bg)
-                default: EmptyView()
+                }
+                if showPanel {
+                    Divider().overlay(Theme.line)
+                    HighlightPanel(url: target.url, onEdit: { editing = $0 }).frame(width: 300)
                 }
             }
         }
+        .sheet(item: $editing) { h in HighlightEditor(highlight: h) }
         .onAppear {
+            let url = target.url
+            let ctx = context
+            controller.savedQuotes = { Library(context: ctx).highlights(for: url).map(\.quote) }
             controller.onPDF = { url in model.read(ReaderTarget(url: url, title: target.title, source: target.source, kind: .pdf), replace: true) }
             controller.onLink = { url in model.read(ReaderTarget(url: url)) }
+            controller.webView.onMarkRequest = { withNote in Task { await mark(withNote: withNote) } }
         }
+    }
+
+    private func mark(withNote: Bool) async {
+        guard let text = await controller.markSelection() else { return }
+        let h = Library(context: context).highlight(resolved, quote: text)
+        if withNote { editing = h }
     }
 }
 
@@ -218,6 +299,7 @@ struct ReaderToolbar<Extra: View>: View {
             Text(target.source ?? target.url.host() ?? "").font(Theme.sans(12, weight: .semibold)).foregroundStyle(Theme.mute).textCase(.uppercase).lineLimit(1)
             Spacer()
             extra
+            SaveButton(target: target)
             ShareLink(item: target.url) { Image(systemName: "square.and.arrow.up") }.buttonStyle(.plain).foregroundStyle(Theme.mute)
         }
         .padding(.horizontal, 20).padding(.vertical, 9)

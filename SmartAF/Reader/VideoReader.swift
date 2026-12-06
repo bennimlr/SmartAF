@@ -2,6 +2,7 @@ import SwiftUI
 import AppKit
 import WebKit
 import Observation
+import SwiftData
 
 /// YouTube-Video in der App (youtube-nocookie) mit den Untertiteln des Videos als mitlaufendes Transkript.
 /// Das Transkript ist die Untertitelspur, die der Player selbst lädt. Hat ein Video keine, gibt es keins.
@@ -150,6 +151,14 @@ final class WeakScriptHandler: NSObject, WKScriptMessageHandler {
 struct VideoReaderView: View {
     let target: ReaderTarget
     @State private var video = VideoController()
+    @Environment(\.modelContext) private var context
+    @Query private var highlights: [Highlight]
+
+    init(target: ReaderTarget) {
+        self.target = target
+        let s = target.url.absoluteString
+        _highlights = Query(filter: #Predicate<Highlight> { $0.url == s })
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -169,7 +178,11 @@ struct VideoReaderView: View {
                         .background(.black)
                     TranscriptList(lines: video.transcript, time: video.time, title: video.title.isEmpty ? target.title : video.title,
                                    emptyText: video.tracks == nil ? "Das Transkript erscheint, sobald das Video läuft." : (video.tracks == [] ? "Dieses Video hat keine Untertitel." : "Untertitel werden geladen …"),
-                                   label: nil) { video.seek($0) }
+                                   label: nil, marked: Set(highlights.compactMap(\.timestamp)),
+                                   onMark: { line in
+                                       var t = target; if t.title.isEmpty { t.title = video.title }
+                                       Library(context: context).highlight(t, quote: line.text, timestamp: line.start)
+                                   }) { video.seek($0) }
                 }
             }
         }
@@ -187,6 +200,8 @@ struct TranscriptList: View {
     let emptyText: String
     /// z. B. „Automatische Abschrift (Apple, auf diesem Mac)“
     let label: String?
+    var marked: Set<Double> = []
+    var onMark: ((TranscriptLine) -> Void)?
     let seek: (Double) -> Void
     @State private var query = ""
     @State private var follow = true
@@ -220,10 +235,14 @@ struct TranscriptList: View {
                                             .multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
                                     }
                                     .padding(.vertical, 5).padding(.horizontal, 6)
-                                    .background(isCurrent ? Theme.accentSoft : .clear, in: RoundedRectangle(cornerRadius: 6))
+                                    .background(marked.contains(line.start) ? Theme.amberSoft : (isCurrent ? Theme.accentSoft : .clear), in: RoundedRectangle(cornerRadius: 6))
                                     .contentShape(Rectangle())
                                 }
                                 .buttonStyle(.plain)
+                                .contextMenu {
+                                    if let onMark { Button("Markieren") { onMark(line) } }
+                                    Button("Text kopieren") { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(line.text, forType: .string) }
+                                }
                                 .id(line.id)
                             }
                         }

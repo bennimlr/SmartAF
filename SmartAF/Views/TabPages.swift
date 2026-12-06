@@ -23,11 +23,3 @@ struct LearnView: View {
     }
 }
 
-struct LibraryView: View {
-    var body: some View {
-        PageScaffold(kicker: "Deine Sammlung", title: "Bibliothek") {
-            SectionPlaceholder(title: "Gespeicherte Artikel", text: "Artikel, die du speicherst, landen hier.")
-            SectionPlaceholder(title: "Markierungen und Notizen", text: "Deine Markierungen, Ausschnitte und eigenen Notizen.")
-        }
-    }
-}
