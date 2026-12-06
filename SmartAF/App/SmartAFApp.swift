@@ -40,6 +40,7 @@ struct SmartAFApp: App {
                 }
                 Divider()
                 Button("Zurück") { model.goBack() }.keyboardShortcut("[", modifiers: .command)
+                Button("Schnellnotiz") { model.quickNote.toggle() }.keyboardShortcut("n", modifiers: [.command, .shift])
                 Divider()
                 Button("Suchen …") { model.showPalette.toggle() }.keyboardShortcut("k", modifiers: .command)
                 Button("Neu laden") { Task { await news.refresh() } }.keyboardShortcut("r", modifiers: .command)

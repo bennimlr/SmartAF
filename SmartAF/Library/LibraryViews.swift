@@ -49,6 +49,8 @@ struct HighlightPanel: View {
                 ForEach(highlights) { h in
                     HighlightCard(highlight: h, showSource: false).onTapGesture { onEdit(h) }
                 }
+                PageNotesSection(url: url)
+                Text("Schnellnotiz zu dieser Seite: ⇧⌘N · Haftnotiz auf die Seite: ⇧⌘J").font(Theme.sans(11)).foregroundStyle(Theme.faint)
             }
             .padding(18)
             .frame(maxWidth: .infinity, alignment: .leading)

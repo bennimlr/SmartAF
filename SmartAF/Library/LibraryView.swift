@@ -136,27 +136,73 @@ struct NotesView: View {
     let query: String
     @Query(sort: \Note.updatedAt, order: .reverse) private var notes: [Note]
     @Environment(\.modelContext) private var context
+    @Environment(AppModel.self) private var model
     @State private var selection: Note.ID?
+    @AppStorage("notesBoard") private var board = false
+
+    private var list: [Note] {
+        notes.filter { matches(query, $0.title, $0.body, $0.itemTitle ?? "") }
+            .sorted { ($0.pinned ? 1 : 0, $0.updatedAt) > ($1.pinned ? 1 : 0, $1.updatedAt) }
+    }
 
     var body: some View {
-        let list = notes.filter { matches(query, $0.title, $0.body) }
-        HStack(spacing: 0) {
-            VStack(alignment: .leading, spacing: 0) {
-                Button { selection = Library(context: context).newNote().id } label: { Label("Neue Notiz", systemImage: "square.and.pencil") }
-                    .buttonStyle(.plain).foregroundStyle(Theme.accent).padding(12)
+        VStack(spacing: 0) {
+            HStack(spacing: 12) {
+                Button { let n = Library(context: context).newNote(); selection = n.id; board = false } label: { Label("Neue Notiz", systemImage: "square.and.pencil") }
+                    .buttonStyle(.plain).foregroundStyle(Theme.accent)
                     .keyboardShortcut("n", modifiers: .command)
-                Divider().overlay(Theme.line)
-                List(list, selection: $selection) { n in
+                Text("Schnellnotiz von überall: ⇧⌘N").font(Theme.sans(11.5)).foregroundStyle(Theme.faint)
+                Spacer()
+                Picker("", selection: $board) {
+                    Label("Liste", systemImage: "list.bullet").tag(false)
+                    Label("Pinnwand", systemImage: "square.grid.2x2").tag(true)
+                }
+                .pickerStyle(.segmented).fixedSize()
+            }
+            .padding(.horizontal, 14).padding(.vertical, 10)
+            Divider().overlay(Theme.line)
+            if board { pinboard } else { split }
+        }
+        .onAppear { if selection == nil { selection = list.first?.id } }
+    }
+
+    private var pinboard: some View {
+        ScrollView {
+            if list.isEmpty {
+                EmptyHint(text: "Noch keine Notizen. ⌘N für eine neue, ⇧⌘N für eine Schnellnotiz.")
+            }
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 220), spacing: 16)], spacing: 16) {
+                ForEach(list) { n in
+                    NoteCard(note: n)
+                        .onTapGesture { selection = n.id; board = false }
+                        .contextMenu { noteMenu(n) }
+                }
+            }
+            .padding(24)
+        }
+    }
+
+    private var split: some View {
+        HStack(spacing: 0) {
+            List(list, selection: $selection) { n in
+                HStack(spacing: 8) {
+                    Circle().fill(hexColor(NoteColor(n.color).hex)).frame(width: 9, height: 9)
+                        .overlay(Circle().strokeBorder(.black.opacity(0.15)))
                     VStack(alignment: .leading, spacing: 2) {
                         Text(n.displayTitle).font(Theme.sans(13, weight: .semibold)).lineLimit(1)
-                        Text(n.updatedAt.dayHM).font(Theme.mono(10.5)).foregroundStyle(Theme.faint)
+                        HStack(spacing: 4) {
+                            if n.pinned { Image(systemName: "pin.fill") }
+                            if n.isSticky { Image(systemName: "note.text") }
+                            Text(n.updatedAt.dayHM)
+                        }
+                        .font(Theme.mono(10.5)).foregroundStyle(Theme.faint)
                     }
-                    .tag(n.id)
-                    .contextMenu { Button("Löschen", role: .destructive) { Library(context: context).delete(n) } }
                 }
-                .listStyle(.sidebar)
-                .scrollContentBackground(.hidden)
+                .tag(n.id)
+                .contextMenu { noteMenu(n) }
             }
+            .listStyle(.sidebar)
+            .scrollContentBackground(.hidden)
             .frame(width: 260)
             .background(Theme.bar)
             Divider().overlay(Theme.line)
@@ -167,18 +213,39 @@ struct NotesView: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .onAppear { if selection == nil { selection = notes.first?.id } }
+    }
+
+    @ViewBuilder private func noteMenu(_ n: Note) -> some View {
+        Button(n.pinned ? "Nicht mehr anheften" : "Anheften") { n.pinned.toggle(); try? context.save() }
+        Menu("Farbe") {
+            ForEach(NoteColor.allCases) { c in Button(c.name) { n.color = c.rawValue; try? context.save() } }
+        }
+        if let t = n.target { Button("Seite öffnen") { model.read(t) } }
+        Divider()
+        Button("Löschen", role: .destructive) { Library(context: context).delete(n) }
     }
 }
 
 struct NoteEditor: View {
     @Bindable var note: Note
+    @Environment(AppModel.self) private var model
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 12) {
+                ColorDots(selection: Binding(get: { NoteColor(note.color) }, set: { note.color = $0.rawValue }))
+                Toggle(isOn: $note.pinned) { Label("Angeheftet", systemImage: "pin") }.toggleStyle(.button).controlSize(.small)
+                Spacer()
+                if let t = note.target {
+                    Button { model.read(t) } label: { Label(note.itemTitle ?? "Seite öffnen", systemImage: note.isSticky ? "note.text" : "link").lineLimit(1) }
+                        .buttonStyle(.plain).font(Theme.sans(12)).foregroundStyle(Theme.accent)
+                        .help(note.isSticky ? "Haftnotiz auf dieser Seite – öffnen" : "Zugehörige Seite öffnen")
+                }
+            }
             TextField("Titel", text: $note.title).textFieldStyle(.plain).font(Theme.serif(26, weight: .bold))
             Text("Zuletzt geändert " + note.updatedAt.dayHM).font(Theme.mono(11)).foregroundStyle(Theme.faint)
             TextEditor(text: $note.body).font(Theme.serif(16)).scrollContentBackground(.hidden)
+                .padding(10).background(hexColor(NoteColor(note.color).hex).opacity(0.35), in: RoundedRectangle(cornerRadius: 8))
         }
         .padding(28)
         .frame(maxWidth: Theme.readingWidth + 80, alignment: .leading)
@@ -206,5 +273,9 @@ enum DemoLibrary {
         lib.toggleSaved(t)
         lib.highlight(t, quote: "Charlemagne was king of the Franks (768–814) and emperor (800–814).", note: "Kaiserkrönung 800 in Rom: Beginn des Heiligen Römischen Reichs?")
         lib.newNote(body: "Fragen zur Karolingerzeit\nWie hat Karl der Große Bildung gefördert?")
+        lib.newNote(body: "Aachen: warum gerade dort die Pfalz?", page: t, posY: 0.2, color: .rosa)
+        let p = lib.newNote(body: "Lernplan Dezember\n– Kalter Krieg fertig\n– Börse Schritt 2\n– Statistik-Kurs anfangen", color: .gruen)
+        p.pinned = true
+        lib.newNote(body: "ETF vs. Einzelaktie: Kosten vergleichen (TER)", color: .blau)
     }
 }
