@@ -82,7 +82,7 @@ enum Background {
         for c in inText { for (i, t) in c.tags.enumerated() { add(t, i == 0 ? 2 : 1, c.label) } }
         for id in countries.prefix(2) {
             let name = Geo.byID[id]?.name ?? id
-            for t in countryTags[id] ?? [] { add(t, 3, name) }
+            for t in countryTags[id] ?? [] { add(t, 2, name) }
         }
         guard !weights.isEmpty else { return [] }
 
