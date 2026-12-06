@@ -1455,6 +1455,27 @@
     "label": "Centre-left",
     "basis": "eurotopics"
    }
+  },
+  {
+   "id": "cnbc",
+   "name": "CNBC",
+   "match": [
+    "cnbc"
+   ],
+   "country": "US",
+   "type": "private-tv",
+   "political": false
+  },
+  {
+   "id": "ezb",
+   "name": "Europäische Zentralbank",
+   "match": [
+    "ezb",
+    "ecb"
+   ],
+   "country": "EU",
+   "type": "official",
+   "political": false
   }
  ]
 }

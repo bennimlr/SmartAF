@@ -1,0 +1,834 @@
+{
+ "version": 2,
+ "feeds": [
+  {
+   "id": "our-world-in-data",
+   "name": "Our World in Data",
+   "outlet": "owid",
+   "url": "https://ourworldindata.org/atom.xml",
+   "topic": "politik",
+   "language": "en",
+   "scope": "international"
+  },
+  {
+   "id": "the-guardian-economics",
+   "name": "The Guardian – Economics",
+   "outlet": "guardian",
+   "url": "https://www.theguardian.com/business/economics/rss",
+   "topic": "wirtschaft",
+   "language": "en"
+  },
+  {
+   "id": "the-guardian-society",
+   "name": "The Guardian – Society",
+   "outlet": "guardian",
+   "url": "https://www.theguardian.com/society/rss",
+   "topic": "politik",
+   "language": "en"
+  },
+  {
+   "id": "bbc-business",
+   "name": "BBC – Business",
+   "outlet": "bbc",
+   "url": "https://feeds.bbci.co.uk/news/business/rss.xml",
+   "topic": "wirtschaft",
+   "language": "en"
+  },
+  {
+   "id": "tagesschau-wirtschaft",
+   "name": "tagesschau – Wirtschaft",
+   "outlet": "tagesschau",
+   "url": "https://www.tagesschau.de/wirtschaft/index~rss2.xml",
+   "topic": "wirtschaft",
+   "language": "de"
+  },
+  {
+   "id": "the-economist-leaders",
+   "name": "The Economist – Leaders",
+   "outlet": "economist",
+   "url": "https://www.economist.com/leaders/rss.xml",
+   "topic": "politik",
+   "language": "en",
+   "paid": true
+  },
+  {
+   "id": "the-economist-briefing",
+   "name": "The Economist – Briefing",
+   "outlet": "economist",
+   "url": "https://www.economist.com/briefing/rss.xml",
+   "topic": "politik",
+   "language": "en",
+   "paid": true
+  },
+  {
+   "id": "the-economist-finance-economics",
+   "name": "The Economist – Finance & economics",
+   "outlet": "economist",
+   "url": "https://www.economist.com/finance-and-economics/rss.xml",
+   "topic": "wirtschaft",
+   "language": "en",
+   "paid": true
+  },
+  {
+   "id": "the-economist-international",
+   "name": "The Economist – International",
+   "outlet": "economist",
+   "url": "https://www.economist.com/international/rss.xml",
+   "topic": "politik",
+   "language": "en",
+   "scope": "international",
+   "paid": true
+  },
+  {
+   "id": "financial-times-world",
+   "name": "Financial Times – World",
+   "outlet": "ft",
+   "url": "https://www.ft.com/world?format=rss",
+   "topic": "politik",
+   "language": "en",
+   "scope": "international",
+   "paid": true
+  },
+  {
+   "id": "financial-times-global-economy",
+   "name": "Financial Times – Global Economy",
+   "outlet": "ft",
+   "url": "https://www.ft.com/global-economy?format=rss",
+   "topic": "wirtschaft",
+   "language": "en",
+   "scope": "international",
+   "paid": true
+  },
+  {
+   "id": "new-york-times-world",
+   "name": "New York Times – World",
+   "outlet": "nyt",
+   "url": "https://rss.nytimes.com/services/xml/rss/nyt/World.xml",
+   "topic": "politik",
+   "language": "en",
+   "scope": "international",
+   "paid": true
+  },
+  {
+   "id": "new-york-times-economy",
+   "name": "New York Times – Economy",
+   "outlet": "nyt",
+   "url": "https://rss.nytimes.com/services/xml/rss/nyt/Economy.xml",
+   "topic": "wirtschaft",
+   "language": "en",
+   "paid": true
+  },
+  {
+   "id": "washington-post-world",
+   "name": "Washington Post – World",
+   "outlet": "wapo",
+   "url": "https://feeds.washingtonpost.com/rss/world",
+   "topic": "politik",
+   "language": "en",
+   "scope": "international",
+   "paid": true
+  },
+  {
+   "id": "washington-post-politics",
+   "name": "Washington Post – Politics",
+   "outlet": "wapo",
+   "url": "https://feeds.washingtonpost.com/rss/politics",
+   "topic": "politik",
+   "language": "en",
+   "scope": "national",
+   "paid": true
+  },
+  {
+   "id": "suddeutsche-politik",
+   "name": "Süddeutsche – Politik",
+   "outlet": "sz",
+   "url": "https://rss.sueddeutsche.de/rss/Politik",
+   "topic": "politik",
+   "language": "de",
+   "scope": "national",
+   "paid": true
+  },
+  {
+   "id": "zeit-politik",
+   "name": "ZEIT – Politik",
+   "outlet": "zeit",
+   "url": "https://newsfeed.zeit.de/politik/index",
+   "topic": "politik",
+   "language": "de",
+   "scope": "national",
+   "paid": true
+  },
+  {
+   "id": "spiegel-ausland",
+   "name": "SPIEGEL – Ausland",
+   "outlet": "spiegel",
+   "url": "https://www.spiegel.de/ausland/index.rss",
+   "topic": "politik",
+   "language": "de",
+   "scope": "international",
+   "paid": true
+  },
+  {
+   "id": "der-standard-international",
+   "name": "Der Standard – International",
+   "outlet": "derstandard",
+   "url": "https://www.derstandard.at/rss/international",
+   "topic": "politik",
+   "language": "de",
+   "scope": "international",
+   "paid": true
+  },
+  {
+   "id": "quanta-magazine",
+   "name": "Quanta Magazine",
+   "outlet": "quanta",
+   "url": "https://www.quantamagazine.org/feed/",
+   "topic": "wissenschaft",
+   "language": "en"
+  },
+  {
+   "id": "spektrum-de",
+   "name": "Spektrum.de",
+   "outlet": "spektrum",
+   "url": "https://www.spektrum.de/alias/rss/spektrum-de-rss-feed/996406",
+   "topic": "wissenschaft",
+   "language": "de"
+  },
+  {
+   "id": "quarks",
+   "name": "Quarks",
+   "outlet": "quarks",
+   "url": "https://www.quarks.de/feed/",
+   "topic": "wissenschaft",
+   "language": "de"
+  },
+  {
+   "id": "the-conversation",
+   "name": "The Conversation",
+   "outlet": "conversation",
+   "url": "https://theconversation.com/global/articles.atom",
+   "topic": "wissenschaft",
+   "language": "en"
+  },
+  {
+   "id": "science-orf-at",
+   "name": "science.ORF.at",
+   "outlet": "orf",
+   "url": "https://rss.orf.at/science.xml",
+   "topic": "wissenschaft",
+   "language": "de"
+  },
+  {
+   "id": "tagesschau-wissen",
+   "name": "tagesschau – Wissen",
+   "outlet": "tagesschau",
+   "url": "https://www.tagesschau.de/wissen/index~rss2.xml",
+   "topic": "wissenschaft",
+   "language": "de"
+  },
+  {
+   "id": "zdf-wissen",
+   "name": "ZDF – Wissen",
+   "outlet": "zdf",
+   "url": "https://www.zdf.de/rss/zdf/wissen",
+   "topic": "wissenschaft",
+   "language": "de"
+  },
+  {
+   "id": "bbc-science-environment",
+   "name": "BBC – Science & Environment",
+   "outlet": "bbc",
+   "url": "https://feeds.bbci.co.uk/news/science_and_environment/rss.xml",
+   "topic": "wissenschaft",
+   "language": "en"
+  },
+  {
+   "id": "the-guardian-science",
+   "name": "The Guardian – Science",
+   "outlet": "guardian",
+   "url": "https://www.theguardian.com/science/rss",
+   "topic": "wissenschaft",
+   "language": "en"
+  },
+  {
+   "id": "the-economist-science-technology",
+   "name": "The Economist – Science & technology",
+   "outlet": "economist",
+   "url": "https://www.economist.com/science-and-technology/rss.xml",
+   "topic": "technik",
+   "language": "en",
+   "paid": true
+  },
+  {
+   "id": "new-york-times-science",
+   "name": "New York Times – Science",
+   "outlet": "nyt",
+   "url": "https://rss.nytimes.com/services/xml/rss/nyt/Science.xml",
+   "topic": "wissenschaft",
+   "language": "en",
+   "paid": true
+  },
+  {
+   "id": "new-york-times-space",
+   "name": "New York Times – Space",
+   "outlet": "nyt",
+   "url": "https://rss.nytimes.com/services/xml/rss/nyt/Space.xml",
+   "topic": "wissenschaft",
+   "language": "en",
+   "paid": true
+  },
+  {
+   "id": "financial-times-science",
+   "name": "Financial Times – Science",
+   "outlet": "ft",
+   "url": "https://www.ft.com/science?format=rss",
+   "topic": "wissenschaft",
+   "language": "en",
+   "paid": true
+  },
+  {
+   "id": "suddeutsche-wissen",
+   "name": "Süddeutsche – Wissen",
+   "outlet": "sz",
+   "url": "https://rss.sueddeutsche.de/rss/Wissen",
+   "topic": "wissenschaft",
+   "language": "de",
+   "paid": true
+  },
+  {
+   "id": "spiegel-wissenschaft",
+   "name": "SPIEGEL – Wissenschaft",
+   "outlet": "spiegel",
+   "url": "https://www.spiegel.de/wissenschaft/index.rss",
+   "topic": "wissenschaft",
+   "language": "de",
+   "paid": true
+  },
+  {
+   "id": "der-standard-wissenschaft",
+   "name": "Der Standard – Wissenschaft",
+   "outlet": "derstandard",
+   "url": "https://www.derstandard.at/rss/wissenschaft",
+   "topic": "wissenschaft",
+   "language": "de",
+   "paid": true
+  },
+  {
+   "id": "ars-technica-features",
+   "name": "Ars Technica – Features",
+   "outlet": "arstechnica",
+   "url": "https://feeds.arstechnica.com/arstechnica/features",
+   "topic": "technik",
+   "language": "en"
+  },
+  {
+   "id": "the-guardian-technology",
+   "name": "The Guardian – Technology",
+   "outlet": "guardian",
+   "url": "https://www.theguardian.com/technology/rss",
+   "topic": "technik",
+   "language": "en"
+  },
+  {
+   "id": "bbc-technology",
+   "name": "BBC – Technology",
+   "outlet": "bbc",
+   "url": "https://feeds.bbci.co.uk/news/technology/rss.xml",
+   "topic": "technik",
+   "language": "en"
+  },
+  {
+   "id": "financial-times-technology",
+   "name": "Financial Times – Technology",
+   "outlet": "ft",
+   "url": "https://www.ft.com/technology?format=rss",
+   "topic": "technik",
+   "language": "en",
+   "paid": true
+  },
+  {
+   "id": "new-york-times-technology",
+   "name": "New York Times – Technology",
+   "outlet": "nyt",
+   "url": "https://rss.nytimes.com/services/xml/rss/nyt/Technology.xml",
+   "topic": "technik",
+   "language": "en",
+   "paid": true
+  },
+  {
+   "id": "washington-post-technology",
+   "name": "Washington Post – Technology",
+   "outlet": "wapo",
+   "url": "https://feeds.washingtonpost.com/rss/business/technology",
+   "topic": "technik",
+   "language": "en",
+   "paid": true
+  },
+  {
+   "id": "smithsonian-arts-culture",
+   "name": "Smithsonian – Arts & Culture",
+   "outlet": "smithsonian",
+   "url": "https://www.smithsonianmag.com/rss/arts-culture/",
+   "topic": "kultur",
+   "language": "en"
+  },
+  {
+   "id": "the-guardian-books",
+   "name": "The Guardian – Books",
+   "outlet": "guardian",
+   "url": "https://www.theguardian.com/books/rss",
+   "topic": "kultur",
+   "language": "en"
+  },
+  {
+   "id": "the-guardian-art-design",
+   "name": "The Guardian – Art & design",
+   "outlet": "guardian",
+   "url": "https://www.theguardian.com/artanddesign/rss",
+   "topic": "kultur",
+   "language": "en"
+  },
+  {
+   "id": "the-economist-culture",
+   "name": "The Economist – Culture",
+   "outlet": "economist",
+   "url": "https://www.economist.com/culture/rss.xml",
+   "topic": "kultur",
+   "language": "en",
+   "paid": true
+  },
+  {
+   "id": "new-york-times-art-design",
+   "name": "New York Times – Art & Design",
+   "outlet": "nyt",
+   "url": "https://rss.nytimes.com/services/xml/rss/nyt/ArtandDesign.xml",
+   "topic": "kultur",
+   "language": "en",
+   "paid": true
+  },
+  {
+   "id": "new-york-times-books",
+   "name": "New York Times – Books",
+   "outlet": "nyt",
+   "url": "https://rss.nytimes.com/services/xml/rss/nyt/Books.xml",
+   "topic": "kultur",
+   "language": "en",
+   "paid": true
+  },
+  {
+   "id": "cnbc-finance",
+   "name": "CNBC – Finance",
+   "outlet": "cnbc",
+   "url": "https://www.cnbc.com/id/10000664/device/rss/rss.html",
+   "topic": "wirtschaft",
+   "language": "en"
+  },
+  {
+   "id": "cnbc-economy",
+   "name": "CNBC – Economy",
+   "outlet": "cnbc",
+   "url": "https://www.cnbc.com/id/20910258/device/rss/rss.html",
+   "topic": "wirtschaft",
+   "language": "en"
+  },
+  {
+   "id": "the-guardian-markets",
+   "name": "The Guardian – Markets",
+   "outlet": "guardian",
+   "url": "https://www.theguardian.com/business/stock-markets/rss",
+   "topic": "wirtschaft",
+   "language": "en"
+  },
+  {
+   "id": "tagesschau-finanzen",
+   "name": "tagesschau – Finanzen",
+   "outlet": "tagesschau",
+   "url": "https://www.tagesschau.de/wirtschaft/finanzen/index~rss2.xml",
+   "topic": "wirtschaft",
+   "language": "de"
+  },
+  {
+   "id": "handelsblatt-finanzen",
+   "name": "Handelsblatt – Finanzen",
+   "outlet": "handelsblatt",
+   "url": "https://www.handelsblatt.com/contentexport/feed/finanzen",
+   "topic": "wirtschaft",
+   "language": "de",
+   "paid": true
+  },
+  {
+   "id": "die-presse-wirtschaft",
+   "name": "Die Presse – Wirtschaft",
+   "outlet": "diepresse",
+   "url": "https://www.diepresse.com/rss/wirtschaft",
+   "topic": "wirtschaft",
+   "language": "de"
+  },
+  {
+   "id": "ezb-pressemitteilungen",
+   "name": "EZB – Pressemitteilungen",
+   "outlet": "ezb",
+   "url": "https://www.ecb.europa.eu/rss/press.html",
+   "topic": "wirtschaft",
+   "language": "en"
+  },
+  {
+   "id": "der-standard-wirtschaft",
+   "name": "Der Standard – Wirtschaft",
+   "outlet": "derstandard",
+   "url": "https://www.derstandard.at/rss/wirtschaft",
+   "topic": "wirtschaft",
+   "language": "de",
+   "paid": true
+  },
+  {
+   "id": "tagesschau",
+   "name": "tagesschau",
+   "outlet": "tagesschau",
+   "url": "https://www.tagesschau.de/index~rss2.xml",
+   "topic": "allgemein",
+   "language": "de"
+  },
+  {
+   "id": "tagesschau-ausland",
+   "name": "tagesschau – Ausland",
+   "outlet": "tagesschau",
+   "url": "https://www.tagesschau.de/ausland/index~rss2.xml",
+   "topic": "allgemein",
+   "language": "de",
+   "scope": "international"
+  },
+  {
+   "id": "zdfheute",
+   "name": "ZDFheute",
+   "outlet": "zdf",
+   "url": "https://www.zdfheute.de/rss/zdf/nachrichten",
+   "topic": "allgemein",
+   "language": "de"
+  },
+  {
+   "id": "orf-news",
+   "name": "ORF News",
+   "outlet": "orf",
+   "url": "https://rss.orf.at/news.xml",
+   "topic": "allgemein",
+   "language": "de"
+  },
+  {
+   "id": "deutsche-welle",
+   "name": "Deutsche Welle",
+   "outlet": "dw",
+   "url": "https://rss.dw.com/rdf/rss-de-all",
+   "topic": "allgemein",
+   "language": "de"
+  },
+  {
+   "id": "bbc-news",
+   "name": "BBC News",
+   "outlet": "bbc",
+   "url": "https://feeds.bbci.co.uk/news/rss.xml",
+   "topic": "allgemein",
+   "language": "en"
+  },
+  {
+   "id": "bbc-world",
+   "name": "BBC – World",
+   "outlet": "bbc",
+   "url": "https://feeds.bbci.co.uk/news/world/rss.xml",
+   "topic": "allgemein",
+   "language": "en",
+   "scope": "international"
+  },
+  {
+   "id": "dw-english",
+   "name": "DW (English)",
+   "outlet": "dw",
+   "url": "https://rss.dw.com/rdf/rss-en-all",
+   "topic": "allgemein",
+   "language": "en"
+  },
+  {
+   "id": "the-guardian",
+   "name": "The Guardian",
+   "outlet": "guardian",
+   "url": "https://www.theguardian.com/international/rss",
+   "topic": "allgemein",
+   "language": "en"
+  },
+  {
+   "id": "the-guardian-world",
+   "name": "The Guardian – World",
+   "outlet": "guardian",
+   "url": "https://www.theguardian.com/world/rss",
+   "topic": "allgemein",
+   "language": "en",
+   "scope": "international"
+  },
+  {
+   "id": "financial-times",
+   "name": "Financial Times",
+   "outlet": "ft",
+   "url": "https://www.ft.com/rss/home/international",
+   "topic": "allgemein",
+   "language": "en",
+   "paid": true
+  },
+  {
+   "id": "financial-times-companies",
+   "name": "Financial Times – Companies",
+   "outlet": "ft",
+   "url": "https://www.ft.com/companies?format=rss",
+   "topic": "wirtschaft",
+   "language": "en",
+   "paid": true
+  },
+  {
+   "id": "financial-times-markets",
+   "name": "Financial Times – Markets",
+   "outlet": "ft",
+   "url": "https://www.ft.com/markets?format=rss",
+   "topic": "wirtschaft",
+   "language": "en",
+   "paid": true
+  },
+  {
+   "id": "financial-times-opinion",
+   "name": "Financial Times – Opinion",
+   "outlet": "ft",
+   "url": "https://www.ft.com/opinion?format=rss",
+   "topic": "allgemein",
+   "language": "en",
+   "paid": true
+  },
+  {
+   "id": "the-economist-the-world-this-week",
+   "name": "The Economist – The world this week",
+   "outlet": "economist",
+   "url": "https://www.economist.com/the-world-this-week/rss.xml",
+   "topic": "allgemein",
+   "language": "en",
+   "scope": "international",
+   "paid": true
+  },
+  {
+   "id": "the-economist-europe",
+   "name": "The Economist – Europe",
+   "outlet": "economist",
+   "url": "https://www.economist.com/europe/rss.xml",
+   "topic": "allgemein",
+   "language": "en",
+   "paid": true
+  },
+  {
+   "id": "the-economist-business",
+   "name": "The Economist – Business",
+   "outlet": "economist",
+   "url": "https://www.economist.com/business/rss.xml",
+   "topic": "wirtschaft",
+   "language": "en",
+   "paid": true
+  },
+  {
+   "id": "new-york-times",
+   "name": "New York Times",
+   "outlet": "nyt",
+   "url": "https://rss.nytimes.com/services/xml/rss/nyt/HomePage.xml",
+   "topic": "allgemein",
+   "language": "en",
+   "paid": true
+  },
+  {
+   "id": "washington-post-u-s",
+   "name": "Washington Post – U.S.",
+   "outlet": "wapo",
+   "url": "https://feeds.washingtonpost.com/rss/national",
+   "topic": "allgemein",
+   "language": "en",
+   "scope": "national",
+   "paid": true
+  },
+  {
+   "id": "suddeutsche-zeitung",
+   "name": "Süddeutsche Zeitung",
+   "outlet": "sz",
+   "url": "https://rss.sueddeutsche.de/rss/Topthemen",
+   "topic": "allgemein",
+   "language": "de",
+   "paid": true
+  },
+  {
+   "id": "der-spiegel",
+   "name": "DER SPIEGEL",
+   "outlet": "spiegel",
+   "url": "https://www.spiegel.de/schlagzeilen/index.rss",
+   "topic": "allgemein",
+   "language": "de",
+   "paid": true
+  },
+  {
+   "id": "die-zeit",
+   "name": "DIE ZEIT",
+   "outlet": "zeit",
+   "url": "https://newsfeed.zeit.de/index",
+   "topic": "allgemein",
+   "language": "de",
+   "paid": true
+  },
+  {
+   "id": "der-standard",
+   "name": "Der Standard",
+   "outlet": "derstandard",
+   "url": "https://www.derstandard.at/rss",
+   "topic": "allgemein",
+   "language": "de",
+   "paid": true
+  },
+  {
+   "id": "faz",
+   "name": "FAZ",
+   "outlet": "faz",
+   "url": "https://www.faz.net/rss/aktuell/",
+   "topic": "allgemein",
+   "language": "de",
+   "paid": true
+  },
+  {
+   "id": "faz-politik",
+   "name": "FAZ – Politik",
+   "outlet": "faz",
+   "url": "https://www.faz.net/rss/aktuell/politik/",
+   "topic": "politik",
+   "language": "de",
+   "paid": true
+  },
+  {
+   "id": "welt",
+   "name": "WELT",
+   "outlet": "welt",
+   "url": "https://www.welt.de/feeds/latest.rss",
+   "topic": "allgemein",
+   "language": "de",
+   "paid": true
+  },
+  {
+   "id": "welt-politik",
+   "name": "WELT – Politik",
+   "outlet": "welt",
+   "url": "https://www.welt.de/feeds/section/politik.rss",
+   "topic": "politik",
+   "language": "de",
+   "paid": true
+  },
+  {
+   "id": "die-presse",
+   "name": "Die Presse",
+   "outlet": "diepresse",
+   "url": "https://www.diepresse.com/rss/",
+   "topic": "allgemein",
+   "language": "de"
+  },
+  {
+   "id": "kurier",
+   "name": "Kurier",
+   "outlet": "kurier",
+   "url": "https://kurier.at/xml/rss",
+   "topic": "allgemein",
+   "language": "de"
+  },
+  {
+   "id": "kleine-zeitung-politik",
+   "name": "Kleine Zeitung – Politik",
+   "outlet": "kleinezeitung",
+   "url": "https://www.kleinezeitung.at/rss/politik",
+   "topic": "politik",
+   "language": "de"
+  },
+  {
+   "id": "salzburger-nachrichten",
+   "name": "Salzburger Nachrichten",
+   "outlet": "sn",
+   "url": "https://www.sn.at/xml/rss",
+   "topic": "allgemein",
+   "language": "de"
+  },
+  {
+   "id": "taz",
+   "name": "taz",
+   "outlet": "taz",
+   "url": "https://taz.de/!p4608;rss/",
+   "topic": "allgemein",
+   "language": "de"
+  },
+  {
+   "id": "tagesspiegel",
+   "name": "Tagesspiegel",
+   "outlet": "tagesspiegel",
+   "url": "https://www.tagesspiegel.de/contentexport/feed/home",
+   "topic": "allgemein",
+   "language": "de"
+  },
+  {
+   "id": "wall-street-journal-world",
+   "name": "Wall Street Journal – World",
+   "outlet": "wsj",
+   "url": "https://feeds.content.dowjones.io/public/rss/RSSWorldNews",
+   "topic": "allgemein",
+   "language": "en",
+   "scope": "international",
+   "paid": true
+  },
+  {
+   "id": "fox-news-world",
+   "name": "Fox News – World",
+   "outlet": "fox",
+   "url": "https://moxie.foxnews.com/google-publisher/world.xml",
+   "topic": "allgemein",
+   "language": "en",
+   "scope": "international"
+  },
+  {
+   "id": "fox-news-politics",
+   "name": "Fox News – Politics",
+   "outlet": "fox",
+   "url": "https://moxie.foxnews.com/google-publisher/politics.xml",
+   "topic": "politik",
+   "language": "en",
+   "scope": "national"
+  },
+  {
+   "id": "npr-news",
+   "name": "NPR News",
+   "outlet": "npr",
+   "url": "https://feeds.npr.org/1001/rss.xml",
+   "topic": "allgemein",
+   "language": "en"
+  },
+  {
+   "id": "the-independent-world",
+   "name": "The Independent – World",
+   "outlet": "independent",
+   "url": "https://www.independent.co.uk/news/world/rss",
+   "topic": "allgemein",
+   "language": "en",
+   "scope": "international"
+  },
+  {
+   "id": "sky-news-world",
+   "name": "Sky News – World",
+   "outlet": "sky",
+   "url": "https://feeds.skynews.com/feeds/rss/world.xml",
+   "topic": "allgemein",
+   "language": "en",
+   "scope": "international"
+  },
+  {
+   "id": "the-telegraph",
+   "name": "The Telegraph",
+   "outlet": "telegraph",
+   "url": "https://www.telegraph.co.uk/rss.xml",
+   "topic": "allgemein",
+   "language": "en",
+   "paid": true
+  }
+ ]
+}
