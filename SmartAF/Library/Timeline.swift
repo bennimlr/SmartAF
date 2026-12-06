@@ -68,7 +68,7 @@ struct LibraryTimeline: View {
                     ForEach(group.events) { e in row(e) }
                 }
             }
-            .frame(maxWidth: Theme.readingWidth + 80, alignment: .leading)
+            .frame(maxWidth: Theme.contentWidth, alignment: .leading)
             .padding(.horizontal, 40).padding(.bottom, 40)
             .frame(maxWidth: .infinity)
         }
@@ -109,7 +109,6 @@ struct LibraryTimeline: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .disabled(e.target == nil)
     }
 
     private func dayTitle(_ d: Date) -> String {
