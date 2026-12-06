@@ -273,7 +273,7 @@ enum DemoLibrary {
         lib.toggleSaved(t)
         lib.highlight(t, quote: "Charlemagne was king of the Franks (768–814) and emperor (800–814).", note: "Kaiserkrönung 800 in Rom: Beginn des Heiligen Römischen Reichs?")
         lib.newNote(body: "Fragen zur Karolingerzeit\nWie hat Karl der Große Bildung gefördert?")
-        lib.newNote(body: "Aachen: warum gerade dort die Pfalz?", page: t, posY: 0.01, color: .rosa)
+        lib.newNote(body: "Aachen: warum gerade dort die Pfalz?", page: t, posY: 0.004, color: .rosa)
         let p = lib.newNote(body: "Lernplan Dezember\n– Kalter Krieg fertig\n– Börse Schritt 2\n– Statistik-Kurs anfangen", color: .gruen)
         p.pinned = true
         lib.newNote(body: "ETF vs. Einzelaktie: Kosten vergleichen (TER)", color: .blau)

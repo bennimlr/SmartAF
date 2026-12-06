@@ -216,7 +216,7 @@ final class ArticleController: NSObject, WKNavigationDelegate, WKUIDelegate, WKS
         _ = try? await webView.evaluateJavaScript(Stickies.script + ";0")
         do {
             let n = try await webView.evaluateJavaScript(Stickies.renderScript(items, visible: stickiesVisible, focus: focus))
-            NSLog("SmartAF Haftnotizen: %d für Seite, %@ im Dokument", items.count, String(describing: n))
+            if !items.isEmpty { NSLog("SmartAF Haftnotizen: %d für Seite, %@ im Dokument", items.count, String(describing: n)) }
         } catch {
             NSLog("SmartAF Haftnotizen: Fehler %@", error.localizedDescription)
         }
