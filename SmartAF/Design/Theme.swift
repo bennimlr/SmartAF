@@ -86,3 +86,10 @@ enum Motion {
 extension Locale {
     static let de = Locale(identifier: "de_AT")
 }
+
+extension Date {
+    /// „14:05“
+    var hm: String { formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits).locale(.de)) }
+    /// „6. Dez., 14:05“
+    var dayHM: String { formatted(.dateTime.day().month(.abbreviated).hour(.twoDigits(amPM: .omitted)).minute(.twoDigits).locale(.de)) }
+}

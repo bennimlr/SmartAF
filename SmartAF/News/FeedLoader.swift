@@ -38,8 +38,8 @@ struct FeedLoader {
         entries.compactMap { e in
             let title = Plain.plain(e.title, limit: 300)
             guard !title.isEmpty, let link = URL(string: e.link.trimmingCharacters(in: .whitespaces)), link.scheme?.hasPrefix("http") == true else { return nil }
-            // Ohne Datum: als „jetzt“ behandeln, damit Startseiten-Feeds nicht verschwinden
-            let date = min(e.date ?? now, now)
+            // Ohne Datum: einen halben Tag alt, damit solche Einträge nicht ganz oben landen
+            let date = min(e.date ?? now.addingTimeInterval(-12 * 3600), now)
             guard now.timeIntervalSince(date) <= maxAge else { return nil }
             var image = e.image.flatMap { URL(string: $0.replacingOccurrences(of: "&amp;", with: "&")) }
             if image?.scheme == "http" { image = URL(string: "https" + image!.absoluteString.dropFirst(4)) }

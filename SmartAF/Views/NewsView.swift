@@ -1,11 +1,31 @@
 import SwiftUI
 
 struct NewsView: View {
+    @Environment(AppModel.self) private var model
     @Environment(NewsStore.self) private var news
 
     var body: some View {
-        PageScaffold(kicker: "Aus seriösen Quellen", title: "News") {
-            StatusLine()
+        Group {
+            if let id = model.openStoryID, let story = news.story(id) {
+                StoryPage(story: story)
+            } else {
+                overview
+            }
+        }
+        .onChange(of: news.stories.count) { openForScreenshot() }
+        .onAppear { openForScreenshot() }
+    }
+
+    private var overview: some View {
+        let filter = model.newsFilter
+        let top = news.top(filter)
+        let topIDs = Set(top.map(\.id))
+        let rest = news.filtered(filter).filter { !topIDs.contains($0.id) }
+        return PageScaffold(kicker: "Aus seriösen Quellen", title: "News") {
+            VStack(alignment: .leading, spacing: 14) {
+                StatusLine()
+                FilterBar()
+            }
             if news.stories.isEmpty {
                 if news.phase == .loading {
                     ProgressView().frame(maxWidth: .infinity, minHeight: 200)
@@ -13,14 +33,43 @@ struct NewsView: View {
                     SectionPlaceholder(title: "Keine Meldungen", text: "Es konnten keine Feeds geladen werden. Mit ⌘R erneut versuchen.")
                 }
             } else {
+                let breaking = news.breaking()
+                if filter.isEmpty, !breaking.isEmpty { BreakingBanner(stories: breaking) }
+                if !top.isEmpty {
+                    SectionHeader(title: "Top-Meldungen")
+                    TopGrid(stories: top)
+                }
+                SectionHeader(title: "Weitere Meldungen", detail: "\(rest.count)")
+                if rest.isEmpty {
+                    Text("Keine weiteren Meldungen für diesen Filter.").font(Theme.sans(13)).foregroundStyle(Theme.mute)
+                }
                 LazyVStack(alignment: .leading, spacing: 0) {
-                    ForEach(news.stories.prefix(150)) { story in
-                        StoryRow(story: story)
+                    ForEach(rest.prefix(250)) { story in
+                        Button { model.open(story: story) } label: { StoryRow(story: story) }.buttonStyle(.plain)
                         Divider().overlay(Theme.line)
                     }
                 }
             }
         }
+    }
+
+    /// Für Screenshots: SmartAF -tab news -openTop YES
+    private func openForScreenshot() {
+        guard UserDefaults.standard.bool(forKey: "openTop"), model.openStoryID == nil else { return }
+        if let s = news.top(NewsFilter()).first(where: { $0.outletIDs.count > 1 }) ?? news.top(NewsFilter()).first { model.open(story: s) }
+    }
+}
+
+struct SectionHeader: View {
+    let title: String
+    var detail: String?
+    var body: some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(title).font(Theme.serif(24, weight: .semibold))
+            if let detail { Text(detail).font(Theme.sans(13)).foregroundStyle(Theme.faint) }
+            Spacer()
+        }
+        .padding(.top, 6)
     }
 }
 
@@ -37,32 +86,204 @@ struct StatusLine: View {
 
     private var text: String {
         var parts = ["\(news.stories.count) Meldungen aus \(news.articleCount) Berichten"]
-        if let u = news.updated { parts.append("aktualisiert \(u.formatted(date: .omitted, time: .shortened))") }
+        if let u = news.updated { parts.append("aktualisiert \(u.hm)") }
         if !news.failedFeeds.isEmpty { parts.append("\(news.failedFeeds.count) Feeds nicht erreichbar") }
         return parts.joined(separator: " · ")
     }
 }
 
-struct StoryRow: View {
+// MARK: Filter
+
+struct FilterBar: View {
+    @Environment(AppModel.self) private var model
+    @Environment(NewsStore.self) private var news
+
+    var body: some View {
+        @Bindable var model = model
+        VStack(alignment: .leading, spacing: 8) {
+          ChipGroup(label: "Thema", options: Topic.allCases.filter { $0 != .allgemein }.map { ($0.title, $0) }, selection: $model.newsFilter.topic)
+          HStack(spacing: 18) {
+            ChipGroup(label: "Region", options: Region.allCases.map { ($0.title, $0) }, selection: $model.newsFilter.region)
+            Menu {
+                Button("Alle Länder") { model.newsFilter.country = nil }
+                Divider()
+                ForEach(news.availableCountries()) { c in
+                    Button(c.name) { model.newsFilter.country = c.id }
+                }
+            } label: {
+                Text(model.newsFilter.country.flatMap { Geo.byID[$0]?.name } ?? "Land")
+            }
+            .menuStyle(.borderlessButton)
+            .fixedSize()
+            .font(Theme.sans(12.5, weight: .medium))
+            if !model.newsFilter.isEmpty {
+                Button("Zurücksetzen") { model.newsFilter = NewsFilter() }
+                    .buttonStyle(.plain).font(Theme.sans(12.5)).foregroundStyle(Theme.accent)
+            }
+            Spacer()
+          }
+        }
+    }
+}
+
+struct ChipGroup<V: Hashable>: View {
+    let label: String
+    let options: [(String, V)]
+    @Binding var selection: V?
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Text(label).font(Theme.sans(11, weight: .semibold)).foregroundStyle(Theme.faint).textCase(.uppercase).frame(width: 58, alignment: .leading)
+            ForEach(options, id: \.1) { title, value in
+                let on = selection == value
+                Button { selection = on ? nil : value } label: {
+                    Text(title).font(Theme.sans(12.5, weight: on ? .semibold : .regular)).lineLimit(1).fixedSize()
+                        .foregroundStyle(on ? Theme.accent : Theme.fg)
+                        .padding(.horizontal, 9).padding(.vertical, 4)
+                        .background(on ? Theme.accentSoft : .clear, in: Capsule())
+                        .overlay(Capsule().strokeBorder(on ? .clear : Theme.line))
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+}
+
+// MARK: Top
+
+struct BreakingBanner: View {
+    let stories: [Story]
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Kicker(text: "Eilmeldung", color: Theme.amber)
+            ForEach(stories.prefix(3)) { s in
+                Button { model.open(story: s) } label: {
+                    HStack(alignment: .firstTextBaseline, spacing: 10) {
+                        Text(s.first.hm).font(Theme.mono(12)).foregroundStyle(Theme.amber)
+                        Text(s.lead.title).font(Theme.serif(17, weight: .semibold)).multilineTextAlignment(.leading)
+                        Spacer()
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(16)
+        .background(Theme.amberSoft.opacity(0.5), in: RoundedRectangle(cornerRadius: 12))
+    }
+}
+
+struct TopGrid: View {
+    let stories: [Story]
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 22) {
+            if let hero = stories.first {
+                Button { model.open(story: hero) } label: { HeroCard(story: hero) }.buttonStyle(.plain)
+            }
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 24), GridItem(.flexible(), spacing: 24)], alignment: .leading, spacing: 24) {
+                ForEach(stories.dropFirst()) { s in
+                    Button { model.open(story: s) } label: { TopCard(story: s) }.buttonStyle(.plain)
+                }
+            }
+        }
+    }
+}
+
+struct StoryImage: View {
+    let url: URL?
+    var height: CGFloat
+
+    var body: some View {
+        Rectangle().fill(Theme.line.opacity(0.5))
+            .frame(height: height)
+            .overlay {
+                if let url {
+                    AsyncImage(url: url, transaction: Transaction(animation: Motion.fade)) { phase in
+                        if let image = phase.image { image.resizable().scaledToFill() } else { Color.clear }
+                    }
+                } else {
+                    Image(systemName: "newspaper").font(.system(size: 28)).foregroundStyle(Theme.faint)
+                }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 10))
+    }
+}
+
+struct Byline: View {
     let story: Story
     @Environment(NewsStore.self) private var news
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 6) {
-                Text(outletNames).font(Theme.sans(11, weight: .semibold)).foregroundStyle(Theme.mute).textCase(.uppercase)
-                Text("· \(story.latest.formatted(date: .omitted, time: .shortened))").font(Theme.mono(11)).foregroundStyle(Theme.faint)
+        HStack(spacing: 6) {
+            Text(names).font(Theme.sans(11, weight: .semibold)).foregroundStyle(Theme.mute).textCase(.uppercase).lineLimit(1)
+            Text("· \(story.latest.hm)").font(Theme.mono(11)).foregroundStyle(Theme.faint)
+            if story.outletIDs.count > 1 {
+                Text("\(story.outletIDs.count) Medien").font(Theme.sans(10.5, weight: .medium)).foregroundStyle(Theme.accent)
+                    .padding(.horizontal, 6).padding(.vertical, 1).background(Theme.accentSoft, in: Capsule())
             }
-            Text(story.lead.title).font(Theme.serif(19, weight: .semibold)).fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private var names: String {
+        let n = story.outletIDs.compactMap { news.catalog.outlet($0)?.name }
+        return n.count > 3 ? n.prefix(3).joined(separator: ", ") + " +\(n.count - 3)" : n.joined(separator: ", ")
+    }
+}
+
+struct HeroCard: View {
+    let story: Story
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            StoryImage(url: story.articles.lazy.compactMap(\.imageURL).first, height: 320)
+            Byline(story: story)
+            Text(story.lead.title).font(Theme.serif(30, weight: .bold)).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+            if !story.lead.summary.isEmpty {
+                Text(story.lead.summary).font(Theme.serif(16)).foregroundStyle(Theme.mute).lineLimit(3)
+            }
+        }
+        .contentShape(Rectangle())
+    }
+}
+
+struct TopCard: View {
+    let story: Story
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            StoryImage(url: story.articles.lazy.compactMap(\.imageURL).first, height: 170)
+            Byline(story: story)
+            Text(story.lead.title).font(Theme.serif(19, weight: .semibold)).multilineTextAlignment(.leading).lineLimit(3)
             if !story.lead.summary.isEmpty {
                 Text(story.lead.summary).font(Theme.serif(14)).foregroundStyle(Theme.mute).lineLimit(2)
             }
         }
-        .padding(.vertical, 14)
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .contentShape(Rectangle())
     }
+}
 
-    private var outletNames: String {
-        let names = story.outletIDs.compactMap { news.catalog.outlet($0)?.name }
-        return names.count > 3 ? names.prefix(3).joined(separator: ", ") + " +\(names.count - 3)" : names.joined(separator: ", ")
+struct StoryRow: View {
+    let story: Story
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 16) {
+            VStack(alignment: .leading, spacing: 6) {
+                Byline(story: story)
+                Text(story.lead.title).font(Theme.serif(18, weight: .semibold)).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                if !story.lead.summary.isEmpty {
+                    Text(story.lead.summary).font(Theme.serif(14)).foregroundStyle(Theme.mute).lineLimit(2)
+                }
+            }
+            Spacer(minLength: 0)
+            if let img = story.articles.lazy.compactMap(\.imageURL).first {
+                StoryImage(url: img, height: 84).frame(width: 128)
+            }
+        }
+        .padding(.vertical, 14)
+        .contentShape(Rectangle())
     }
 }

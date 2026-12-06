@@ -1,0 +1,251 @@
+import SwiftUI
+
+/// Eine Meldung: Zeitung umschalten, Einordnung (Ausrichtung, Vertrauen) und andere Perspektiven.
+struct StoryPage: View {
+    let story: Story
+    @Environment(AppModel.self) private var model
+    @Environment(NewsStore.self) private var news
+    @State private var reading: Article?
+
+    private var current: Article {
+        story.articles.first { $0.id == model.selectedArticleID } ?? story.lead
+    }
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    Button { model.openStoryID = nil } label: { Label("Zurück", systemImage: "chevron.left") }
+                        .buttonStyle(.plain).font(Theme.sans(13)).foregroundStyle(Theme.mute)
+                    OutletSwitcher(story: story)
+                    article
+                    if story.articles.count > 1 {
+                        SectionHeader(title: "Alle Berichte", detail: "\(story.articles.count)")
+                        ForEach(story.articles) { a in ReportRow(article: a, selected: a.id == current.id) }
+                    }
+                }
+                .frame(maxWidth: Theme.readingWidth + 80, alignment: .leading)
+                .padding(.horizontal, 40).padding(.vertical, 28)
+                .frame(maxWidth: .infinity)
+            }
+            Divider().overlay(Theme.line)
+            ScrollView { SidePanel(story: story, current: current).padding(22) }
+                .frame(width: 330)
+                .background(Theme.bar)
+        }
+        .sheet(item: $reading) { a in WebSheet(article: a) }
+    }
+
+    private var article: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 8) {
+                Text(news.catalog.outlet(current.outletID)?.name ?? "").font(Theme.sans(12, weight: .semibold)).foregroundStyle(Theme.mute).textCase(.uppercase)
+                Text(current.published.dayHM).font(Theme.mono(11.5)).foregroundStyle(Theme.faint)
+                Text(story.topic.title).font(Theme.sans(11)).foregroundStyle(Theme.faint)
+            }
+            Text(current.title).font(Theme.serif(32, weight: .bold)).fixedSize(horizontal: false, vertical: true)
+            if let img = current.imageURL { StoryImage(url: img, height: 300) }
+            if !current.summary.isEmpty {
+                Text(current.summary).font(Theme.serif(18)).lineSpacing(4).fixedSize(horizontal: false, vertical: true)
+            }
+            HStack(spacing: 10) {
+                Button { reading = current } label: { Label("Artikel lesen", systemImage: "book") }
+                    .buttonStyle(.borderedProminent).tint(Theme.accent).controlSize(.large)
+                if news.catalog.feeds.first(where: { $0.id == current.feedID })?.paid == true {
+                    Text("Abo").font(Theme.sans(11, weight: .medium)).foregroundStyle(Theme.mute)
+                        .padding(.horizontal, 6).padding(.vertical, 2).hairline(5)
+                }
+            }
+        }
+    }
+}
+
+/// Reiter für jede Zeitung, die über die Meldung berichtet.
+struct OutletSwitcher: View {
+    let story: Story
+    @Environment(AppModel.self) private var model
+    @Environment(NewsStore.self) private var news
+
+    var body: some View {
+        if story.articles.count > 1 {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 6) {
+                    ForEach(firstPerOutlet) { a in
+                        let on = (model.selectedArticleID ?? story.lead.id) == a.id
+                        Button { model.selectedArticleID = a.id } label: {
+                            HStack(spacing: 5) {
+                                if let l = news.catalog.outlet(a.outletID)?.leaning { LeaningDot(value: l.value) }
+                                Text(news.catalog.outlet(a.outletID)?.name ?? a.outletID)
+                            }
+                            .font(Theme.sans(12.5, weight: on ? .semibold : .regular))
+                            .foregroundStyle(on ? Theme.accent : Theme.fg)
+                            .padding(.horizontal, 10).padding(.vertical, 5)
+                            .background(on ? Theme.accentSoft : .clear, in: Capsule())
+                            .overlay(Capsule().strokeBorder(on ? .clear : Theme.line))
+                            .contentShape(Capsule())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+            .help("Zwischen den Berichten der Zeitungen umschalten")
+        }
+    }
+
+    private var firstPerOutlet: [Article] {
+        var seen = Set<String>()
+        return story.articles.filter { seen.insert($0.outletID).inserted }
+    }
+}
+
+struct ReportRow: View {
+    let article: Article
+    let selected: Bool
+    @Environment(AppModel.self) private var model
+    @Environment(NewsStore.self) private var news
+
+    var body: some View {
+        Button { model.selectedArticleID = article.id } label: {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(news.catalog.outlet(article.outletID)?.name ?? "").font(Theme.sans(11, weight: .semibold)).foregroundStyle(Theme.mute).textCase(.uppercase)
+                Text(article.title).font(Theme.serif(16, weight: selected ? .bold : .regular)).multilineTextAlignment(.leading)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, 8).padding(.horizontal, 10)
+            .background(selected ? Theme.accentSoft : .clear, in: RoundedRectangle(cornerRadius: 8))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+// MARK: Seitenleiste
+
+struct SidePanel: View {
+    let story: Story
+    let current: Article
+    @Environment(AppModel.self) private var model
+    @Environment(NewsStore.self) private var news
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 26) {
+            if let outlet = news.catalog.outlet(current.outletID) {
+                VStack(alignment: .leading, spacing: 10) {
+                    Kicker(text: "Einordnung")
+                    Text(outlet.name).font(Theme.serif(20, weight: .semibold))
+                    LeaningScale(outlets: story.outletIDs.compactMap { news.catalog.outlet($0) }, highlight: outlet.id)
+                    TrustLine(outlet: outlet)
+                }
+            }
+            VStack(alignment: .leading, spacing: 12) {
+                Kicker(text: "Andere Perspektiven", color: Theme.amber)
+                let groups = Desk.perspectives(for: story, in: news.stories, catalog: news.catalog)
+                ForEach(LeaningBucket.allCases) { b in
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack(spacing: 6) { LeaningDot(value: b == .links ? -0.8 : b == .mitteLinks ? -0.33 : b == .mitte ? 0 : b == .mitteRechts ? 0.33 : 0.8); Text(b.title).font(Theme.sans(12, weight: .semibold)) }
+                        if let list = groups[b], !list.isEmpty {
+                            ForEach(list.prefix(3)) { a in
+                                Button { openPerspective(a) } label: {
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(news.catalog.outlet(a.outletID)?.name ?? "").font(Theme.sans(10.5, weight: .semibold)).foregroundStyle(Theme.mute).textCase(.uppercase)
+                                        Text(a.title).font(Theme.serif(14)).multilineTextAlignment(.leading).lineLimit(3)
+                                    }
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        } else {
+                            Text("Kein Bericht gefunden").font(Theme.sans(12)).foregroundStyle(Theme.faint)
+                        }
+                    }
+                }
+            }
+            Text("Ausrichtung: eurotopics (bpb) und AllSides. Vertrauen: Reuters Digital News Report 2026. Belege in den Quelleninfos.")
+                .font(Theme.sans(10.5)).foregroundStyle(Theme.faint)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func openPerspective(_ a: Article) {
+        if story.articles.contains(where: { $0.id == a.id }) {
+            model.selectedArticleID = a.id
+        } else if let s = news.stories.first(where: { $0.articles.contains { $0.id == a.id } }) {
+            model.openStoryID = s.id
+            model.selectedArticleID = a.id
+        }
+    }
+}
+
+/// Farbe je Ausrichtung: blau-violett (links) über grau (Mitte) zu ocker (rechts). Bewusst ohne Parteifarben.
+func leaningColor(_ v: Double) -> Color {
+    switch LeaningBucket(v) {
+    case .links: Color(red: 0.36, green: 0.33, blue: 0.75)
+    case .mitteLinks: Color(red: 0.55, green: 0.55, blue: 0.82)
+    case .mitte: Color(white: 0.6)
+    case .mitteRechts: Color(red: 0.85, green: 0.66, blue: 0.38)
+    case .rechts: Color(red: 0.72, green: 0.47, blue: 0.15)
+    }
+}
+
+struct LeaningDot: View {
+    let value: Double
+    var body: some View { Circle().fill(leaningColor(value)).frame(width: 8, height: 8) }
+}
+
+/// Skala von links bis rechts mit einem Punkt je berichtendem Medium.
+struct LeaningScale: View {
+    let outlets: [Outlet]
+    let highlight: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            GeometryReader { geo in
+                let w = geo.size.width
+                ZStack(alignment: .leading) {
+                    Capsule().fill(LinearGradient(colors: [leaningColor(-0.8), leaningColor(0), leaningColor(0.8)], startPoint: .leading, endPoint: .trailing).opacity(0.35))
+                        .frame(height: 6).offset(y: 0)
+                    ForEach(outlets.filter { $0.leaning != nil }) { o in
+                        let x = (o.leaning!.value + 1) / 2 * w
+                        Circle().fill(leaningColor(o.leaning!.value))
+                            .overlay(Circle().strokeBorder(Theme.fg, lineWidth: o.id == highlight ? 2 : 0))
+                            .frame(width: o.id == highlight ? 14 : 10, height: o.id == highlight ? 14 : 10)
+                            .position(x: min(max(x, 7), w - 7), y: 3)
+                            .help("\(o.name): \(LeaningBucket(o.leaning!.value).title)")
+                    }
+                }
+            }
+            .frame(height: 14)
+            HStack { Text("links"); Spacer(); Text("Mitte"); Spacer(); Text("rechts") }
+                .font(Theme.sans(10.5)).foregroundStyle(Theme.faint)
+            if let o = outlets.first(where: { $0.id == highlight }) {
+                Text(o.leaning.map { "Ausrichtung: \(LeaningBucket($0.value).title) (\($0.label))" } ?? "Ausrichtung: keine Bewertung vorhanden")
+                    .font(Theme.sans(12)).foregroundStyle(Theme.mute)
+            }
+        }
+    }
+}
+
+struct TrustLine: View {
+    let outlet: Outlet
+    @Environment(NewsStore.self) private var news
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if let t = outlet.trust {
+                HStack(spacing: 8) {
+                    ProgressView(value: Double(t), total: 100).tint(t >= 55 ? Theme.good : t >= 40 ? Theme.amber : .red).frame(width: 120)
+                    Text("\(t) % vertrauen").font(Theme.sans(12, weight: .medium))
+                }
+                if let b = outlet.survey.flatMap({ news.catalog.basis[$0.basis] }), let url = URL(string: b.url) {
+                    Link(b.label, destination: url).font(Theme.sans(10.5)).foregroundStyle(Theme.faint)
+                }
+            } else {
+                Text("Vertrauen: nicht erhoben").font(Theme.sans(12)).foregroundStyle(Theme.mute)
+            }
+            if let r = outlet.reprimands {
+                Text("Presserat-Rügen \(String(r.year)): \(r.count)").font(Theme.sans(12)).foregroundStyle(Theme.mute)
+            }
+        }
+    }
+}
