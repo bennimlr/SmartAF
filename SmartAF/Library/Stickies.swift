@@ -15,7 +15,7 @@ enum Stickies {
 
     static func renderScript(_ items: [Item], visible: Bool, focus: String? = nil) -> String {
         let json = (try? String(data: JSONEncoder().encode(items), encoding: .utf8)) ?? "[]"
-        return "window.smartafStickies && window.smartafStickies.render(\(json), \(visible), \(focus.map { "'\($0)'" } ?? "null"));"
+        return "window.smartafStickies ? window.smartafStickies.render(\(json), \(visible), \(focus.map { "'\($0)'" } ?? "null")) : -1;"
     }
 
     static let script = """
@@ -60,6 +60,7 @@ enum Stickies {
           list.forEach(function(n){ root.appendChild(make(n)); });
           document.documentElement.classList.toggle('smartaf-hidden', !visible);
           if (focus) { var f=document.querySelector('.smartaf-sticky[data-id="'+focus+'"] div[contenteditable]'); if (f) { f.focus(); } }
+          return document.querySelectorAll('.smartaf-sticky').length;
         }
       };
     })();

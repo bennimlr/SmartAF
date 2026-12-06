@@ -205,8 +205,14 @@ final class ArticleController: NSObject, WKNavigationDelegate, WKUIDelegate, WKS
     func renderStickies(focus: String? = nil) async {
         // Auf der Webseite nur auf der Ausgangsseite, nicht auf weitergeklickten Seiten
         let onPage = mode == .reader || webView.backForwardList.currentItem == webStartItem
-        _ = try? await webView.evaluateJavaScript(Stickies.script)
-        _ = try? await webView.evaluateJavaScript(Stickies.renderScript(onPage ? stickies() : [], visible: stickiesVisible, focus: focus))
+        let items = onPage ? stickies() : []
+        _ = try? await webView.evaluateJavaScript(Stickies.script + ";0")
+        do {
+            let n = try await webView.evaluateJavaScript(Stickies.renderScript(items, visible: stickiesVisible, focus: focus))
+            NSLog("SmartAF Haftnotizen: %d für Seite, %@ im Dokument", items.count, String(describing: n))
+        } catch {
+            NSLog("SmartAF Haftnotizen: Fehler %@", error.localizedDescription)
+        }
     }
 
     /// Wo eine neue Haftnotiz hinkommt: etwas oberhalb der Fenstermitte
