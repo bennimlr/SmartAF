@@ -347,7 +347,7 @@
      "title": "Principles of Microeconomics",
      "source": "MIT OpenCourseWare",
      "kind": "kurs",
-     "url": "https://ocw.mit.edu/courses/14-01-principles-of-microeconomics-fall-2018/",
+     "url": "https://ocw.mit.edu/courses/14-01-principles-of-microeconomics-fall-2023/",
      "lang": "en",
      "tags": [
       "universität",
@@ -373,7 +373,7 @@
      "title": "Finanzbildung",
      "source": "Oesterreichische Nationalbank",
      "kind": "website",
-     "url": "https://www.oenb.at/finanzbildung.html",
+     "url": "https://finanzbildung.oenb.at/",
      "lang": "de",
      "tags": [
       "geld",
@@ -437,8 +437,8 @@
     {
      "title": "maiThink X",
      "source": "ZDFneo",
-     "kind": "video",
-     "url": "https://www.youtube.com/@maiLab",
+     "kind": "doku",
+     "url": "https://www.zdf.de/shows/mai-think-x-die-show-102",
      "lang": "de",
      "tags": [
       "wissenschaft"
@@ -447,15 +447,15 @@
      "id": "wissenschaft-zdfneo-maithink-x"
     },
     {
-     "title": "Quarks Daily",
-     "source": "WDR",
+     "title": "Quarks – Wissenschaft und mehr",
+     "source": "WDR 5",
      "kind": "podcast",
      "url": "https://www.quarks.de/podcast/",
      "lang": "de",
      "tags": [
       "wissenschaft"
      ],
-     "feed": "https://www1.wdr.de/mediathek/audio/quarks-hintergrund/quarks-daily-102.podcast",
+     "feed": "https://www1.wdr.de/mediathek/audio/wdr5/wdr5-leonardo/wissenschaft-und-mehr-100.podcast",
      "free": true,
      "id": "wissenschaft-wdr-quarks-daily"
     },

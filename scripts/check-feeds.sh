@@ -25,18 +25,20 @@ d = json.load(open('data/learning.json'))
 urls = [(r['id'], r['url']) for c in d['categories'] for r in c['resources']]
 urls += [(r['id'] + '#feed', r['feed']) for c in d['categories'] for r in c['resources'] if r.get('feed')]
 urls += [(o['id'], o['feed']) for o in d['onThisDay']]
+feed_ids = {o['id'] for o in d['onThisDay']}
 def check(x):
     i, u = x
     try:
         req = urllib.request.Request(u, headers={'User-Agent': 'Mozilla/5.0 (Macintosh) SmartAF/1.0'})
         with urllib.request.urlopen(req, timeout=12) as r:
             body = r.read(400000).decode('utf-8', 'ignore')
-            items = len(re.findall(r'<(item|entry)[\s>]', body)) if i.endswith('#feed') or 'kalender' in i or 'zeitzeichen' in i else -1
+            items = len(re.findall(r'<(item|entry)[\s>]', body)) if i.endswith('#feed') or i in feed_ids else -1
             return i, r.status, items
     except Exception as e:
         return i, str(e)[:70], 0
 with cf.ThreadPoolExecutor(16) as ex:
     res = list(ex.map(check, urls))
-for r in sorted(res): print('OK  ' if r[1] == 200 and r[2] != 0 else 'FAIL', *r)
+# 403 = Seite sperrt Skripte (z. B. Britannica), im App-Browser geht sie
+for r in sorted(res): print('OK  ' if r[1] == 200 and r[2] != 0 else ('BOT ' if '403' in str(r[1]) else 'FAIL'), *r)
 PY
 exit 0
