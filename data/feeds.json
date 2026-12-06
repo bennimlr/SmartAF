@@ -861,7 +861,7 @@
    "id": "yahoo-news",
    "name": "Yahoo News",
    "outlet": "yahoo",
-   "url": "https://www.yahoo.com/news/rss",
+   "url": "https://news.google.com/rss/search?q=site:yahoo.com/news+when:1d&hl=en-US&gl=US&ceid=US:en",
    "topic": "allgemein",
    "language": "en"
   },
@@ -869,7 +869,7 @@
    "id": "yahoo-finance",
    "name": "Yahoo Finance",
    "outlet": "yahoofinance",
-   "url": "https://finance.yahoo.com/news/rssindex",
+   "url": "https://news.google.com/rss/search?q=site:finance.yahoo.com+when:1d&hl=en-US&gl=US&ceid=US:en",
    "topic": "wirtschaft",
    "language": "en"
   },
