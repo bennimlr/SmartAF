@@ -147,14 +147,28 @@ final class WeakScriptHandler: NSObject, WKScriptMessageHandler {
     func userContentController(_ c: WKUserContentController, didReceive m: WKScriptMessage) { target?.userContentController(c, didReceive: m) }
 }
 
+/// Legt den Player genau einmal an (siehe ArticleReaderView)
 struct VideoReaderView: View {
     let target: ReaderTarget
-    @State private var video = VideoController()
+    @State private var video: VideoController?
+
+    var body: some View {
+        Group {
+            if let video { VideoReaderContent(target: target, video: video) } else { Theme.bg }
+        }
+        .onAppear { if video == nil { video = VideoController() } }
+    }
+}
+
+struct VideoReaderContent: View {
+    let target: ReaderTarget
+    let video: VideoController
     @Environment(\.modelContext) private var context
     @Query private var highlights: [Highlight]
 
-    init(target: ReaderTarget) {
+    init(target: ReaderTarget, video: VideoController) {
         self.target = target
+        self.video = video
         let s = target.url.absoluteString
         _highlights = Query(filter: #Predicate<Highlight> { $0.url == s })
     }

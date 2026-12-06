@@ -215,9 +215,7 @@ struct StoryImage: View {
             .frame(height: height)
             .overlay {
                 if let url {
-                    AsyncImage(url: url, transaction: Transaction(animation: Motion.fade)) { phase in
-                        if let image = phase.image { image.resizable().scaledToFill() } else { Color.clear }
-                    }
+                    CachedImage(url: url)
                 } else {
                     Image(systemName: "newspaper").font(.system(size: 28)).foregroundStyle(Theme.faint)
                 }

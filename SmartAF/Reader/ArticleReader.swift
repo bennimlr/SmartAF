@@ -49,6 +49,27 @@ final class ArticleController: NSObject, WKNavigationDelegate, WKUIDelegate, WKS
         webView.load(URLRequest(url: url))
     }
 
+    /// Beim Schließen: alle Rückrufe lösen. Sie halten die Ansicht und damit diesen Controller fest
+    /// (Controller → WebView → Rückruf → Ansicht → Controller); ohne das blieb jede geschlossene Seite
+    /// samt WebKit-Prozess im Speicher.
+    func teardown() {
+        webView.stopLoading()
+        webView.onMarkRequest = nil
+        webView.onGlossaryRequest = nil
+        savedQuotes = { [] }
+        stickies = { [] }
+        onPDF = nil
+        onLink = nil
+        onSticky = nil
+        onProgress = nil
+        let ucc = webView.configuration.userContentController
+        ucc.removeAllScriptMessageHandlers()
+        ucc.removeAllUserScripts()
+        webView.navigationDelegate = nil
+        webView.uiDelegate = nil
+        webView.loadHTMLString("", baseURL: nil)
+    }
+
     /// Erste Seite der Webseiten-Ansicht; davor wird nicht zurückgeblättert
     private var webStartItem: WKBackForwardListItem?
 
@@ -344,20 +365,29 @@ struct WebViewHost: NSViewRepresentable {
     func updateNSView(_ nsView: WKWebView, context: Context) {}
 }
 
+/// Legt die Webansicht genau einmal an. SwiftUI ruft init bei jedem Neuzeichnen der Elternansicht auf;
+/// ein Controller in State(initialValue:) erzeugte dabei jedes Mal eine neue WKWebView, die gleich zu laden begann.
 struct ArticleReaderView: View {
     let target: ReaderTarget
+    @State private var controller: ArticleController?
+
+    var body: some View {
+        Group {
+            if let controller { ArticleReaderContent(target: target, controller: controller) } else { Theme.bg }
+        }
+        .onAppear { if controller == nil { controller = ArticleController(url: target.url) } }
+    }
+}
+
+struct ArticleReaderContent: View {
+    let target: ReaderTarget
+    let controller: ArticleController
     @Environment(AppModel.self) private var model
     @Environment(\.modelContext) private var context
-    @State private var controller: ArticleController
     @State private var editing: Highlight?
     @AppStorage("readerPanel") private var showPanel = true
     @AppStorage("showStickies") private var showStickies = true
     @State private var stickyCount = 0
-
-    init(target: ReaderTarget) {
-        self.target = target
-        _controller = State(initialValue: ArticleController(url: target.url))
-    }
 
     private var resolved: ReaderTarget {
         var t = target
@@ -452,7 +482,7 @@ struct ArticleReaderView: View {
                 try? ctx.save()
             }
         }
-        .onDisappear { model.pageBack[target.id] = nil }
+        .onDisappear { model.pageBack[target.id] = nil; controller.teardown() }
     }
 
     private func addToGlossary() async {

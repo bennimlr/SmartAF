@@ -97,15 +97,28 @@ enum SpeechTranscription {
     }
 }
 
+/// Legt den Player genau einmal an (siehe ArticleReaderView)
 struct AudioReaderView: View {
     let target: ReaderTarget
-    @State private var audio: AudioController
+    @State private var audio: AudioController?
+
+    var body: some View {
+        Group {
+            if let audio { AudioReaderContent(target: target, audio: audio) } else { Theme.bg }
+        }
+        .onAppear { if audio == nil { audio = AudioController(url: target.url) } }
+    }
+}
+
+struct AudioReaderContent: View {
+    let target: ReaderTarget
+    let audio: AudioController
     @Environment(\.modelContext) private var context
     @Query private var highlights: [Highlight]
 
-    init(target: ReaderTarget) {
+    init(target: ReaderTarget, audio: AudioController) {
         self.target = target
-        _audio = State(initialValue: AudioController(url: target.url))
+        self.audio = audio
         let s = target.url.absoluteString
         _highlights = Query(filter: #Predicate<Highlight> { $0.url == s })
     }
