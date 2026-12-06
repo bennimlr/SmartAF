@@ -269,7 +269,7 @@ enum DemoLibrary {
         guard UserDefaults.standard.bool(forKey: "demoLibrary"),
               (try? context.fetchCount(FetchDescriptor<SavedItem>())) == 0 else { return }
         let lib = Library(context: context)
-        let t = ReaderTarget(url: URL(string: "https://www.britannica.com/biography/Charlemagne")!, title: "Charlemagne | Biography, Accomplishments, & Facts", source: "Britannica")
+        let t = ReaderTarget(url: URL(string: "https://en.wikipedia.org/wiki/Charlemagne")!, title: "Charlemagne", source: "Wikipedia")
         lib.toggleSaved(t)
         lib.highlight(t, quote: "Charlemagne was king of the Franks (768–814) and emperor (800–814).", note: "Kaiserkrönung 800 in Rom: Beginn des Heiligen Römischen Reichs?")
         lib.newNote(body: "Fragen zur Karolingerzeit\nWie hat Karl der Große Bildung gefördert?")
