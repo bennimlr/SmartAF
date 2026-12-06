@@ -40,7 +40,7 @@ struct PackCard: View {
                     .frame(width: 44, height: 44).background(color, in: RoundedRectangle(cornerRadius: 10))
                 VStack(alignment: .leading, spacing: 2) {
                     Text(pack.title).font(Theme.sans(15, weight: .semibold))
-                    Text("\(pack.steps.count) Schritte · \(pack.allResources.count) Quellen").font(Theme.sans(12)).foregroundStyle(Theme.mute)
+                    Text("\(pack.steps.count) Schritte · \(pack.steps.reduce(0) { $0 + $1.resources.count }) Quellen").font(Theme.sans(12)).foregroundStyle(Theme.mute)
                 }
             }
             ProgressView(value: Double(prog.done), total: Double(max(prog.total, 1))).tint(color)
