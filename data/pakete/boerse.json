@@ -1,0 +1,143 @@
+{
+ "format": "smartaf-paket",
+ "version": 1,
+ "id": "boerse",
+ "title": "Börse",
+ "symbol": "chart.line.uptrend.xyaxis",
+ "color": "2D7A57",
+ "steps": [
+  {
+   "title": "Was ist eine Aktie, was eine Anleihe?",
+   "resources": [
+    {
+     "title": "Stocks and bonds",
+     "source": "Khan Academy",
+     "kind": "kurs",
+     "url": "https://www.khanacademy.org/economics-finance-domain/core-finance/stock-and-bonds",
+     "lang": "en"
+    },
+    {
+     "title": "Introduction to Investing",
+     "source": "U.S. Securities and Exchange Commission (Investor.gov)",
+     "kind": "artikel",
+     "url": "https://www.investor.gov/introduction-investing",
+     "lang": "en"
+    }
+   ]
+  },
+  {
+   "title": "Wie funktionieren Finanzmärkte?",
+   "resources": [
+    {
+     "title": "Financial Markets (Robert Shiller)",
+     "source": "Open Yale Courses",
+     "kind": "kurs",
+     "url": "https://oyc.yale.edu/economics/econ-252",
+     "lang": "en"
+    }
+   ]
+  },
+  {
+   "title": "Geld, Zinsen und Inflation",
+   "resources": [
+    {
+     "title": "Finanzbildung",
+     "source": "Oesterreichische Nationalbank",
+     "kind": "website",
+     "url": "https://www.oenb.at/finanzbildung.html",
+     "lang": "de"
+    },
+    {
+     "title": "Explainers",
+     "source": "Europäische Zentralbank",
+     "kind": "artikel",
+     "url": "https://www.ecb.europa.eu/ecb-and-you/explainers/html/index.en.html",
+     "lang": "en"
+    }
+   ]
+  },
+  {
+   "title": "Langfristig anlegen: Streuung, Indexfonds, Kosten",
+   "resources": [
+    {
+     "title": "Indexfonds und ETF",
+     "source": "Finanztip (gemeinnützige Verbraucherredaktion)",
+     "kind": "artikel",
+     "url": "https://www.finanztip.de/indexfonds-etf/",
+     "lang": "de"
+    },
+    {
+     "title": "Mutual Funds and ETFs",
+     "source": "U.S. Securities and Exchange Commission (Investor.gov)",
+     "kind": "artikel",
+     "url": "https://www.investor.gov/introduction-investing/investing-basics/investment-products/mutual-funds-and-exchange-traded-funds-etfs",
+     "lang": "en"
+    }
+   ]
+  },
+  {
+   "title": "Wirtschaft verstehen, Nachrichten einordnen",
+   "resources": [
+    {
+     "title": "The Indicator from Planet Money",
+     "source": "NPR",
+     "kind": "podcast",
+     "url": "https://www.npr.org/podcasts/510325/the-indicator-from-planet-money",
+     "lang": "en",
+     "feed": "https://feeds.npr.org/510325/podcast.xml"
+    },
+    {
+     "title": "Planet Money",
+     "source": "NPR",
+     "kind": "podcast",
+     "url": "https://www.npr.org/sections/money/",
+     "lang": "en",
+     "feed": "https://feeds.npr.org/510289/podcast.xml"
+    }
+   ]
+  }
+ ],
+ "more": [
+  {
+   "title": "Economics and Finance",
+   "source": "Khan Academy",
+   "kind": "kurs",
+   "url": "https://www.khanacademy.org/economics-finance-domain",
+   "lang": "en"
+  },
+  {
+   "title": "Wirtschaft",
+   "source": "Bundeszentrale für politische Bildung",
+   "kind": "artikel",
+   "url": "https://www.bpb.de/themen/wirtschaft/",
+   "lang": "de"
+  }
+ ],
+ "feeds": [
+  {
+   "name": "tagesschau – Finanzen",
+   "url": "https://www.tagesschau.de/wirtschaft/finanzen/index~rss2.xml",
+   "language": "de"
+  },
+  {
+   "name": "Financial Times – Markets",
+   "url": "https://www.ft.com/markets?format=rss",
+   "language": "en"
+  },
+  {
+   "name": "The Guardian – Markets",
+   "url": "https://www.theguardian.com/business/stock-markets/rss",
+   "language": "en"
+  },
+  {
+   "name": "Handelsblatt – Finanzen",
+   "url": "https://www.handelsblatt.com/contentexport/feed/finanzen",
+   "language": "de"
+  },
+  {
+   "name": "CNBC – Finance",
+   "url": "https://www.cnbc.com/id/10000664/device/rss/rss.html",
+   "language": "en"
+  }
+ ]
+}

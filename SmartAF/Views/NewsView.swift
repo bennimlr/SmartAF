@@ -116,6 +116,10 @@ struct FilterBar: View {
             .menuStyle(.borderlessButton)
             .fixedSize()
             .font(Theme.sans(12.5, weight: .medium))
+            if let p = model.newsFilter.packTitle {
+                Text("Paket: \(p)").font(Theme.sans(12.5, weight: .semibold)).foregroundStyle(Theme.accent)
+                    .padding(.horizontal, 9).padding(.vertical, 4).background(Theme.accentSoft, in: Capsule())
+            }
             if !model.newsFilter.isEmpty {
                 Button("Zurücksetzen") { model.newsFilter = NewsFilter() }
                     .buttonStyle(.plain).font(Theme.sans(12.5)).foregroundStyle(Theme.accent)
@@ -230,7 +234,7 @@ struct Byline: View {
     }
 
     private var names: String {
-        let n = story.outletIDs.compactMap { news.catalog.outlet($0)?.name }
+        let n = story.outletIDs.map { news.outletName($0) }
         return n.count > 3 ? n.prefix(3).joined(separator: ", ") + " +\(n.count - 3)" : n.joined(separator: ", ")
     }
 }

@@ -26,6 +26,12 @@ urls = [(r['id'], r['url']) for c in d['categories'] for r in c['resources']]
 urls += [(r['id'] + '#feed', r['feed']) for c in d['categories'] for r in c['resources'] if r.get('feed')]
 urls += [(o['id'], o['feed']) for o in d['onThisDay']]
 feed_ids = {o['id'] for o in d['onThisDay']}
+import glob
+for f in glob.glob('data/pakete/*.json'):
+    p = json.load(open(f))
+    for i, r in enumerate([r for s in p['steps'] for r in s['resources']] + p.get('more', [])):
+        urls.append((p['id'] + '-' + str(i), r['url']))
+        if r.get('feed'): urls.append((p['id'] + '-' + str(i) + '#feed', r['feed']))
 def check(x):
     i, u = x
     try:

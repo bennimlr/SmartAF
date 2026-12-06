@@ -37,6 +37,9 @@ WAIT=14 shot heute -tab heute
 shot lernen-kategorie -tab lernen -learnCategory geschichte
 WAIT=10 shot podcast -openURL "https://www.geschichte.fm/feed/mp3/"
 shot lernen -tab lernen
+shot paket-einfuegen -tab lernen -pastePack YES
+shot paket -tab lernen -learnPack boerse -installDemoPack YES
+shot lernen-mit-paket -tab lernen
 shot suche -tab news -palette YES
 ls -la "$OUT"
 exit 0

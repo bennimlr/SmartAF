@@ -19,6 +19,17 @@ final class NewsStore {
     private var loader: FeedLoader
     private var articles: [Article] = []
     private var autoRefresh: Task<Void, Never>?
+    /// Zusätzliche Feeds aus Lernpaketen
+    var extraFeeds: () -> [Feed] = { [] }
+
+    /// Alle Feeds: feste Liste plus Pakete (ohne doppelte Adressen)
+    var allFeeds: [Feed] {
+        let known = Set(catalog.feeds.map(\.url))
+        return catalog.feeds + extraFeeds().filter { !known.contains($0.url) }
+    }
+
+    /// Name eines Mediums, auch für Paket-Feeds
+    func outletName(_ id: String) -> String { catalog.outlet(id)?.name ?? "Weitere Quelle" }
 
     init(catalog: Catalog = .shared, cache: ArticleCache = ArticleCache(), loader: FeedLoader = FeedLoader()) {
         self.catalog = catalog
@@ -67,7 +78,7 @@ final class NewsStore {
     func refresh() async {
         guard phase != .loading else { return }
         phase = .loading
-        let result = await loader.load(catalog.feeds)
+        let result = await loader.load(allFeeds)
         failedFeeds = result.failed.sorted()
         if result.articles.isEmpty {
             phase = .failed
