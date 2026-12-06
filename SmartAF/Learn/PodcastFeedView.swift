@@ -11,8 +11,8 @@ struct PodcastFeedView: View {
             ReaderToolbar(target: target) { EmptyView() }
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    Kicker(text: "Podcast · " + (target.source ?? ""), color: Theme.accent)
-                    Text(target.title).font(Theme.serif(34, weight: .bold)).padding(.bottom, 18)
+                    Kicker(text: "Podcast" + ((target.source ?? "").isEmpty ? "" : " · " + target.source!), color: Theme.accent)
+                    Text(target.title.isEmpty ? (target.url.host ?? "") : target.title).font(Theme.serif(34, weight: .bold)).padding(.bottom, 18)
                     if let episodes {
                         if episodes.isEmpty { EmptyHint(text: "Folgen konnten nicht geladen werden.") }
                         ForEach(episodes.prefix(60)) { e in
