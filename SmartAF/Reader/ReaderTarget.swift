@@ -2,7 +2,7 @@ import Foundation
 
 /// Etwas, das in der App gelesen, angesehen oder angehört wird.
 struct ReaderTarget: Identifiable, Hashable {
-    enum Kind: String { case article, pdf, video, audio }
+    enum Kind: String { case article, pdf, video, audio, feed }
 
     let url: URL
     var title: String
@@ -26,6 +26,7 @@ struct ReaderTarget: Identifiable, Hashable {
         let ext = url.pathExtension.lowercased()
         if ext == "pdf" { return .pdf }
         if ["mp3", "m4a", "aac", "ogg", "opus", "wav"].contains(ext) { return .audio }
+        if ["rss", "xml", "podcast"].contains(ext) || url.path.contains("/feed") { return .feed }
         return .article
     }
 

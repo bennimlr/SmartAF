@@ -10,6 +10,7 @@ struct ReaderPage: View {
         case .pdf: PDFReaderView(target: target).id(target.id)
         case .video: VideoReaderView(target: target).id(target.id)
         case .audio: AudioReaderView(target: target).id(target.id)
+        case .feed: PodcastFeedView(target: target).id(target.id)
         }
     }
 }

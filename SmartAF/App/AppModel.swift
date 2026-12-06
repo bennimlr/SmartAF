@@ -35,6 +35,8 @@ final class AppModel {
     /// Geöffnete Meldung im News-Tab
     var openStoryID: String?
     var newsFilter = NewsFilter()
+    /// Geöffnete Lernkategorie
+    var learnCategoryID: String?
     /// Gerade gezeigter Bericht innerhalb einer Meldung (Zeitung umschalten)
     var selectedArticleID: String?
 
@@ -62,6 +64,7 @@ final class AppModel {
         if let raw = defaults.string(forKey: "tab"), let t = Tab(rawValue: raw) { tab = t }
         if defaults.bool(forKey: "palette") { showPalette = true }
         if let u = defaults.string(forKey: "openURL").flatMap(URL.init(string:)) { readerStack = [ReaderTarget(url: u)] }
+        learnCategoryID = defaults.string(forKey: "learnCategory")
         if let t = defaults.string(forKey: "topic").flatMap(Topic.init(rawValue:)) { newsFilter.topic = t }
     }
 

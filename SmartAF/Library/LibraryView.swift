@@ -94,7 +94,7 @@ struct SavedList: View {
         switch ReaderTarget.Kind(rawValue: kind) {
         case .pdf: "doc.richtext"
         case .video: "play.rectangle"
-        case .audio: "waveform"
+        case .audio, .feed: "waveform"
         default: "doc.text"
         }
     }
