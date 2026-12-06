@@ -85,6 +85,7 @@ try:
           'DE:', sorted({r.get('label', {}).get('value', '?') for r in rows if r['iso']['value'] == 'DE'}))
 except Exception as e:
     print('FAIL Amtsträger', str(e)[:120])
+import time; time.sleep(65)   # Wikidata drosselt zeitweise auf 1 Abfrage pro Minute
 try:
     rows = run(hist_q)
     found = {r['name']['value'] for r in rows}

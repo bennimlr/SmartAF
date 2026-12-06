@@ -169,7 +169,7 @@ enum People {
         struct Row { let person: Person; let preferred: Bool }
         var rows: [String: [Row]] = [:]
         for b in r.results.bindings {
-            guard let iso = b["iso"]?.value, let off = b["office"]?.value.flatMap(Person.Office.init(rawValue:)), let p = b["p"]?.value else { continue }
+            guard let iso = b["iso"]?.value, let off = b["office"].flatMap({ Person.Office(rawValue: $0.value) }), let p = b["p"]?.value else { continue }
             let id = qid(p)
             let key = "\(iso)|\(off.rawValue)"
             if rows[key]?.contains(where: { $0.person.id == id }) == true { continue }
@@ -238,10 +238,10 @@ final class PeopleStore {
     func loadIfNeeded() async {
         guard leaders.isEmpty || history.isEmpty, !loading else { return }
         loading = true; defer { loading = false }
-        async let l = fetch(People.leadersQuery, cache: "leaders.json", maxAge: 3 * 86400)
+        // Nacheinander: Wikidata drosselt gleichzeitige Abfragen
+        let ld = await fetch(People.leadersQuery, cache: "leaders.json", maxAge: 3 * 86400)
         let names = People.file.groups.flatMap(\.names)
-        async let h = fetch(People.historyQuery(names: names), cache: "persoenlichkeiten.json", maxAge: 30 * 86400)
-        let (ld, hd) = await (l, h)
+        let hd = await fetch(People.historyQuery(names: names), cache: "persoenlichkeiten.json", maxAge: 30 * 86400)
         if let ld { leaders = People.parseLeaders(ld) }
         if let hd {
             let byName = People.parseHistory(hd)
