@@ -97,19 +97,6 @@ struct LearningCatalog: Codable {
 
     func category(of r: Resource) -> LearnCategory? { categories.first { $0.resources.contains(r) } }
 
-    /// Lernquellen, die zu einer Meldung passen (über Schlagwörter und Länder)
-    func related(to story: Story, countries: [String], limit: Int = 4) -> [Resource] {
-        let words = Set(Geo.tokens(story.articles.prefix(4).map(\.title).joined(separator: " ")))
-        let names = Set(countries.compactMap { Geo.byID[$0]?.name.lowercased() } + countries.map { $0.lowercased() })
-        let scored: [(Resource, Int)] = allResources.compactMap { r in
-            let s = r.tags.reduce(0) { acc, t in
-                acc + (names.contains(t) ? 2 : 0) + (words.contains { $0.hasPrefix(t) } ? 1 : 0)
-            }
-            return s > 0 ? (r, s) : nil
-        }
-        return scored.sorted { $0.1 > $1.1 }.prefix(limit).map(\.0)
-    }
-
     /// Täglich wechselnde Auswahl (gleich für den ganzen Tag)
     func daily(_ count: Int, date: Date = .now) -> [Resource] {
         let all = allResources

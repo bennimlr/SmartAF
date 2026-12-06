@@ -17,6 +17,7 @@ struct StoryPage: View {
                     BackButton(title: "Zurück")
                     OutletSwitcher(story: story)
                     article
+                    BackgroundSection(story: story)
                     if story.articles.count > 1 {
                         SectionHeader(title: "Alle Berichte", detail: "\(story.articles.count)")
                         ForEach(story.articles) { a in ReportRow(article: a, selected: a.id == current.id) }
@@ -54,6 +55,45 @@ struct StoryPage: View {
                         .padding(.horizontal, 6).padding(.vertical, 2).hairline(5)
                 }
             }
+        }
+    }
+}
+
+/// Hintergrund zur Meldung: ausgewählte Lernquellen aus dem Katalog und Nachschlagewerke. Kein erzeugter Text.
+struct BackgroundSection: View {
+    let story: Story
+    @Environment(AppModel.self) private var model
+    @Environment(NewsStore.self) private var news
+
+    var body: some View {
+        let countries = news.info[story.id]?.countries ?? []
+        let matches = Background.matches(for: story, countries: countries)
+        let term = Background.lookupTerm(title: story.lead.title, countries: countries)
+        VStack(alignment: .leading, spacing: 10) {
+            SectionHeader(title: "Hintergrund", detail: matches.isEmpty ? nil : "\(matches.count) Lernquellen")
+            if matches.isEmpty {
+                Text("Keine passende Lernquelle im Katalog. Nachschlagen hilft:").font(Theme.sans(12.5)).foregroundStyle(Theme.mute)
+            } else {
+                ForEach(matches) { m in
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text("passt zu: \(m.reason)").font(Theme.sans(10.5, weight: .medium)).foregroundStyle(Theme.amber)
+                        ResourceRow(resource: m.resource, showCategory: true)
+                    }
+                    Divider().overlay(Theme.line)
+                }
+            }
+            HStack(spacing: 8) {
+                Text("Nachschlagen:").font(Theme.sans(12.5, weight: .medium)).foregroundStyle(Theme.mute)
+                ForEach(LearningCatalog.shared.lookup, id: \.self) { l in
+                    if let u = l.url(for: term) {
+                        Button("\(l.name): „\(term)“") { model.read(ReaderTarget(url: u, title: "\(l.name): \(term)", source: l.name)) }
+                            .buttonStyle(.plain).font(Theme.sans(12.5, weight: .semibold)).foregroundStyle(Theme.accent)
+                            .padding(.horizontal, 10).padding(.vertical, 5).background(Theme.accentSoft, in: Capsule())
+                    }
+                }
+            }
+            Text("Ausgewählt aus dem kuratierten Lernkatalog anhand von Stichwörtern, Ländern und Rubrik.")
+                .font(Theme.sans(10.5)).foregroundStyle(Theme.faint)
         }
     }
 }

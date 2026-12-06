@@ -36,8 +36,8 @@ struct DailyTopic: View {
 
     var body: some View {
         let countries = news.info[story.id]?.countries ?? []
-        let related = LearningCatalog.shared.related(to: story, countries: countries)
-        let term = lookupTerm(countries)
+        let related = Background.matches(for: story, countries: countries, limit: 4).map(\.resource)
+        let term = Background.lookupTerm(title: story.lead.title, countries: countries)
         VStack(alignment: .leading, spacing: 14) {
             Kicker(text: "Thema des Tages", color: .white.opacity(0.85))
             Button { model.open(story: story) } label: {
@@ -70,13 +70,6 @@ struct DailyTopic: View {
         .padding(24)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color(red: 0.71, green: 0.38, blue: 0.18), in: RoundedRectangle(cornerRadius: 14))
-    }
-
-    /// Suchbegriff: erstes erkanntes Land, sonst das längste Wort des Titels
-    private func lookupTerm(_ countries: [String]) -> String {
-        if let c = countries.first.flatMap({ Geo.byID[$0] }) { return c.name }
-        let words = story.lead.title.components(separatedBy: CharacterSet.letters.inverted).filter { $0.count > 3 && !Clusterer.stopwords.contains($0.lowercased()) }
-        return words.max { $0.count < $1.count } ?? story.lead.title
     }
 }
 
