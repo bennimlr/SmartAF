@@ -25,8 +25,8 @@ shot() {
 WAIT=20 shot news -tab news
 # Zweiter Start: Meldungen müssen sofort aus dem Speicher da sein
 WAIT=2 shot news-schnellstart -tab news
-WAIT=4 shot meldung -tab news -openTop YES
-WAIT=4 shot filter-politik -tab news -topic politik
+WAIT=8 shot meldung -tab news -openTop YES
+WAIT=8 shot filter-politik -tab news -topic politik
 shot heute -tab heute
 shot lernen -tab lernen
 shot bibliothek -tab bibliothek

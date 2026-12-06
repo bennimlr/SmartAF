@@ -100,8 +100,9 @@ struct FilterBar: View {
 
     var body: some View {
         @Bindable var model = model
-        HStack(spacing: 18) {
-            ChipGroup(label: "Thema", options: Topic.allCases.filter { $0 != .allgemein }.map { ($0.title, $0) }, selection: $model.newsFilter.topic)
+        VStack(alignment: .leading, spacing: 8) {
+          ChipGroup(label: "Thema", options: Topic.allCases.filter { $0 != .allgemein }.map { ($0.title, $0) }, selection: $model.newsFilter.topic)
+          HStack(spacing: 18) {
             ChipGroup(label: "Region", options: Region.allCases.map { ($0.title, $0) }, selection: $model.newsFilter.region)
             Menu {
                 Button("Alle Länder") { model.newsFilter.country = nil }
@@ -120,6 +121,7 @@ struct FilterBar: View {
                     .buttonStyle(.plain).font(Theme.sans(12.5)).foregroundStyle(Theme.accent)
             }
             Spacer()
+          }
         }
     }
 }
@@ -131,11 +133,11 @@ struct ChipGroup<V: Hashable>: View {
 
     var body: some View {
         HStack(spacing: 4) {
-            Text(label).font(Theme.sans(11, weight: .semibold)).foregroundStyle(Theme.faint).textCase(.uppercase).padding(.trailing, 2)
+            Text(label).font(Theme.sans(11, weight: .semibold)).foregroundStyle(Theme.faint).textCase(.uppercase).frame(width: 58, alignment: .leading)
             ForEach(options, id: \.1) { title, value in
                 let on = selection == value
                 Button { selection = on ? nil : value } label: {
-                    Text(title).font(Theme.sans(12.5, weight: on ? .semibold : .regular))
+                    Text(title).font(Theme.sans(12.5, weight: on ? .semibold : .regular)).lineLimit(1).fixedSize()
                         .foregroundStyle(on ? Theme.accent : Theme.fg)
                         .padding(.horizontal, 9).padding(.vertical, 4)
                         .background(on ? Theme.accentSoft : .clear, in: Capsule())

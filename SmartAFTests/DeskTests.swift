@@ -3,7 +3,7 @@ import XCTest
 
 final class DeskTests: XCTestCase {
     func testDetectsCountries() {
-        XCTAssertEqual(Geo.countries(in: "Selenskyj trifft Trump in Washington").sorted(), ["UA", "US"])
+        XCTAssertEqual(Set(Geo.countries(in: "Selenskyj trifft Trump in Washington")), ["UA", "US"])
         XCTAssertEqual(Geo.countries(in: "Nationalrat beschließt Budget, Kickl kritisiert"), ["AT"])
         XCTAssertTrue(Geo.countries(in: "Neue Studie zu Kaffee").isEmpty)
         // „Wien“ nur am Wortanfang, nicht in „Bewienerung“
@@ -50,5 +50,21 @@ final class DeskTests: XCTestCase {
         let p = Desk.perspectives(for: left, in: [left, right], catalog: catalog)
         XCTAssertEqual(p[.links]?.first?.outletID, "taz")
         XCTAssertEqual(p[LeaningBucket(catalog.outlet("welt")!.leaning!.value)]?.first?.outletID, "welt")
+    }
+}
+
+final class GeoTests: XCTestCase {
+    func testHyphenAndMultiWord() {
+        XCTAssertEqual(Set(Geo.countries(in: "US-Präsident trifft EU-Kommission")), ["EU", "US"])
+        XCTAssertEqual(Geo.countries(in: "Statement from the White House"), ["US"])
+        XCTAssertTrue(Geo.countries(in: "Tell us about it").isEmpty, "englisches „us“ ist nicht USA")
+        XCTAssertEqual(Geo.countries(in: "The U.S. economy"), ["US"])
+    }
+
+    func testFastEnough() {
+        let text = String(repeating: "Selenskyj trifft Trump in Washington, danach Gespräche in Wien und Berlin über die Ukraine. ", count: 40)
+        let start = Date()
+        for _ in 0..<1500 { _ = Geo.countries(in: text) }
+        XCTAssertLessThan(Date().timeIntervalSince(start), 3.0, "1500 Meldungen müssen in wenigen Sekunden eingeordnet sein")
     }
 }
