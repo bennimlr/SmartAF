@@ -83,6 +83,8 @@ final class ArticleController: NSObject, WKNavigationDelegate, WKUIDelegate, WKS
 
     func show(_ m: Mode) {
         guard m != mode else { return }
+        // Wahl für diese Website merken
+        ViewPreference.set(web: m == .web, for: url)
         mode = m
         webStartItem = nil
         switch m {
@@ -315,6 +317,14 @@ final class ArticleController: NSObject, WKNavigationDelegate, WKUIDelegate, WKS
         title = (obj["title"] as? String) ?? webView.title ?? ""
         byline = (obj["byline"] as? String).flatMap { $0.isEmpty ? nil : $0 }
         extracted = (title, content)
+        if ViewPreference.prefersWeb(url) {
+            // Auf dieser Website zuletzt die Webseite gewählt: Originalseite (schon geladen) stehen lassen
+            mode = .web
+            webStartItem = webView.backForwardList.currentItem
+            applyHidden()
+            state = .ready
+            return
+        }
         render(extracted!)
     }
 

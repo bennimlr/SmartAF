@@ -100,6 +100,7 @@ final class AppModel {
     init() {
         // Für Screenshots und Tests: SmartAF -tab news -palette YES
         let defaults = UserDefaults.standard
+        if !AppSession.launchedWithArguments, let last = AppSession.load(defaults: defaults) { restore(last) }
         if let raw = defaults.string(forKey: "tab"), let t = Tab(rawValue: raw) { tab = t }
         if defaults.bool(forKey: "palette") { showPalette = true }
         if let u = defaults.string(forKey: "openURL").flatMap(URL.init(string:)) { readerStack = [ReaderTarget(url: u)] }

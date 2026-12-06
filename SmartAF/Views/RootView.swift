@@ -25,6 +25,8 @@ struct RootView: View {
         .animation(Motion.fade, value: model.showPalette)
         .foregroundStyle(Theme.fg)
         .onAppear(perform: installMouseBack)
+        // Zuletzt Offenes merken, damit es nach dem nächsten Start wieder da ist
+        .onChange(of: model.session) { _, new in if !AppSession.launchedWithArguments { new.save() } }
         .modifier(ReadLaterReceiver())
         .sheet(item: Binding(get: { PopupCenter.shared.current }, set: { PopupCenter.shared.current = $0 })) { PopupSheet(popup: $0) }
     }
