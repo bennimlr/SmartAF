@@ -42,6 +42,7 @@ shot bibliothek-pinnwand -tab bibliothek -librarySection Notizen -notesBoard YES
 shot bibliothek-glossar -tab bibliothek -librarySection Glossar
 shot bibliothek-zeitleiste -tab bibliothek -librarySection Zeitleiste -notesBoard NO
 shot bibliothek-statistik -tab bibliothek -librarySection Statistik
+shot bibliothek-quellen -tab bibliothek -librarySection Quellen -demoSources YES
 WAIT=14 shot haftnotiz -openURL "https://en.wikipedia.org/wiki/Charlemagne"
 shot schnellnotiz -tab lernen -quickNote YES
 WAIT=14 shot heute -tab heute

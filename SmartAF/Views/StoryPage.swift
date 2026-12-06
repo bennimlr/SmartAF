@@ -171,7 +171,11 @@ struct SidePanel: View {
             if let outlet = news.catalog.outlet(current.outletID) {
                 VStack(alignment: .leading, spacing: 10) {
                     Kicker(text: "Einordnung")
-                    Text(outlet.name).font(Theme.serif(20, weight: .semibold))
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(outlet.name).font(Theme.serif(20, weight: .semibold))
+                        Spacer()
+                        if let s = FavoriteSources.source(for: current.link, name: outlet.name, outlet: outlet) { FavoriteSourceButton(source: s) }
+                    }
                     LeaningScale(outlets: story.outletIDs.compactMap { news.catalog.outlet($0) }, highlight: outlet.id)
                     TrustLine(outlet: outlet)
                 }

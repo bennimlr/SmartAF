@@ -4,7 +4,7 @@ import SwiftData
 /// Bibliothek: gespeicherte Artikel, Markierungen und eigene Notizen.
 struct LibraryView: View {
     enum Section: String, CaseIterable, Identifiable {
-        case saved = "Gespeichert", highlights = "Markierungen", notes = "Notizen", glossary = "Glossar", timeline = "Zeitleiste", stats = "Statistik"
+        case saved = "Gespeichert", highlights = "Markierungen", notes = "Notizen", glossary = "Glossar", timeline = "Zeitleiste", stats = "Statistik", sources = "Quellen"
         var id: String { rawValue }
     }
 
@@ -41,6 +41,7 @@ struct LibraryView: View {
             case .glossary: GlossaryView(query: query)
             case .timeline: LibraryTimeline(query: query)
             case .stats: ReadingStatsView()
+            case .sources: FavoriteSourcesView(query: query)
             }
         }
         .task { DemoLibrary.seedIfRequested(context)
