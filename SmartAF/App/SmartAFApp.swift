@@ -25,7 +25,7 @@ struct SmartAFApp: App {
             CommandGroup(replacing: .newItem) {}
             CommandMenu("Gehe zu") {
                 ForEach(Tab.allCases) { t in
-                    Button(t.title) { model.tab = t }.keyboardShortcut(t.shortcut, modifiers: .command)
+                    Button(t.title) { model.tab = t; model.readerStack = [] }.keyboardShortcut(t.shortcut, modifiers: .command)
                 }
                 Divider()
                 Button("Suchen …") { model.showPalette.toggle() }.keyboardShortcut("k", modifiers: .command)

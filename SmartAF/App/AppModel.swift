@@ -38,6 +38,18 @@ final class AppModel {
     /// Gerade gezeigter Bericht innerhalb einer Meldung (Zeitung umschalten)
     var selectedArticleID: String?
 
+    /// Geöffnete Lesestücke (Artikel, PDF, Video, Podcast); das letzte ist sichtbar
+    var readerStack: [ReaderTarget] = []
+    var reader: ReaderTarget? { readerStack.last }
+
+    func read(_ target: ReaderTarget, replace: Bool = false) {
+        showPalette = false
+        if replace, !readerStack.isEmpty { readerStack.removeLast() }
+        readerStack.append(target)
+    }
+
+    func closeReader() { if !readerStack.isEmpty { readerStack.removeLast() } }
+
     func open(story: Story) {
         openStoryID = story.id
         selectedArticleID = story.lead.id
@@ -49,13 +61,15 @@ final class AppModel {
         let defaults = UserDefaults.standard
         if let raw = defaults.string(forKey: "tab"), let t = Tab(rawValue: raw) { tab = t }
         if defaults.bool(forKey: "palette") { showPalette = true }
+        if let u = defaults.string(forKey: "openURL").flatMap(URL.init(string:)) { readerStack = [ReaderTarget(url: u)] }
         if let t = defaults.string(forKey: "topic").flatMap(Topic.init(rawValue:)) { newsFilter.topic = t }
     }
 
     func run(_ command: PaletteCommand) {
         showPalette = false
         switch command.action {
-        case .open(let t): tab = t
+        case .open(let t): tab = t; readerStack = []
+        case .openURL(let u): read(ReaderTarget(url: u))
         }
     }
 }

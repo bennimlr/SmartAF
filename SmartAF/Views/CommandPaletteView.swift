@@ -7,7 +7,7 @@ struct CommandPaletteView: View {
     @State private var selection = 0
     @FocusState private var focused: Bool
 
-    private var results: [PaletteCommand] { PaletteCommand.filter(PaletteCommand.all, query: query) }
+    private var results: [PaletteCommand] { PaletteCommand.results(for: query) }
 
     var body: some View {
         ZStack(alignment: .top) {

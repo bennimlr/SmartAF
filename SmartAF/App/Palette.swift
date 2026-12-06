@@ -2,7 +2,7 @@ import Foundation
 
 /// Ein Eintrag in der ⌘K-Suche.
 struct PaletteCommand: Identifiable, Equatable {
-    enum Action: Equatable { case open(Tab) }
+    enum Action: Equatable { case open(Tab), openURL(URL) }
 
     let id: String
     let title: String
@@ -16,6 +16,22 @@ struct PaletteCommand: Identifiable, Equatable {
             PaletteCommand(id: "open-\(t.rawValue)", title: t.title, hint: "öffnen", shortcut: "⌘\(i + 1)",
                            keywords: [t.rawValue], action: .open(t))
         }
+    }
+
+    /// Befehle für eine Eingabe: ein eingefügter Link wird zuerst angeboten
+    static func results(for query: String) -> [PaletteCommand] {
+        var list = filter(all, query: query)
+        if let u = ReaderTarget.parse(query) {
+            let kind: String
+            switch ReaderTarget.guessKind(u) {
+            case .video: kind = "Video ansehen"
+            case .audio: kind = "Anhören"
+            case .pdf: kind = "PDF lesen"
+            case .article: kind = "Im Lesemodus öffnen"
+            }
+            list.insert(PaletteCommand(id: "url", title: u.host() ?? u.absoluteString, hint: kind, shortcut: nil, keywords: [], action: .openURL(u)), at: 0)
+        }
+        return list
     }
 
     /// Filtert nach allen Wörtern der Eingabe (Groß/Klein und Umlaute egal), Treffer am Wortanfang zuerst.

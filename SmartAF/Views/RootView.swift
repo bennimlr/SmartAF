@@ -22,6 +22,14 @@ struct RootView: View {
     }
 
     @ViewBuilder private var content: some View {
+        if let target = model.reader {
+            ReaderPage(target: target)
+        } else {
+            tabContent
+        }
+    }
+
+    @ViewBuilder private var tabContent: some View {
         switch model.tab {
         case .heute: TodayView()
         case .news: NewsView()
@@ -70,8 +78,8 @@ struct TabButton: View {
     @State private var hover = false
 
     var body: some View {
-        let selected = model.tab == tab
-        Button { model.tab = tab } label: {
+        let selected = model.tab == tab && model.reader == nil
+        Button { model.tab = tab; model.readerStack = [] } label: {
             Text(tab.title)
                 .font(Theme.sans(14, weight: selected ? .semibold : .regular))
                 .foregroundStyle(selected ? Theme.accent : (hover ? Theme.fg : Theme.mute))
