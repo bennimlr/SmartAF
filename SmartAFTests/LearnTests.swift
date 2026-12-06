@@ -4,9 +4,10 @@ import XCTest
 final class LearnTests: XCTestCase {
     func testCatalogLoadsAndIsClean() throws {
         let c = try LearningCatalog.load()
-        XCTAssertEqual(c.categories.map(\.id), ["geschichte", "politik", "wirtschaft", "wissenschaft", "kultur"])
+        XCTAssertEqual(c.categories.count, 12)
+        XCTAssertTrue(c.categories.allSatisfy { $0.resources.count >= 8 }, "jede Kategorie braucht genug Material")
         let all = c.allResources
-        XCTAssertGreaterThan(all.count, 30)
+        XCTAssertGreaterThan(all.count, 150)
         XCTAssertEqual(Set(all.map(\.id)).count, all.count)
         for r in all {
             XCTAssertEqual(r.url.scheme, "https", r.id)
@@ -14,6 +15,13 @@ final class LearnTests: XCTestCase {
             if r.kind == .podcast { XCTAssertNotNil(r.feed, "Podcast ohne Feed: \(r.id)") }
         }
         XCTAssertEqual(c.onThisDay.count, 3)
+    }
+
+    func testSearchFindsAcrossCategories() throws {
+        let c = try LearningCatalog.load()
+        XCTAssertTrue(c.search("rom").contains { $0.url.absoluteString.contains("ancient-Rome") })
+        XCTAssertFalse(c.search("statistik").isEmpty)
+        XCTAssertTrue(c.search("").isEmpty)
     }
 
     func testDailyIsStableForADay() throws {
