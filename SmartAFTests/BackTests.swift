@@ -33,4 +33,29 @@ final class BackTests: XCTestCase {
         m.goBack(); XCTAssertNil(m.learnPackID); XCTAssertEqual(m.learnCategoryID, "geschichte")
         m.goBack(); XCTAssertNil(m.learnCategoryID)
     }
+
+    func testBackReturnsToWhereStoryWasOpened() {
+        let m = AppModel()
+        m.tab = .heute
+        m.open(storyID: "a", articleID: "a1")
+        XCTAssertEqual(m.tab, .news)
+        m.open(storyID: "b", articleID: "b1")   // andere Perspektive
+        m.goBack()
+        XCTAssertEqual(m.openStoryID, "a"); XCTAssertEqual(m.selectedArticleID, "a1"); XCTAssertEqual(m.tab, .news)
+        m.goBack()
+        XCTAssertNil(m.openStoryID); XCTAssertEqual(m.tab, .heute, "zurück auf Heute, nicht in die News-Liste")
+        XCTAssertTrue(m.storyTrail.isEmpty)
+    }
+
+    func testBackFromMonitorAndFromNewsList() {
+        let m = AppModel()
+        m.tab = .monitor
+        m.open(storyID: "a", articleID: nil)
+        m.goBack()
+        XCTAssertEqual(m.tab, .monitor); XCTAssertNil(m.openStoryID)
+        m.tab = .news
+        m.open(storyID: "c", articleID: nil)
+        m.goBack()
+        XCTAssertEqual(m.tab, .news); XCTAssertNil(m.openStoryID)
+    }
 }

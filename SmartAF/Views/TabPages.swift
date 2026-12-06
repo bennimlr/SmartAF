@@ -18,13 +18,14 @@ struct TodayView: View {
                     Text(news.phase == .loading ? "Meldungen werden geladen …" : "Keine Meldungen geladen.").font(Theme.sans(13)).foregroundStyle(Theme.mute)
                 } else {
                     LazyVGrid(columns: [GridItem(.flexible(), spacing: 24), GridItem(.flexible(), spacing: 24)], alignment: .leading, spacing: 24) {
-                        ForEach(top) { s in Button { model.open(story: s) } label: { TopCard(story: s) }.buttonStyle(.plain) }
+                        ForEach(top) { s in Button { model.open(story: s) } label: { TopCard(story: s) }.buttonStyle(.plain).accessibilityIdentifier("heute-meldung") }
                     }
                 }
                 ReadLaterSection()
                 OnThisDaySection(date: context.date)
             }
         }
+        .accessibilityIdentifier("seite-heute")
         .task { await learn.loadIfNeeded() }
     }
 }

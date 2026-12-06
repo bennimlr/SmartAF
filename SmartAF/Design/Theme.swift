@@ -107,5 +107,6 @@ struct BackButton: View {
         }
         .buttonStyle(.plain).font(Theme.sans(13)).foregroundStyle(Theme.mute)
         .help("Zurück (⌘[)")
+        .accessibilityIdentifier("zurueck")
     }
 }

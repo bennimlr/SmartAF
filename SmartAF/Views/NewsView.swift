@@ -5,12 +5,14 @@ struct NewsView: View {
     @Environment(NewsStore.self) private var news
 
     var body: some View {
-        Group {
-            if let id = model.openStoryID, let story = news.story(id) {
-                StoryPage(story: story)
-            } else {
-                overview
-            }
+        // Die Liste bleibt im Hintergrund bestehen, damit sie nach „Zurück“ an derselben Stelle steht
+        let story = model.openStoryID.flatMap { news.story($0) }
+        ZStack {
+            overview
+                .opacity(story == nil ? 1 : 0)
+                .allowsHitTesting(story == nil)
+                .accessibilityHidden(story != nil)
+            if let story { StoryPage(story: story) }
         }
         .onChange(of: news.stories.count) { openForScreenshot() }
         .onAppear { openForScreenshot() }

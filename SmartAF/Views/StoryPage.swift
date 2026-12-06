@@ -210,8 +210,7 @@ struct SidePanel: View {
         if story.articles.contains(where: { $0.id == a.id }) {
             model.selectedArticleID = a.id
         } else if let s = news.stories.first(where: { $0.articles.contains { $0.id == a.id } }) {
-            model.openStoryID = s.id
-            model.selectedArticleID = a.id
+            model.open(storyID: s.id, articleID: a.id)
         }
     }
 }

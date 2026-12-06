@@ -66,7 +66,7 @@ final class AppModel {
             if pageBack[r.id]?() == true { return }
             closeReader()
         } else if openStoryID != nil, tab == .news {
-            openStoryID = nil
+            leaveStory()
         } else if tab == .lernen, learnPackID != nil {
             learnPackID = nil
         } else if tab == .lernen, learnCategoryID != nil {
@@ -74,10 +74,27 @@ final class AppModel {
         }
     }
 
-    func open(story: Story) {
-        openStoryID = story.id
-        selectedArticleID = story.lead.id
+    /// Woher eine Meldung geöffnet wurde (Heute, Monitor, News-Liste oder eine andere Meldung),
+    /// damit „Zurück“ genau dorthin führt und nicht immer in die News-Liste.
+    struct Place: Equatable { var tab: Tab; var storyID: String?; var articleID: String? }
+    var storyTrail: [Place] = []
+
+    func open(story: Story) { open(storyID: story.id, articleID: story.lead.id) }
+
+    func open(storyID: String, articleID: String?) {
+        let here = Place(tab: tab, storyID: tab == .news ? openStoryID : nil, articleID: tab == .news ? selectedArticleID : nil)
+        if here.storyID != storyID { storyTrail.append(here) }
+        openStoryID = storyID
+        selectedArticleID = articleID
         tab = .news
+    }
+
+    private func leaveStory() {
+        guard let p = storyTrail.popLast() else { openStoryID = nil; return }
+        openStoryID = p.storyID
+        selectedArticleID = p.articleID
+        tab = p.tab
+        if p.storyID == nil { storyTrail = [] }
     }
 
     init() {
