@@ -125,7 +125,7 @@ struct FilterBar: View {
             .fixedSize()
             .font(Theme.sans(12.5, weight: .medium))
             if let p = model.newsFilter.packTitle {
-                Text("Paket: \(p)").font(Theme.sans(12.5, weight: .semibold)).foregroundStyle(Theme.accent)
+                Text(p).font(Theme.sans(12.5, weight: .semibold)).foregroundStyle(Theme.accent)
                     .padding(.horizontal, 9).padding(.vertical, 4).background(Theme.accentSoft, in: Capsule())
             }
             if !model.newsFilter.isEmpty {

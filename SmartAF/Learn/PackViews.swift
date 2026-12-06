@@ -146,7 +146,7 @@ struct PackPage: View {
         let urls = Set((pack.feeds ?? []).map(\.url))
         var ids = Set(pack.newsFeeds.map(\.id))
         ids.formUnion(news.catalog.feeds.filter { urls.contains($0.url) }.map(\.id))
-        model.newsFilter = NewsFilter(feedIDs: ids, packTitle: pack.title)
+        model.newsFilter = NewsFilter(feedIDs: ids, packTitle: "Paket: " + pack.title)
         model.readerStack = []
         model.openStoryID = nil
         model.tab = .news

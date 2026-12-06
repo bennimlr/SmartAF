@@ -520,11 +520,17 @@ struct ReaderToolbar<Extra: View>: View {
     let target: ReaderTarget
     @ViewBuilder var extra: Extra
     @Environment(AppModel.self) private var model
+    @Environment(NewsStore.self) private var news
 
     var body: some View {
         HStack(spacing: 14) {
             BackButton(title: "Zurück").keyboardShortcut(.cancelAction)
             Text(target.source ?? target.url.host() ?? "").font(Theme.sans(12, weight: .semibold)).foregroundStyle(Theme.mute).textCase(.uppercase).lineLimit(1)
+            if target.url.scheme?.hasPrefix("http") == true,
+               let s = FavoriteSources.source(for: target.url, name: target.source,
+                                              outlet: ReadingStats.outlet(source: target.source, url: target.url.absoluteString, catalog: news.catalog)) {
+                FavoriteSourceButton(source: s, compact: true)
+            }
             Spacer()
             extra
             if target.kind != .feed { DoneButton(target: target) }
