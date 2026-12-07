@@ -121,7 +121,8 @@ final class StoryArchive {
             guard !rareShared.isEmpty else { continue }
             let score = shared.reduce(0.0) { $0 + log(n / Double(max(1, df[$1] ?? 1))) }
             let ratio = Double(shared.count) / Double(max(1, min(core.count, r.keywords.count)))
-            guard score >= 6 || ratio >= 0.6 else { continue }
+            // Zwei zufällig gleiche Wörter in einem langen Titel („giant“, „demand“) reichen nicht: auch der Anteil muss passen
+            guard (score >= 6 && ratio >= 0.3) || ratio >= 0.6 else { continue }
             scored.append((r, score))
         }
         // Höchstens zwei Einträge pro Tag (die passendsten), dann zeitlich absteigend

@@ -50,4 +50,12 @@ final class StoryArchiveTests: XCTestCase {
         archive.record([], now: .now.addingTimeInterval(31 * 86400))
         XCTAssertTrue(archive.records.isEmpty)
     }
+
+    func testTwoIncidentalWordsInLongTitleDoNotMatch() {
+        let archive = StoryArchive(url: nil)
+        let gas = story([article("US gas giant says reforms could spark pipeline blitz to meet rising demand", 30)])
+        archive.record(filler(120) + [gas])
+        let now = story([article("Trump demands giant Fed rate cut", 1), article("Trump says economy needs a giant rate cut", 2, outlet: "yahoo")])
+        XCTAssertTrue(archive.history(for: now).isEmpty)
+    }
 }
