@@ -1,0 +1,14 @@
+{
+  "hinweis": "Sendungen und Vortragsreihen für „Zum Anhören“. Dazu kommen automatisch alle Podcasts aus learning.json. Nur seriöse Redaktionen und Hochschulen.",
+  "shows": [
+    { "id": "dlf-hintergrund", "name": "Hintergrund", "source": "Deutschlandfunk", "kind": "podcast", "lang": "de", "feed": "https://www.deutschlandfunk.de/hintergrund-102.xml" },
+    { "id": "oe1-gehoert-vertieft", "name": "Journale – gehört vertieft", "source": "Ö1", "kind": "podcast", "lang": "de", "feed": "https://podcast.orf.at/podcast/oe1/oe1_gehoertvertieft/oe1_gehoertvertieft.xml" },
+    { "id": "oe1-dimensionen", "name": "Dimensionen", "source": "Ö1", "kind": "podcast", "lang": "de", "feed": "https://podcast.orf.at/podcast/oe1/oe1_dimensionen/oe1_dimensionen.xml" },
+    { "id": "swr2-wissen", "name": "SWR2 Wissen", "source": "SWR", "kind": "podcast", "lang": "de", "feed": "https://www.swr.de/~podcast/swr2/programm/swr2-wissen-podcast-102.xml" },
+    { "id": "br-radiowissen", "name": "radioWissen", "source": "Bayern 2", "kind": "podcast", "lang": "de", "feed": "https://feeds.br.de/radiowissen/feed.xml" },
+    { "id": "nova-hoersaal", "name": "Hörsaal", "source": "Deutschlandfunk Nova", "kind": "vortrag", "lang": "de", "feed": "https://www.deutschlandfunknova.de/podcast/hoersaal" },
+    { "id": "lse-lectures", "name": "Public Lectures and Events", "source": "London School of Economics", "kind": "vortrag", "lang": "en", "feed": "https://www.lse.ac.uk/assets/richmedia/webFeeds/publicLecturesAndEvents_iTunesRssAudioPdfLatest100.xml" },
+    { "id": "gresham-lectures", "name": "Gresham College Lectures", "source": "Gresham College", "kind": "vortrag", "lang": "en", "feed": "https://rss.buzzsprout.com/1904814.rss" },
+    { "id": "oxford-history", "name": "History Faculty", "source": "University of Oxford", "kind": "vortrag", "lang": "en", "feed": "https://podcasts.ox.ac.uk/feeds/74b6905b-6ef6-4ffc-90ba-64a43049ab8f/audio.xml" }
+  ]
+}

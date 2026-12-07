@@ -168,4 +168,21 @@ try:
 except Exception as e:
     print('FAIL Bundesbank', str(e)[:120])
 PY
+echo
+echo "Zum Anhören (Sendungen und Vorträge):"
+python3 - <<'PY'
+import json, re, urllib.request, concurrent.futures as cf
+shows = json.load(open('data/hoeren.json'))['shows']
+def check(s):
+    try:
+        req = urllib.request.Request(s['feed'], headers={'User-Agent': 'Mozilla/5.0 (Macintosh) SmartAF/1.0'})
+        with urllib.request.urlopen(req, timeout=15) as r:
+            body = r.read().decode('utf-8', 'ignore')
+            return s['id'], r.status, len(re.findall(r'<item[\s>]', body)), len(re.findall(r'<enclosure', body))
+    except Exception as e:
+        return s['id'], str(e)[:70], 0, 0
+with cf.ThreadPoolExecutor(12) as ex:
+    res = list(ex.map(check, shows))
+for r in res: print('OK  ' if r[2] and r[3] else 'FAIL', *r)
+PY
 exit 0
