@@ -36,6 +36,28 @@ final class NewsStore {
         return catalog.feeds + extraFeeds().filter { !known.contains($0.url) }
     }
 
+    /// Auswahl der Medien aus den Einstellungen (in Tests aus)
+    var sources: SourceSettings? = SourceSettings.shared
+
+    /// Feeds der eingeschalteten Medien
+    var activeFeeds: [Feed] {
+        guard let sources else { return allFeeds }
+        return allFeeds.filter { sources.shows($0.outlet, catalog: catalog) }
+    }
+
+    /// Nach einer Änderung in der Quellenauswahl: sofort neu zusammenstellen, dann neu eingeschaltete Medien laden
+    func sourcesChanged() async {
+        await apply(articles, updated: updated ?? .now)
+        reload?.cancel()
+        // kurz warten, damit mehrere Klicks hintereinander nur ein Nachladen auslösen
+        reload = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(2))
+            guard !Task.isCancelled else { return }
+            await self?.refresh()
+        }
+    }
+    private var reload: Task<Void, Never>?
+
     /// Name eines Mediums, auch für Paket-Feeds
     func outletName(_ id: String) -> String { catalog.outlet(id)?.name ?? "Weitere Quelle" }
 
@@ -120,7 +142,7 @@ final class NewsStore {
     func refresh() async {
         guard phase != .loading else { return }
         phase = .loading
-        let result = await loader.load(allFeeds)
+        let result = await loader.load(activeFeeds)
         failedFeeds = result.failed.sorted()
         if result.articles.isEmpty {
             phase = .failed
@@ -138,8 +160,9 @@ final class NewsStore {
     private func apply(_ list: [Article], updated: Date) async {
         let outlets = catalog.outlets
         let catalog = self.catalog
+        let shown = sources.map { src in list.filter { src.shows($0.outletID, catalog: catalog) } } ?? list
         let (stories, info) = await Task.detached(priority: .userInitiated) {
-            let s = Clusterer.stories(from: list, trust: { outlets[$0]?.trust ?? 0 })
+            let s = Clusterer.stories(from: shown, trust: { outlets[$0]?.trust ?? 0 })
             let i = Dictionary(uniqueKeysWithValues: s.map { ($0.id, Desk.info(for: $0, catalog: catalog)) })
             return (s, i)
         }.value
@@ -149,7 +172,7 @@ final class NewsStore {
         sortedCount = merged.values.filter { $0.sortedTopic != nil }.count
         startSorting()
         self.articles = list
-        self.articleCount = list.count
+        self.articleCount = shown.count
         self.stories = stories
         self.updated = updated
         archive?.record(stories)
