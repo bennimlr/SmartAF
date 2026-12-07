@@ -131,6 +131,11 @@ struct PackPage: View {
                 .padding(.bottom, 8)
             }
             ChartsSection(charts: ExplainerCharts.charts(title: pack.title, text: pack.steps.map(\.title).joined(separator: " · ")))
+            let primary = PrimarySources.matches(pack: pack)
+            if !primary.isEmpty {
+                SectionHeader(title: "Primärquellen", detail: "Reden, Fotos, Dokumente")
+                ForEach(primary) { PrimarySourceCard(source: $0) }
+            }
             if let more = pack.more, !more.isEmpty {
                 SectionHeader(title: "Weitere Quellen")
                 ForEach(Array(more.enumerated()), id: \.offset) { j, r in
