@@ -34,6 +34,7 @@ WAIT=14 shot wirtschaftskalender -tab monitor -scrollTo wirtschaft
 WAIT=8 shot meldung -tab news -openTop YES
 WAIT=20 shot anhoeren -tab news -openTop YES -scrollTo anhoeren
 WAIT=8 shot verlauf -tab news -openTop YES -openHistory YES -scrollTo verlauf
+WAIT=10 shot ausgeblendet -tab news -hideFirst YES -showHidden YES
 WAIT=8 shot filter-politik -tab news -topic politik
 WAIT=12 shot lesemodus -openURL "https://en.wikipedia.org/wiki/Charlemagne"
 WAIT=10 shot pdf -openURL "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf"
