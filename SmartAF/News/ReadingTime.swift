@@ -29,7 +29,7 @@ enum ReadingTime {
     static func words(inHTML html: String) -> Int {
         var s = html
         for tag in ["script", "style", "nav", "footer", "header", "aside", "form", "noscript"] {
-            s = s.replacingOccurrences(of: "<\(tag)\\b[^>]*>.*?</\(tag)>", with: " ", options: [.regularExpression, .caseInsensitive])
+            s = s.replacingOccurrences(of: "(?s)<\(tag)\\b[^>]*>.*?</\(tag)>", with: " ", options: [.regularExpression, .caseInsensitive])
         }
         guard let re = try? NSRegularExpression(pattern: "<p\\b[^>]*>(.*?)</p>", options: [.caseInsensitive, .dotMatchesLineSeparators]) else { return 0 }
         var count = 0
