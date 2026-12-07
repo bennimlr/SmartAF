@@ -185,4 +185,20 @@ with cf.ThreadPoolExecutor(12) as ex:
     res = list(ex.map(check, shows))
 for r in res: print('OK  ' if r[2] and r[3] else 'FAIL', *r)
 PY
+echo
+echo "Österreich-Fokus (Parlament Open Data):"
+python3 - <<'PY'
+import json, urllib.request, datetime
+def post(ds, body):
+    req = urllib.request.Request('https://www.parlament.gv.at/Filter/api/filter/data/%d?js=eval&showAll=true' % ds, data=json.dumps(body).encode(), headers={'Content-Type': 'application/json', 'User-Agent': 'SmartAF/1.0'})
+    with urllib.request.urlopen(req, timeout=25) as r:
+        return json.load(r)
+for name, ds, body, cols in [('Parlamentskorrespondenz', 110, {'JAHR': [str(datetime.date.today().year)]}, (0, 3, 6)), ('Beschluesse NR', 101, {'NRBR': ['NR'], 'GP_CODE': ['XXVIII'], 'VHG': ['BNR']}, (4, 14, 6))]:
+    try:
+        rows = post(ds, body).get('rows', [])
+        print('OK  ' if rows else 'FAIL', name, len(rows), 'Zeilen')
+        for r in rows[:3]: print('     ', [r[i] if i < len(r) else None for i in cols])
+    except Exception as e:
+        print('FAIL', name, str(e)[:120])
+PY
 exit 0
