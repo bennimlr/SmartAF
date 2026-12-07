@@ -1,7 +1,7 @@
 # Vorlage: Claude ein Lernpaket schreiben lassen
 
-Kopiere den Text unten in einen Chat mit Claude und ersetze `<THEMA>`. Das Ergebnis fügst du in SmartAF unter
-**Lernen → Paket einfügen** ein.
+Am einfachsten direkt in der App: **Lernen → Paket einfügen**, Thema eingeben, **Prompt kopieren**, in einen Chat mit Claude einfügen.
+Die Antwort fügst du im selben Fenster ein. Der Text der App steht in `data/paket-prompt.txt`; hier zum Nachlesen:
 
 ---
 

@@ -1,4 +1,5 @@
 import SwiftUI
+import AppKit
 
 /// Lernpakete in der Lernen-Ansicht: eingefügte Pakete und Knopf zum Einfügen.
 struct LearnPacksSection: View {
@@ -14,7 +15,7 @@ struct LearnPacksSection: View {
                     .buttonStyle(.borderedProminent).tint(Theme.accent)
             }
             if packs.packs.isEmpty {
-                Text("Noch keine Pakete. Lass dir von Claude ein Paket zu einem Thema schreiben (Vorlage in docs/paket-prompt.md) und füge es hier ein.")
+                Text("Noch keine Pakete. Unter „Paket einfügen“ gibst du ein Thema ein, kopierst den Prompt für Claude und fügst die Antwort ein.")
                     .font(Theme.sans(13)).foregroundStyle(Theme.mute)
             }
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 16), GridItem(.flexible(), spacing: 16), GridItem(.flexible(), spacing: 16)], spacing: 16) {
@@ -58,12 +59,27 @@ struct PasteSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var text = ""
+    @State private var topic = ""
+    @State private var copied = false
+
+    private func copyPrompt() {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(PackPrompt.text(topic: topic), forType: .string)
+        copied = true
+        Task { try? await Task.sleep(for: .seconds(2)); copied = false }
+    }
 
     var body: some View {
         let result = Result { try Pack.parse(text) }
         VStack(alignment: .leading, spacing: 14) {
             Text("Lernpaket einfügen").font(Theme.serif(24, weight: .bold))
-            Text("Füge hier den Text ein, den Claude dir geschrieben hat (⌘V).").font(Theme.sans(13)).foregroundStyle(Theme.mute)
+            Text("1. Thema eingeben und den Prompt kopieren. Ihn in einen Chat mit Claude einfügen.").font(Theme.sans(13)).foregroundStyle(Theme.mute)
+            HStack(spacing: 8) {
+                TextField("Thema, z. B. „Halbleiter“ oder „Habsburger“", text: $topic).textFieldStyle(.roundedBorder)
+                Button { copyPrompt() } label: { Label(copied ? "Kopiert" : "Prompt kopieren", systemImage: copied ? "checkmark" : "doc.on.doc") }
+                    .disabled(topic.trimmingCharacters(in: .whitespaces).isEmpty)
+            }
+            Text("2. Die Antwort von Claude hier einfügen (⌘V).").font(Theme.sans(13)).foregroundStyle(Theme.mute)
             TextEditor(text: $text).font(Theme.mono(12)).frame(minHeight: 220).padding(6).hairline(8)
             if !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 switch result {
@@ -95,6 +111,7 @@ struct PasteSheet: View {
         .frame(width: 620)
         .onAppear {
             // Für Screenshots in der CI: Beispielpaket vorbefüllen
+            if UserDefaults.standard.bool(forKey: "pastePack") { topic = "Halbleiter" }
             if UserDefaults.standard.bool(forKey: "pastePack"), let u = Bundle.main.url(forResource: "boerse", withExtension: "json", subdirectory: "data/pakete") {
                 text = (try? String(contentsOf: u, encoding: .utf8)) ?? ""
             }
