@@ -56,4 +56,17 @@ final class PeopleTests: XCTestCase {
         XCTAssertEqual(hit.map(\.name), ["Friedrich Merz"])
         XCTAssertTrue(People.mentioned(in: ["Merzig feiert Stadtfest"], leaders: leaders).isEmpty, "nur ganze Wörter")
     }
+
+    func testHeadOfStateAndGovernmentAppearsOnce() {
+        let data = results([
+            ["iso": "NG", "office": "staat", "rank": "http://wikiba.se/ontology#NormalRank", "p": "http://www.wikidata.org/entity/Q3233",
+             "label": "Bola Tinubu", "labelEn": "Bola Tinubu", "start": "2023-05-29T00:00:00Z", "sl": "60"],
+            ["iso": "NG", "office": "regierung", "rank": "http://wikiba.se/ontology#NormalRank", "p": "http://www.wikidata.org/entity/Q3233",
+             "label": "Bola Tinubu", "labelEn": "Bola Tinubu", "start": "2023-05-29T00:00:00Z", "sl": "60"],
+        ])
+        let leaders = People.parseLeaders(data)
+        XCTAssertEqual(leaders.count, 1)
+        XCTAssertEqual(leaders.first?.officeText, "Staats- und Regierungschef/in seit 2023")
+        XCTAssertEqual(People.mentioned(in: ["Tinubu visits Lagos"], leaders: leaders).count, 1)
+    }
 }

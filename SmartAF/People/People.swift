@@ -6,7 +6,11 @@ import Observation
 /// Alle Fakten kommen von Wikidata (frei nutzbar, CC0) über die öffentliche Abfrage-Schnittstelle;
 /// zum Weiterlesen wird auf Britannica, bpb und Wikidata verlinkt. Keine KI-Texte.
 struct Person: Codable, Identifiable, Hashable {
-    enum Office: String, Codable { case staat, regierung }
+    enum Office: String, Codable {
+        case staat, regierung
+        /// Staatsoberhaupt und Regierungschef in einer Person (z. B. USA, Nigeria)
+        case beides
+    }
 
     let id: String            // Wikidata-ID, z. B. Q937
     var name: String          // deutscher Name, sonst englischer
@@ -49,7 +53,11 @@ struct Person: Codable, Identifiable, Hashable {
 
     var officeText: String? {
         guard let office else { return nil }
-        let title = office == .staat ? "Staatsoberhaupt" : "Regierungschef/in"
+        let title = switch office {
+        case .staat: "Staatsoberhaupt"
+        case .regierung: "Regierungschef/in"
+        case .beides: "Staats- und Regierungschef/in"
+        }
         guard let since else { return title }
         return "\(title) seit \(Calendar(identifier: .gregorian).component(.year, from: since))"
     }
@@ -182,12 +190,25 @@ enum People {
                                 country: iso, office: off, since: date(b["start"]?.value))
             rows[key, default: []].append(Row(person: person, preferred: b["rank"]?.value.hasSuffix("PreferredRank") == true))
         }
-        return rows.values.flatMap { list -> [Person] in
+        let all = rows.values.flatMap { list -> [Person] in
             let pref = list.filter(\.preferred)
             let keep = pref.isEmpty ? list : pref
             // Ohne Rangangabe: jüngster Amtsantritt zuerst, höchstens zwei (z. B. Andorra, San Marino)
             return Array(keep.map(\.person).sorted { ($0.since ?? .distantPast) > ($1.since ?? .distantPast) }.prefix(2))
         }
+        // Wer beide Ämter hat, erscheint nur einmal
+        var merged: [String: Person] = [:]
+        for p in all {
+            let key = "\(p.country ?? "")|\(p.id)"
+            if var first = merged[key] {
+                first.office = .beides
+                first.since = [first.since, p.since].compactMap { $0 }.min()
+                merged[key] = first
+            } else {
+                merged[key] = p
+            }
+        }
+        return merged.values
         .sorted { ($0.country ?? "", $0.office?.rawValue ?? "") < ($1.country ?? "", $1.office?.rawValue ?? "") }
     }
 
@@ -277,6 +298,6 @@ final class PeopleStore {
     }
 
     func leaders(of iso: String) -> [Person] {
-        leaders.filter { $0.country == iso }.sorted { ($0.office == .staat ? 0 : 1) < ($1.office == .staat ? 0 : 1) }
+        leaders.filter { $0.country == iso }.sorted { ($0.office == .regierung ? 1 : 0) < ($1.office == .regierung ? 1 : 0) }
     }
 }
