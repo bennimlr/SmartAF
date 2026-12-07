@@ -29,7 +29,7 @@ final class SourceSettings {
 
     private let defaults: UserDefaults
     private(set) var disabled: Set<String>
-    var accessFilter: AccessFilter { didSet { defaults.set(accessFilter.rawValue, forKey: "sources.access") } }
+    var accessFilter: AccessFilter { didSet { defaults.set(accessFilter.rawValue, forKey: "sources.access"); UsageLog.shared.action("Quellen: Gratis/Premium") } }
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -41,11 +41,13 @@ final class SourceSettings {
     func isOn(_ id: String) -> Bool { !disabled.contains(id) }
 
     func set(_ id: String, on: Bool) {
+        UsageLog.shared.action("Quellen: einzeln an/aus")
         if on { disabled.remove(id) } else { disabled.insert(id) }
         save()
     }
 
     func setAll(_ ids: [String], on: Bool) {
+        UsageLog.shared.action("Quellen: alle an/aus")
         if on { disabled.subtract(ids) } else { disabled.formUnion(ids) }
         save()
     }

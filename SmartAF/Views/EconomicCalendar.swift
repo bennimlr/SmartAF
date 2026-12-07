@@ -149,7 +149,7 @@ struct EconCalendarSection: View {
     var body: some View {
         let groups = EconCalendar.byDay(Array(EconCalendar.upcoming().prefix(limit)))
         VStack(alignment: .leading, spacing: 10) {
-            Kicker(text: "Wirtschaftskalender")
+            Kicker(text: "Wirtschaftskalender").usageSection("Wirtschaftskalender")
             if groups.isEmpty {
                 Text("Keine anstehenden Termine im gespeicherten Kalender.").font(Theme.sans(12)).foregroundStyle(Theme.faint)
             }

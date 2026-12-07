@@ -37,14 +37,14 @@ struct SmartAFApp: App {
             CommandGroup(replacing: .newItem) {}
             CommandMenu("Gehe zu") {
                 ForEach(Tab.allCases) { t in
-                    Button(t.title) { model.tab = t; model.readerStack = [] }.keyboardShortcut(t.shortcut, modifiers: .command)
+                    Button(t.title) { UsageLog.shared.action("Tastenkürzel ⌘1–5"); model.tab = t; model.readerStack = [] }.keyboardShortcut(t.shortcut, modifiers: .command)
                 }
                 Divider()
                 Button("Zurück") { model.goBack() }.keyboardShortcut("[", modifiers: .command)
                 Button("Schnellnotiz") { model.quickNote.toggle() }.keyboardShortcut("n", modifiers: [.command, .shift])
                 Divider()
                 Button("Suchen …") { model.showPalette.toggle() }.keyboardShortcut("k", modifiers: .command)
-                Button("Neu laden") { Task { await news.refresh() } }.keyboardShortcut("r", modifiers: .command)
+                Button("Neu laden") { UsageLog.shared.action("Neu laden ⌘R"); Task { await news.refresh() } }.keyboardShortcut("r", modifiers: .command)
             }
         }
 

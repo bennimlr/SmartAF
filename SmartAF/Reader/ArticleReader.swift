@@ -86,6 +86,7 @@ final class ArticleController: NSObject, WKNavigationDelegate, WKUIDelegate, WKS
         guard m != mode else { return }
         // Wahl für diese Website merken
         ViewPreference.set(web: m == .web, for: url)
+        UsageLog.shared.action(m == .web ? "Leser: Originalseite" : "Leser: Leseansicht")
         mode = m
         webStartItem = nil
         switch m {
@@ -183,6 +184,7 @@ final class ArticleController: NSObject, WKNavigationDelegate, WKUIDelegate, WKS
     private(set) var hiddenCount = 0
 
     func startPicking() {
+        UsageLog.shared.action("Leser: Störendes ausblenden")
         guard mode == .web else { return }
         picking = true
         webView.evaluateJavaScript(Distractions.pickScript)
@@ -431,7 +433,7 @@ struct ArticleReaderContent: View {
                     .buttonStyle(.plain).foregroundStyle(controller.picking ? Theme.accent : Theme.mute)
                     .help("Störende Elemente anklicken, um sie auf dieser Website dauerhaft auszublenden")
                 }
-                Button { showPanel.toggle() } label: { Image(systemName: "sidebar.right") }
+                Button { showPanel.toggle(); if showPanel { UsageLog.shared.action("Leser: Seitenleiste") } } label: { Image(systemName: "sidebar.right") }
                     .buttonStyle(.plain).foregroundStyle(showPanel ? Theme.accent : Theme.mute).help("Markierungen und Notizen")
             }
             if controller.picking {

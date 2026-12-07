@@ -34,6 +34,7 @@ final class PackStore {
     @discardableResult
     func add(_ text: String) throws -> Pack {
         let p = try Pack.parse(text)
+        UsageLog.shared.action("Lernpaket einfügen")
         let data = try JSONEncoder.pretty.encode(p)
         try data.write(to: file(p.id), options: .atomic)
         reload()

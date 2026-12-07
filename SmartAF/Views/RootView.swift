@@ -5,6 +5,9 @@ struct RootView: View {
     @Environment(AppModel.self) private var model
     /// Für Screenshots: Quellenauswahl als Blatt im Hauptfenster (-sourcesSheet YES)
     @State private var sourcesSheet = UserDefaults.standard.bool(forKey: "sourcesSheet")
+    /// Für Screenshots: Nutzungsbericht als Blatt (-usageSheet YES)
+    @State private var usageSheet = UserDefaults.standard.bool(forKey: "usageSheet")
+    @AppStorage("librarySection") private var librarySection = LibraryView.Section.saved.rawValue
 
     var body: some View {
         VStack(spacing: 0) {
@@ -13,6 +16,7 @@ struct RootView: View {
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .sheet(isPresented: $sourcesSheet) { SourcesSettingsForm().frame(width: 560, height: 640) }
+                .sheet(isPresented: $usageSheet) { UsageSettingsForm().frame(width: 560, height: 640) }
         }
         .background(Theme.bg)
         .ignoresSafeArea(.container, edges: .top)
@@ -28,11 +32,17 @@ struct RootView: View {
         .animation(Motion.fade, value: model.showPalette)
         .foregroundStyle(Theme.fg)
         .onAppear(perform: installMouseBack)
+        // Nutzungs-Analytik (nur lokal): welche Seiten wie lange offen sind und was benutzt wird
+        .environment(\.usageScreen, probe.screen)
+        .onAppear { UsageLog.shared.observeAppActivity(); UsageLog.shared.observe(nil, probe) }
+        .onChange(of: probe) { old, new in UsageLog.shared.observe(old, new) }
         // Zuletzt Offenes merken, damit es nach dem nächsten Start wieder da ist
         .onChange(of: model.session) { _, new in if !AppSession.launchedWithArguments { new.save() } }
         .modifier(ReadLaterReceiver())
         .sheet(item: Binding(get: { PopupCenter.shared.current }, set: { PopupCenter.shared.current = $0 })) { PopupSheet(popup: $0) }
     }
+
+    private var probe: UsageProbe { model.usageProbe(librarySection: librarySection) }
 
     /// Seitentaste „zurück“ an der Maus (Taste 4) wie überall auf dem Mac
     private func installMouseBack() {
