@@ -1,0 +1,26 @@
+{
+  "source": "IFES ElectionGuide",
+  "sourceURL": "https://www.electionguide.org/elections/type/upcoming/",
+  "asOf": "2026-12-07",
+  "elections": [
+    {"date": "2026-12-16", "tentative": false, "country": "DM", "bodies": ["Parlament (House of Assembly)"]},
+    {"date": "2026-12-24", "tentative": true,  "country": "FJ", "bodies": ["Parlament"]},
+    {"date": "2026-12-27", "tentative": true,  "country": "RS", "bodies": ["Präsidentschaft"]},
+    {"date": "2027-01-16", "tentative": false, "country": "NG", "bodies": ["Präsidentschaft", "Senat", "Repräsentantenhaus"]},
+    {"date": "2027-01-27", "tentative": false, "country": "KG", "bodies": ["Präsidentschaft"]},
+    {"date": "2027-02-11", "tentative": true,  "country": "SS", "bodies": ["Präsidentschaft", "Nationalversammlung", "Staatenrat"]},
+    {"date": "2027-02-28", "tentative": false, "country": "SV", "bodies": ["Präsidentschaft", "Parlament"]},
+    {"date": "2027-02-28", "tentative": true,  "country": "CH", "bodies": ["Volksabstimmung"]},
+    {"date": "2027-03-02", "tentative": false, "country": "FM", "bodies": ["Kongress"]},
+    {"date": "2027-03-07", "tentative": false, "country": "EE", "bodies": ["Parlament (Riigikogu)"]},
+    {"date": "2027-03-19", "tentative": true,  "country": "MN", "bodies": ["Präsidentschaft"]},
+    {"date": "2027-04-10", "tentative": true,  "country": "GM", "bodies": ["Nationalversammlung"]},
+    {"date": "2027-04-15", "tentative": true,  "country": "SO", "bodies": ["Parlament (Volkskammer)"]},
+    {"date": "2027-04-18", "tentative": true,  "country": "FI", "bodies": ["Parlament (Eduskunta)"]},
+    {"date": "2027-04-18", "tentative": true,  "country": "FR", "bodies": ["Präsidentschaft"]},
+    {"date": "2027-04-30", "tentative": true,  "country": "TL", "bodies": ["Präsidentschaft"]},
+    {"date": "2027-05-02", "tentative": true,  "country": "AD", "bodies": ["Parlament (Generalrat)"]},
+    {"date": "2027-05-03", "tentative": false, "country": "BI", "bodies": ["Präsidentschaft"]},
+    {"date": "2027-07-18", "tentative": false, "country": "HT", "bodies": ["Präsidentschaft", "Senat", "Abgeordnetenkammer"]}
+  ]
+}
