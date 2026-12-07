@@ -39,15 +39,8 @@ enum Monitor {
             }
         }
         /// Begriffe aus dem Hintergrund-Wörterbuch, die zu der Ebene gehören
-        var concepts: Set<String> {
-            switch self {
-            case .konflikte: ["Krieg & Sicherheit", "Nahost", "Ukraine & Russland"]
-            case .klima: ["Klima", "Energie", "Artenvielfalt"]
-            case .wirtschaft: ["Zinsen & Notenbanken", "Inflation", "Börse", "Konjunktur", "Arbeit"]
-            case .wissenschaft: ["Forschung", "Raumfahrt", "Künstliche Intelligenz", "Gesundheit"]
-            default: []
-            }
-        }
+        var concepts: Set<String> { Self.layerConcepts[rawValue] ?? [] }
+        private static let layerConcepts: [String: Set<String>] = SharedData.themen.monitorLayers.mapValues(Set.init)
 
         func matches(_ s: Story) -> Bool {
             switch self {

@@ -14,48 +14,17 @@ enum Background {
     /// Ein Begriff aus den Nachrichten und die Schlagwörter der Lernquellen, die dazu gehören.
     /// Auslöser werden am Wortanfang verglichen („zins“ trifft „Zinsen“, „Leitzins“ nicht).
     /// Ein Leerzeichen am Ende heißt: nur das ganze Wort („ai “ trifft nicht „aid“).
-    struct Concept {
+    struct Concept: Decodable, Sendable {
         let label: String
         let triggers: [String]
         let tags: [String]
     }
 
-    static let concepts: [Concept] = [
-        Concept(label: "Zinsen & Notenbanken", triggers: ["zins", "leitzins", "ezb", "notenbank", "zentralbank", "fed ", "lagarde", "powell", "interest ", "geldpolitik", "rate cut", "central bank"], tags: ["zinsen", "ezb", "geld"]),
-        Concept(label: "Inflation", triggers: ["inflation", "teuerung", "verbraucherpreis", "preisanstieg", "prices", "deflation"], tags: ["inflation", "geld", "verbraucher"]),
-        Concept(label: "Börse", triggers: ["börse", "aktie", "aktien", "dax ", "atx ", "dow ", "nasdaq", "wall street", "anleger", "investor", "stocks", "shares", "märkte", "etf ", "kurssturz", "rally "], tags: ["börse", "markt", "finanzen"]),
-        Concept(label: "Konjunktur", triggers: ["konjunktur", "rezession", "wirtschaftswachstum", "bip ", "gdp ", "recession", "wirtschaftsleistung", "zoll ", "zölle", "tariff", "handelskrieg", "trade war", "export", "import"], tags: ["konjunktur", "wachstum", "ökonomie", "economy", "wirtschaft"]),
-        Concept(label: "Arbeit", triggers: ["arbeitslos", "arbeitsmarkt", "streik", "gewerkschaft", "lohn", "löhne", "kollektivvertrag", "tarif", "jobs ", "unemployment", "strike"], tags: ["arbeit"]),
-        Concept(label: "Armut & Ungleichheit", triggers: ["armut", "ungleichheit", "sozialhilfe", "mindestsicherung", "poverty", "inequality", "obdachlos"], tags: ["armut"]),
-        Concept(label: "Wahlen & Demokratie", triggers: ["wahl", "wahlen", "election", "parlament", "koalition", "regierung", "kanzler", "minister", "partei", "abstimmung", "referendum", "demokrat", "populis", "opposition", "präsidentschaft", "vote "], tags: ["demokratie", "politik", "politics", "verfassung", "nationalrat"]),
-        Concept(label: "Recht & Gerichte", triggers: ["gericht", "urteil", "verfassungsgericht", "höchstgericht", "court", "richter", "klage", "anklage", "gesetz", "verordnung", "staatsanwalt", "supreme court", "rechtsstaat"], tags: ["recht", "gesetz", "verfassung", "rechtsstaat", "menschenrechte"]),
-        Concept(label: "Menschenrechte", triggers: ["menschenrecht", "human rights", "flüchtling", "asyl", "migration", "refugee", "folter", "pressefreiheit"], tags: ["menschenrechte", "freiheit"]),
-        Concept(label: "EU", triggers: ["eu ", "eu-", "europäische union", "brüssel", "brussels", "kommission", "von der leyen", "europaparlament", "european union", "eurozone"], tags: ["eu", "europa", "euro"]),
-        Concept(label: "Krieg & Sicherheit", triggers: ["krieg", "angriff", "offensive", "waffenruhe", "waffenstillstand", "front ", "truppen", "militär", "armee", "rakete", "drohne", "nato", "troops", "military", "ceasefire", "missile", "invasion", "rüstung", "bundesheer"], tags: ["krieg", "sicherheit", "konflikt", "rüstung", "frieden", "geopolitik"]),
-        Concept(label: "Nahost", triggers: ["israel", "gaza", "hamas", "hisbollah", "iran", "westjordanland", "syrien", "libanon", "jemen", "middle east", "nahost", "netanjahu", "netanyahu"], tags: ["nahost", "konflikt"]),
-        Concept(label: "Ukraine & Russland", triggers: ["ukraine", "ukrain", "kiew", "kyiv", "selenskyj", "zelensky", "russland", "russia", "putin", "kreml", "kremlin", "moskau", "moscow"], tags: ["ukraine", "russland", "krieg", "geopolitik"]),
-        Concept(label: "China", triggers: ["china", "chines", "peking", "beijing", "xi jinping", "taiwan", "hongkong"], tags: ["china", "geopolitik"]),
-        Concept(label: "Klima", triggers: ["klima", "climate", "erderwärmung", "erwärmung", "emission", "co2", "treibhaus", "hitze", "dürre", "unwetter", "überschwemmung", "hochwasser", "cop ", "weltklima", "gletscher", "flood", "heatwave"], tags: ["klima", "co2", "emissionen", "ipcc", "wetter", "umwelt"]),
-        Concept(label: "Energie", triggers: ["energie", "strom", "gas ", "öl ", "erdöl", "atomkraft", "kernkraft", "windkraft", "solar", "photovoltaik", "energy", "oil ", "nuclear", "opec"], tags: ["energie", "strom", "klima"]),
-        Concept(label: "Artenvielfalt", triggers: ["artensterben", "biodiversität", "artenvielfalt", "naturschutz", "wald", "regenwald", "species", "biodiversity"], tags: ["biodiversität", "artenvielfalt", "umwelt", "biologie"]),
-        Concept(label: "Künstliche Intelligenz", triggers: ["ki ", "ki-", "künstliche intelligenz", "artificial intelligence", "ai ", "ai-", "chatbot", "openai", "chatgpt", "sprachmodell", "nvidia", "anthropic", "machine learning"], tags: ["ki", "ai", "informatik", "daten"]),
-        Concept(label: "Digitales & Datenschutz", triggers: ["datenschutz", "hacker", "cyber", "überwachung", "dsgvo", "plattform", "social media", "tiktok", "meta ", "google", "apple", "microsoft", "privacy", "internet"], tags: ["datenschutz", "informatik", "daten", "sicherheit"]),
-        Concept(label: "Gesundheit", triggers: ["gesundheit", "krank", "virus", "pandemie", "impf", "spital", "krankenhaus", "medizin", "health", "vaccine", "krebs", "cancer"], tags: ["gesundheit", "medizin", "who", "studien"]),
-        Concept(label: "Psyche", triggers: ["psych", "depression", "einsamkeit", "stress", "mental", "burnout", "schlaf", "sleep"], tags: ["psychologie", "psyche", "schlaf", "gesundheit"]),
-        Concept(label: "Raumfahrt", triggers: ["weltraum", "raumfahrt", "nasa", "esa ", "mond ", "mars", "spacex", "astronaut", "satellit", "teleskop", "space", "moon"], tags: ["weltraum", "weltall", "nasa", "physik"]),
-        Concept(label: "Forschung", triggers: ["forscher", "forschung", "wissenschaftler", "studie", "nobelpreis", "researchers", "scientists", "physik", "chemie", "genetik", "evolution"], tags: ["wissenschaft", "science", "methode", "physik", "chemie", "biologie", "evolution"]),
-        Concept(label: "Statistik & Daten", triggers: ["statistik", "umfrage", "prognose", "hochrechnung", "survey", "poll", "daten"], tags: ["statistik", "daten", "wahrscheinlichkeit"]),
-        Concept(label: "Geschichte", triggers: ["jahrestag", "gedenk", "historisch", "jahre nach", "anniversary", "nationalsozialis", "holocaust", "weltkrieg", "befreiung", "mauerfall", "kalter krieg"], tags: ["geschichte", "history", "jahrestag", "zeitgeschichte", "weltkrieg", "holocaust", "nationalsozialismus"]),
-        Concept(label: "Religion", triggers: ["papst", "kirche", "vatikan", "islam", "religion", "religiös", "pope", "church", "bischof"], tags: ["religion", "kirche", "bibel"]),
-        Concept(label: "Kultur", triggers: ["museum", "ausstellung", "oper", "konzert", "philharmoni", "theater", "festival", "buch", "roman", "literatur", "nobelpreis für literatur", "kunst", "architekt"], tags: ["museum", "kunst", "musik", "klassik", "konzert", "literatur", "bücher", "architektur", "kunstgeschichte"]),
-    ]
+    /// Aus `data/themen.json` (gemeinsam mit der Android-App)
+    static let concepts: [Concept] = SharedData.themen.concepts
 
     /// Länder → Schlagwörter im Lernkatalog
-    static let countryTags: [String: [String]] = [
-        "AT": ["österreich", "wien"], "DE": ["deutschland"], "US": ["usa"], "RU": ["russland"], "UA": ["ukraine"],
-        "CN": ["china"], "TR": ["türkei"], "FR": ["frankreich"], "GR": ["griechenland"],
-        "IL": ["nahost"], "PS": ["nahost"], "IR": ["nahost"], "SY": ["nahost"], "LB": ["nahost"],
-    ]
+    static let countryTags: [String: [String]] = SharedData.themen.countryTags
 
     /// Welche Lernkategorie zur Rubrik einer Meldung passt
     static let topicCategory: [Topic: String] = [
