@@ -91,11 +91,22 @@ enum People {
         "\"" + s.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"") + "\"@en"
     }
 
+    /// Listeneintrag: „Name“ oder „Name|Q-Nummer“, wenn der englische Name auf Wikidata anders lautet
+    static func entry(_ s: String) -> (name: String, qid: String?) {
+        let parts = s.split(separator: "|", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces) }
+        return (parts[0], parts.count > 1 ? parts[1] : nil)
+    }
+
     static func historyQuery(names: [String]) -> String {
-        """
+        let all = names.map(entry)
+        let byLabel = all.filter { $0.qid == nil }.map { sparqlString($0.name) }.joined(separator: " ")
+        let byID = all.compactMap { e in e.qid.map { "(\(sparqlString(e.name)) wd:\($0))" } }.joined(separator: " ")
+        return """
         SELECT ?name ?p ?label ?desc ?birth ?death ?image ?brit ?sl WHERE {
-          VALUES ?name { \(names.map(sparqlString).joined(separator: " ")) }
-          { ?p rdfs:label ?name } UNION { ?p skos:altLabel ?name }
+          { VALUES ?name { \(byLabel) }
+            { ?p rdfs:label ?name } UNION { ?p skos:altLabel ?name } }
+          UNION
+          { VALUES (?name ?p) { \(byID) } }
           ?p wdt:P31 wd:Q5; wikibase:sitelinks ?sl.
           OPTIONAL { ?p rdfs:label ?label FILTER(lang(?label) = "de") }
           OPTIONAL { ?p schema:description ?desc FILTER(lang(?desc) = "de") }
@@ -105,6 +116,13 @@ enum People {
           OPTIONAL { ?p wdt:P1417 ?brit }
         }
         """
+    }
+
+    /// Gleichbleibende Prüfsumme (hashValue ändert sich bei jedem Start), damit eine geänderte Liste neu geladen wird
+    static func stableHash(_ s: String) -> String {
+        var h: UInt64 = 5381
+        for b in s.utf8 { h = (h &* 33) ^ UInt64(b) }
+        return String(h, radix: 36)
     }
 
     static let leadersQuery = """
@@ -264,17 +282,20 @@ final class PeopleStore {
         // Nacheinander: Wikidata drosselt gleichzeitige Abfragen
         let ld = await fetch(People.leadersQuery, cache: "leaders.json", maxAge: 3 * 86400)
         let names = People.file.groups.flatMap(\.names)
-        var hd = await fetch(People.historyQuery(names: names), cache: "persoenlichkeiten.json", maxAge: 30 * 86400)
+        let historyQuery = People.historyQuery(names: names)
+        // Cache-Name hängt an der Abfrage: ergänzte oder korrigierte Namen werden sofort geladen
+        let historyCache = "persoenlichkeiten-\(People.stableHash(historyQuery)).json"
+        var hd = await fetch(historyQuery, cache: historyCache, maxAge: 30 * 86400)
         if hd == nil {
             // Gedrosselt (HTTP 429): nach einer Minute noch einmal
             if let ld { leaders = People.parseLeaders(ld) }
             try? await Task.sleep(for: .seconds(65))
-            hd = await fetch(People.historyQuery(names: names), cache: "persoenlichkeiten.json", maxAge: 30 * 86400)
+            hd = await fetch(historyQuery, cache: historyCache, maxAge: 30 * 86400)
         }
         if let ld { leaders = People.parseLeaders(ld) }
         if let hd {
             let byName = People.parseHistory(hd)
-            history = Dictionary(uniqueKeysWithValues: People.file.groups.map { g in (g.id, g.names.compactMap { byName[$0] }) })
+            history = Dictionary(uniqueKeysWithValues: People.file.groups.map { g in (g.id, g.names.compactMap { byName[People.entry($0).name] }) })
         }
         failed = leaders.isEmpty && history.isEmpty
     }
