@@ -201,4 +201,25 @@ for name, ds, body, cols in [('Parlamentskorrespondenz', 110, {'JAHR': [str(date
     except Exception as e:
         print('FAIL', name, str(e)[:120])
 PY
+echo
+echo "Primärquellen (Auszug steht wörtlich auf der Originalseite?):"
+python3 - <<'PY'
+import json, re, html, unicodedata, urllib.request, concurrent.futures as cf
+src = json.load(open('data/primaerquellen.json'))['sources']
+def norm(t):
+    t = unicodedata.normalize('NFKC', html.unescape(t)).lower()
+    return re.sub(r'[^0-9a-zäöüßàâçéèêëîïôûùüÿñæœ]+', '', t)
+def check(s):
+    try:
+        req = urllib.request.Request(s['url'], headers={'User-Agent': 'Mozilla/5.0 (Macintosh) SmartAF/1.0', 'Accept': 'text/html'})
+        with urllib.request.urlopen(req, timeout=25) as r:
+            page = r.read().decode('utf-8', 'ignore')
+        text = re.sub(r'<(script|style)[^>]*>.*?</\1>', ' ', page, flags=re.S | re.I)
+        text = re.sub(r'<[^>]+>', ' ', text)
+        return s['id'], 'OK  ' if norm(s['excerpt']) in norm(text) else 'FAIL Auszug nicht gefunden'
+    except Exception as e:
+        return s['id'], 'FAIL ' + str(e)[:60]
+with cf.ThreadPoolExecutor(8) as ex:
+    for i, r in ex.map(check, src): print(r[:4], i, r[4:])
+PY
 exit 0

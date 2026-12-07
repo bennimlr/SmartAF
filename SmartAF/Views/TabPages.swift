@@ -86,6 +86,7 @@ struct OnThisDaySection: View {
         VStack(alignment: .leading, spacing: 12) {
             SectionHeader(title: "An diesem Tag", detail: date.formatted(.dateTime.day().month(.wide).locale(.de)))
             PeopleOnThisDay(date: date)
+            ForEach(PrimarySources.anniversaries(on: date)) { PrimarySourceCard(source: $0) }
             if learn.onThisDay.isEmpty {
                 Text("Wird geladen …").font(Theme.sans(13)).foregroundStyle(Theme.mute)
             }
