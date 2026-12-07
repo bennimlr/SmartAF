@@ -24,6 +24,9 @@ final class NewsStore {
     /// Wie viele Meldungen Apple Intelligence einsortiert hat (für die Einstellungen)
     private(set) var sortedCount = 0
 
+    /// Story-Verlauf (in Tests aus)
+    var archive: StoryArchive? = StoryArchive.shared
+
     /// Zusätzliche Feeds aus Lernpaketen
     var extraFeeds: () -> [Feed] = { [] }
 
@@ -128,5 +131,6 @@ final class NewsStore {
         self.articleCount = list.count
         self.stories = stories
         self.updated = updated
+        archive?.record(stories)
     }
 }
