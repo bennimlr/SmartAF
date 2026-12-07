@@ -40,8 +40,10 @@ struct NewsFilter: Equatable {
     var packTitle: String?
     /// Lesezeit des Artikels
     var length: ReadingTime.Length?
+    /// Nur Meldungen, über die dieses Medium berichtet (Outlet-ID)
+    var outlet: String?
 
-    var isEmpty: Bool { topic == nil && region == nil && country == nil && feedIDs == nil && length == nil }
+    var isEmpty: Bool { topic == nil && region == nil && country == nil && feedIDs == nil && length == nil && outlet == nil }
 }
 
 /// Einordnung einer Meldung: betroffene Länder.
@@ -79,7 +81,16 @@ enum Desk {
         if let c = filter.country, !(info?.countries.contains(c) ?? false) { return false }
         if let r = filter.region, !(info?.regions.contains(r) ?? false) { return false }
         if let f = filter.feedIDs, !story.articles.contains(where: { f.contains($0.feedID) }) { return false }
+        if let o = filter.outlet, !story.articles.contains(where: { $0.outletID == o }) { return false }
         return true
+    }
+
+    /// Beim Zeitungsfilter steht der Bericht dieses Mediums vorne, damit Liste und Karte seine Schlagzeile zeigen
+    static func leading(_ story: Story, outlet: String?) -> Story {
+        guard let o = outlet, story.lead.outletID != o else { return story }
+        let mine = story.articles.filter { $0.outletID == o }
+        guard !mine.isEmpty else { return story }
+        return Story(id: story.id, articles: mine + story.articles.filter { $0.outletID != o })
     }
 
     /// Eilmeldungen: als Eilmeldung markiert oder von vielen Medien gleichzeitig in den letzten 2 Stunden.

@@ -106,6 +106,9 @@ struct StatusLine: View {
                     .buttonStyle(.plain).font(Theme.sans(12)).foregroundStyle(Theme.accent)
                     .help("Ausgeblendete Meldungen anzeigen und wiederherstellen")
             }
+            SettingsLink { Text("· Quellen wählen") }
+                .buttonStyle(.plain).font(Theme.sans(12)).foregroundStyle(Theme.accent)
+                .help("In den Einstellungen festlegen, welche Medien erscheinen (auch Gratis/Premium)")
         }
         .sheet(isPresented: $showHidden) { HiddenStoriesSheet() }
         .onAppear { if UserDefaults.standard.bool(forKey: "showHidden") { showHidden = true } }
@@ -130,6 +133,7 @@ struct FilterBar: View {
         VStack(alignment: .leading, spacing: 8) {
           ChipGroup(label: "Thema", options: Topic.allCases.filter { $0 != .allgemein }.map { ($0.title, $0) }, selection: $model.newsFilter.topic)
           ChipGroup(label: "Lesezeit", options: ReadingTime.Length.allCases.map { ($0.title, $0) }, selection: $model.newsFilter.length)
+          OutletFilter()
           HStack(spacing: 18) {
             ChipGroup(label: "Region", options: Region.allCases.map { ($0.title, $0) }, selection: $model.newsFilter.region)
             Menu {
@@ -159,6 +163,57 @@ struct FilterBar: View {
         .task(id: "\(model.newsFilter.length?.rawValue ?? "-")-\(news.stories.count)") {
             await ReadingTimeStore.shared.measure(news.readingTimeLinks(model.newsFilter))
         }
+    }
+}
+
+/// Zeitung: Lieblingsquellen als Chips, alle übrigen Medien im Menü (nach Land, mit Zahl der Meldungen)
+struct OutletFilter: View {
+    @Environment(AppModel.self) private var model
+    @Environment(NewsStore.self) private var news
+    @State private var favorites = FavoriteSources.shared
+
+    var body: some View {
+        @Bindable var model = model
+        let available = news.availableOutlets()
+        HStack(spacing: 18) {
+            ChipGroup(label: "Zeitung", options: chips(available).map { ($0.name, $0.id) }, selection: $model.newsFilter.outlet)
+            Menu {
+                Button("Alle Zeitungen") { model.newsFilter.outlet = nil }
+                ForEach(byCountry(available), id: \.0) { country, list in
+                    Section(country) {
+                        ForEach(list, id: \.outlet.id) { o, n in
+                            Button("\(o.name) (\(n))") { model.newsFilter.outlet = o.id }
+                        }
+                    }
+                }
+            } label: {
+                Text("Weitere")
+            }
+            .menuStyle(.borderlessButton)
+            .fixedSize()
+            .font(Theme.sans(12.5, weight: .medium))
+            .accessibilityIdentifier("zeitung-menue")
+        }
+    }
+
+    /// Lieblingsquellen, die gerade Meldungen haben; sonst die fünf häufigsten Medien. Die gewählte Zeitung immer dabei.
+    private func chips(_ available: [(outlet: Outlet, count: Int)]) -> [Outlet] {
+        let ids = Set(available.map(\.outlet.id))
+        var list = favorites.sources.compactMap(\.outletID).filter(ids.contains).compactMap { news.catalog.outlet($0) }
+        if list.isEmpty { list = available.prefix(5).map(\.outlet) }
+        list = Array(list.prefix(6))
+        if let sel = model.newsFilter.outlet, !list.contains(where: { $0.id == sel }), let o = news.catalog.outlet(sel) { list.append(o) }
+        return list
+    }
+
+    private func byCountry(_ available: [(outlet: Outlet, count: Int)]) -> [(String, [(outlet: Outlet, count: Int)])] {
+        let order = ["AT", "DE", "CH", "EU", "INT", "GB", "US", "FR"]
+        return Dictionary(grouping: available, by: \.outlet.country)
+            .sorted { (order.firstIndex(of: $0.key) ?? 50, $0.key) < (order.firstIndex(of: $1.key) ?? 50, $1.key) }
+            .map { key, list in
+                let name = key == "INT" ? "International" : key == "EU" ? "Europäische Union" : (Locale(identifier: "de_AT").localizedString(forRegionCode: key) ?? key)
+                return (name, list.sorted { $0.outlet.name < $1.outlet.name })
+            }
     }
 }
 
