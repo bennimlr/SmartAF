@@ -19,6 +19,7 @@ struct StoryPage: View {
                     OutletSwitcher(story: story)
                     article
                     BackgroundSection(story: story)
+                    ListenSection(keywords: listenKeywords, preferRecent: true).id("anhoeren")
                     MentionedPeople(titles: story.articles.prefix(8).map(\.title))
                     StoryHistorySection(story: story).id("verlauf")
                     if story.articles.count > 1 {
@@ -42,6 +43,12 @@ struct StoryPage: View {
                 .frame(width: 330)
                 .background(Theme.bar)
         }
+    }
+
+    private var listenKeywords: [Listening.Keyword] {
+        let others = story.articles.dropFirst().prefix(3).map(\.title).joined(separator: " ")
+        return Listening.keywords(title: story.lead.title, summary: story.lead.summary + " " + others,
+                                  countries: news.info[story.id]?.countries ?? [])
     }
 
     private var article: some View {

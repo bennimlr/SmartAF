@@ -136,6 +136,7 @@ struct PackPage: View {
                     PackResourceRow(pack: pack, resource: r, index: 10_000 + j, checkable: false)
                 }
             }
+            ListenSection(keywords: Listening.keywords(pack: pack)).id("anhoeren")
         }
         .confirmationDialog("„\(pack.title)“ entfernen?", isPresented: $confirmRemove) {
             Button("Entfernen", role: .destructive) { model.learnPackID = nil; packs.remove(pack) }

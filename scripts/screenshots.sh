@@ -31,6 +31,7 @@ WAIT=14 shot monitor -tab monitor
 WAIT=14 shot monitor-land -tab monitor -monitorCountry US -monitorLayer politik
 WAIT=14 shot monitor-konflikt -tab monitor -monitorConflict sudan -monitorLayer alle
 WAIT=8 shot meldung -tab news -openTop YES
+WAIT=20 shot anhoeren -tab news -openTop YES -scrollTo anhoeren
 WAIT=8 shot verlauf -tab news -openTop YES -openHistory YES -scrollTo verlauf
 WAIT=8 shot filter-politik -tab news -topic politik
 WAIT=12 shot lesemodus -openURL "https://en.wikipedia.org/wiki/Charlemagne"
@@ -55,6 +56,7 @@ WAIT=10 shot podcast -openURL "https://www.geschichte.fm/feed/mp3/"
 shot lernen -tab lernen
 shot paket-einfuegen -tab lernen -pastePack YES
 shot paket -tab lernen -learnPack boerse -installDemoPack YES
+WAIT=20 shot paket-anhoeren -tab lernen -learnPack boerse -scrollTo anhoeren
 shot lernen-mit-paket -tab lernen
 shot suche -tab news -palette YES
 # Später lesen: Link wie aus der Safari-Teilen-Erweiterung an die laufende App
