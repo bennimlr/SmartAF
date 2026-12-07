@@ -13,6 +13,8 @@ struct SettingsView: View {
             general
             SourcesSettingsForm()
                 .tabItem { Label("Quellen", systemImage: "newspaper") }
+            UsageSettingsForm()
+                .tabItem { Label("Nutzung", systemImage: "chart.bar") }
         }
         .frame(width: 560, height: 620)
     }

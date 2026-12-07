@@ -74,6 +74,7 @@ final class History {
     }
 
     func setDone(_ url: URL, kind: ReaderTarget.Kind, _ done: Bool) {
+        if done { UsageLog.shared.action("Als erledigt markieren") }
         update(url, kind: kind) { e in
             e.done = done
             if !done { e.progress = min(e.progress, 0.5); e.position = nil }

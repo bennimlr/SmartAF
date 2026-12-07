@@ -162,7 +162,7 @@ struct MarketSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Kicker(text: "Märkte", color: Theme.accent)
+                Kicker(text: "Märkte", color: Theme.accent).usageSection("Märkte")
                 Spacer()
                 if let u = store.updated { Text(u.hm).font(Theme.mono(10.5)).foregroundStyle(Theme.faint) }
             }

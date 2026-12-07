@@ -315,7 +315,7 @@ struct MonitorView: View {
                 }
             }
             VStack(alignment: .leading, spacing: 10) {
-                Kicker(text: "Aktuelle Meldungen", color: layer.color)
+                Kicker(text: "Aktuelle Meldungen", color: layer.color).usageSection("Aktuelle Meldungen")
                 if stories.isEmpty { Text("Keine Meldungen in dieser Ebene und diesem Zeitraum.").font(Theme.sans(12.5)).foregroundStyle(Theme.mute) }
                 ForEach(stories.prefix(6)) { st in
                     Button { model.open(story: st) } label: {
@@ -330,7 +330,7 @@ struct MonitorView: View {
             }
             if !background.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
-                    Kicker(text: "Hintergrund", color: Theme.amber)
+                    Kicker(text: "Hintergrund", color: Theme.amber).usageSection("Hintergrund")
                     ForEach(background) { m in
                         Button { model.read(m.resource.target) } label: {
                             Label("\(m.resource.title) · \(m.resource.source)", systemImage: m.resource.kind.symbol)
@@ -447,7 +447,7 @@ struct MonitorView: View {
             MarketSection().padding(.bottom, 10)
             EconCalendarSection().padding(.bottom, 10).id("wirtschaft")
             ElectionsSection { selected = $0 }.padding(.bottom, 10)
-            Kicker(text: "Meistberichtet", color: layer.color)
+            Kicker(text: "Meistberichtet", color: layer.color).usageSection("Meistberichtet")
             if states.isEmpty {
                 Text(news.phase == .loading ? "Meldungen werden geladen …" : "Keine Meldungen in dieser Ebene.").font(Theme.sans(13)).foregroundStyle(Theme.mute)
             }
@@ -491,30 +491,30 @@ struct MonitorView: View {
             CountryFactsCard(iso2: s.id, name: s.name)
             if let e = Elections.next(for: s.id) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Kicker(text: "Nächste Wahl")
+                    Kicker(text: "Nächste Wahl").usageSection("Nächste Wahl")
                     ElectionRow(election: e, showCountry: false)
                 }
             }
             let leaders = PeopleStore.shared.leaders(of: s.id)
             if !leaders.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
-                    Kicker(text: "Staatsspitze")
+                    Kicker(text: "Staatsspitze").usageSection("Staatsspitze")
                     ForEach(leaders) { PersonRow(person: $0, compact: true) }
                 }
             }
             let conflicts = Conflicts.touching(s.id)
             if !conflicts.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
-                    Kicker(text: "Konfliktlage", color: Conflict.Status.worsening.color)
+                    Kicker(text: "Konfliktlage", color: Conflict.Status.worsening.color).usageSection("Konfliktlage")
                     ForEach(conflicts) { ConflictCard(conflict: $0) }
                 }
             }
             VStack(alignment: .leading, spacing: 8) {
-                Kicker(text: "Wer berichtet")
+                Kicker(text: "Wer berichtet").usageSection("Wer berichtet")
                 LeaningScale(outlets: outlets, highlight: "")
             }
             VStack(alignment: .leading, spacing: 10) {
-                Kicker(text: "Meldungen", color: layer.color)
+                Kicker(text: "Meldungen", color: layer.color).usageSection("Meldungen")
                 ForEach(s.stories.prefix(8)) { st in
                     Button { model.open(story: st) } label: {
                         VStack(alignment: .leading, spacing: 3) {
@@ -532,7 +532,7 @@ struct MonitorView: View {
                 }
             }
             VStack(alignment: .leading, spacing: 8) {
-                Kicker(text: "Hintergrund", color: Theme.amber)
+                Kicker(text: "Hintergrund", color: Theme.amber).usageSection("Hintergrund")
                 ForEach(background) { m in
                     Button { model.read(m.resource.target) } label: {
                         Label("\(m.resource.title) · \(m.resource.source)", systemImage: m.resource.kind.symbol)

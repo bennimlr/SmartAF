@@ -116,7 +116,7 @@ struct TermOfDayCard: View {
         Group {
             if let t = store.today {
                 VStack(alignment: .leading, spacing: 10) {
-                    Kicker(text: "Begriff des Tages", color: Theme.accent)
+                    Kicker(text: "Begriff des Tages", color: Theme.accent).usageSection("Begriff des Tages")
                     Text(t.term).font(Theme.serif(26, weight: .bold))
                     if let e = t.excerpt {
                         Text("„\(e)“").font(Theme.serif(16)).foregroundStyle(Theme.fg.opacity(0.85)).lineSpacing(3)

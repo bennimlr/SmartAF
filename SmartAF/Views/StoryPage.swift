@@ -194,7 +194,7 @@ struct SidePanel: View {
         VStack(alignment: .leading, spacing: 26) {
             if let outlet = news.catalog.outlet(current.outletID) {
                 VStack(alignment: .leading, spacing: 10) {
-                    Kicker(text: "Einordnung")
+                    Kicker(text: "Einordnung").usageSection("Einordnung")
                     HStack(alignment: .firstTextBaseline) {
                         Text(outlet.name).font(Theme.serif(20, weight: .semibold))
                         Spacer()
@@ -205,7 +205,7 @@ struct SidePanel: View {
                 }
             }
             VStack(alignment: .leading, spacing: 12) {
-                Kicker(text: "Andere Perspektiven", color: Theme.amber)
+                Kicker(text: "Andere Perspektiven", color: Theme.amber).usageSection("Andere Perspektiven")
                 let groups = Desk.perspectives(for: story, in: news.stories, catalog: news.catalog)
                 ForEach(LeaningBucket.allCases) { b in
                     VStack(alignment: .leading, spacing: 6) {

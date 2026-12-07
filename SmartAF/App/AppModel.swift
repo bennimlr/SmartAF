@@ -62,6 +62,7 @@ final class AppModel {
 
     /// Ein Schritt zurück, egal von wo: Knopf, ⌘[, Esc oder Maus-Zurücktaste.
     @MainActor func goBack() {
+        UsageLog.shared.action("Zurück")
         if let r = reader {
             if pageBack[r.id]?() == true { return }
             closeReader()

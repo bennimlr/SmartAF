@@ -43,7 +43,7 @@ struct DailyTopic: View {
         let related = Background.matches(for: story, countries: countries, limit: 4).map(\.resource)
         let term = Background.lookupTerm(title: story.lead.title, countries: countries)
         VStack(alignment: .leading, spacing: 14) {
-            Kicker(text: "Thema des Tages", color: .white.opacity(0.85))
+            Kicker(text: "Thema des Tages", color: .white.opacity(0.85)).usageSection("Thema des Tages")
             Button { model.open(story: story) } label: {
                 Text(story.lead.title).font(Theme.serif(30, weight: .bold)).foregroundStyle(.white).multilineTextAlignment(.leading)
             }

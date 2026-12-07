@@ -153,7 +153,7 @@ struct AudioReaderContent: View {
                         HStack { ProgressView().controlSize(.small); Text("Abschrift läuft auf diesem Mac … das kann einige Minuten dauern.").font(Theme.sans(13)) }
                     } else if audio.canTranscribe {
                         Text("Dieser Podcast liefert kein Transkript mit.").font(Theme.sans(13)).foregroundStyle(Theme.mute)
-                        Button("Automatische Abschrift erstellen") { Task { await audio.transcribe() } }
+                        Button("Automatische Abschrift erstellen") { UsageLog.shared.action("Podcast: Abschrift erstellen"); Task { await audio.transcribe() } }
                         Text("Apples Spracherkennung schreibt das Gesprochene auf diesem Mac ab. Es wird nichts hinzugefügt oder umformuliert.")
                             .font(Theme.sans(11.5)).foregroundStyle(Theme.faint)
                     } else {

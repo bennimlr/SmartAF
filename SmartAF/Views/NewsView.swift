@@ -88,6 +88,7 @@ struct SectionHeader: View {
             Spacer()
         }
         .padding(.top, 6)
+        .usageSection(title)
     }
 }
 
@@ -249,7 +250,7 @@ struct BreakingBanner: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Kicker(text: "Eilmeldung", color: Theme.amber)
+            Kicker(text: "Eilmeldung", color: Theme.amber).usageSection("Eilmeldung")
             ForEach(stories.prefix(3)) { s in
                 Button { model.open(story: s) } label: {
                     HStack(alignment: .firstTextBaseline, spacing: 10) {

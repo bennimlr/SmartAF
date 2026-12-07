@@ -41,6 +41,7 @@ WAIT=10 shot ausgeblendet -tab news -hideFirst YES -showHidden YES
 WAIT=8 shot filter-politik -tab news -topic politik
 WAIT=20 shot filter-zeitung -tab news -outlet derstandard
 WAIT=10 shot quellen-einstellungen -tab news -sourcesSheet YES -sources.access ohnePremium
+WAIT=8 shot nutzung -tab news -usageSheet YES -usageDemo YES
 WAIT=20 shot news-nur-gratis -tab news -sources.access nurGratis
 WAIT=40 shot filter-lesezeit -tab news -length lang
 WAIT=12 shot lesemodus -openURL "https://en.wikipedia.org/wiki/Charlemagne"

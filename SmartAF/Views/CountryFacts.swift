@@ -172,7 +172,7 @@ struct CountryFactsCard: View {
     var body: some View {
         let facts = order(store.facts(iso2))
         VStack(alignment: .leading, spacing: 8) {
-            Kicker(text: "Kennzahlen")
+            Kicker(text: "Kennzahlen").usageSection("Kennzahlen")
             if facts.isEmpty {
                 Text(store.loading ? "Lädt Zahlen von Weltbank und IWF …" : "Keine Zahlen verfügbar")
                     .font(Theme.sans(12)).foregroundStyle(Theme.faint)

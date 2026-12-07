@@ -112,6 +112,7 @@ struct Library {
             try? context.save()
             return false
         }
+        UsageLog.shared.action("Speichern: \(t.kind.usageLabel)")
         context.insert(SavedItem(url: t.url.absoluteString, title: t.title.isEmpty ? (t.url.host() ?? t.url.absoluteString) : t.title, source: t.source, kind: t.kind.rawValue))
         try? context.save()
         return true
@@ -123,6 +124,7 @@ struct Library {
         guard !q.isEmpty else { return nil }
         let h = Highlight(url: t.url.absoluteString, itemTitle: t.title.isEmpty ? (t.url.host() ?? "") : t.title, source: t.source,
                           kind: t.kind.rawValue, quote: String(q.prefix(4000)), note: note, timestamp: timestamp)
+        UsageLog.shared.action(timestamp == nil ? "Markieren" : "Markieren (mit Zeitstempel)")
         context.insert(h)
         try? context.save()
         return h
@@ -147,6 +149,7 @@ struct Library {
             n.itemTitle = page.title.isEmpty ? page.url.host() : page.title
         }
         n.posY = posY
+        UsageLog.shared.action(posY != nil ? "Haftnotiz" : page != nil ? "Notiz zur Seite" : "Notiz")
         context.insert(n)
         try? context.save()
         return n

@@ -101,7 +101,7 @@ struct ElectionsSection: View {
     var body: some View {
         let list = Elections.upcoming()
         VStack(alignment: .leading, spacing: 10) {
-            Kicker(text: "Wahlkalender")
+            Kicker(text: "Wahlkalender").usageSection("Wahlkalender")
             if list.isEmpty {
                 Text("Keine anstehenden Wahlen im gespeicherten Kalender.").font(Theme.sans(12)).foregroundStyle(Theme.faint)
             }

@@ -34,11 +34,13 @@ final class HiddenStories {
 
     func hide(_ story: Story, now: Date = .now) {
         guard !isHidden(story) else { return }
+        UsageLog.shared.action("Meldung ausblenden")
         entries.insert(Entry(title: story.lead.title, links: story.articles.map(\.link.absoluteString), hiddenAt: now), at: 0)
         rebuild(); save()
     }
 
     func restore(_ entry: Entry) {
+        UsageLog.shared.action("Ausgeblendete Meldung zurückholen")
         entries.removeAll { $0.id == entry.id }
         rebuild(); save()
     }
