@@ -111,25 +111,25 @@ enum KnowledgeMap {
         var pos: [String: CGPoint] = [:]
         let cats = map.nodes.filter { $0.kind == .category }
         for (i, n) in cats.enumerated() {
-            let a = Double(i) / Double(max(cats.count, 1)) * 2 * .pi - .pi / 2
+            let a = CGFloat(i) / CGFloat(max(cats.count, 1)) * 2 * .pi - .pi / 2
             pos[n.id] = CGPoint(x: c.x + r * cos(a), y: c.y + r * sin(a))
         }
         let concepts = map.nodes.filter { $0.kind == .concept }
         for (i, n) in concepts.enumerated() {
             let linked = map.edges.filter { $0.b == n.id && $0.a.hasPrefix("k:") }.compactMap { pos[$0.a] }
             if linked.isEmpty {
-                let a = Double(i) / Double(max(concepts.count, 1)) * 2 * .pi
+                let a = CGFloat(i) / CGFloat(max(concepts.count, 1)) * 2 * .pi
                 pos[n.id] = CGPoint(x: c.x + r * 0.55 * cos(a), y: c.y + r * 0.55 * sin(a))
             } else {
                 // Mittelpunkt der Kategorien, etwas zur Mitte gezogen, leicht gestreut gegen Überlappen
-                let mx = linked.map(\.x).reduce(0, +) / Double(linked.count), my = linked.map(\.y).reduce(0, +) / Double(linked.count)
-                let jitter = Double(i % 3 - 1) * 18
+                let mx = linked.map(\.x).reduce(0, +) / CGFloat(linked.count), my = linked.map(\.y).reduce(0, +) / CGFloat(linked.count)
+                let jitter = CGFloat(i % 3 - 1) * 18
                 pos[n.id] = CGPoint(x: c.x + (mx - c.x) * 0.62 + jitter, y: c.y + (my - c.y) * 0.62 + jitter * 0.6)
             }
         }
         let countries = map.nodes.filter { $0.kind == .country }
         for (i, n) in countries.enumerated() {
-            let a = Double(i) / Double(max(countries.count, 1)) * 2 * .pi + .pi / 7
+            let a = CGFloat(i) / CGFloat(max(countries.count, 1)) * 2 * .pi + .pi / 7
             pos[n.id] = CGPoint(x: c.x + r * 0.22 * cos(a), y: c.y + r * 0.22 * sin(a))
         }
         return pos
