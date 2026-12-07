@@ -39,6 +39,7 @@ WAIT=14 shot zahlen -tab news -openTop YES -scrollTo zahlen
 WAIT=8 shot verlauf -tab news -openTop YES -openHistory YES -scrollTo verlauf
 WAIT=10 shot ausgeblendet -tab news -hideFirst YES -showHidden YES
 WAIT=8 shot filter-politik -tab news -topic politik
+WAIT=20 shot filter-zeitung -tab news -outlet derstandard
 WAIT=10 shot quellen-einstellungen -tab news -sourcesSheet YES -sources.access ohnePremium
 WAIT=20 shot news-nur-gratis -tab news -sources.access nurGratis
 WAIT=40 shot filter-lesezeit -tab news -length lang

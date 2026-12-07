@@ -122,6 +122,15 @@ final class NewsStore {
             // Passt, wenn einer der Berichte (die ersten drei) so lang ist
             return story.articles.prefix(3).contains { a in times.value(a.link).map(l.contains) ?? false }
         }
+        .map { Desk.leading($0, outlet: filter.outlet) }
+    }
+
+    /// Medien, die gerade in den Meldungen vorkommen, mit Anzahl der Meldungen (häufigste zuerst)
+    func availableOutlets() -> [(outlet: Outlet, count: Int)] {
+        var count: [String: Int] = [:]
+        for s in visible { for o in s.outletIDs { count[o, default: 0] += 1 } }
+        return count.compactMap { id, n in catalog.outlet(id).map { ($0, n) } }
+            .sorted { $0.count != $1.count ? $0.count > $1.count : $0.outlet.name < $1.outlet.name }
     }
 
     /// Links, deren Lesezeit gemessen werden soll: Hauptbericht der Meldungen, beim Lesezeit-Filter die ersten drei Berichte
