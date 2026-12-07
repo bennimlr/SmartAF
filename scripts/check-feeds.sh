@@ -63,4 +63,34 @@ for it in d['items']:
     except Exception as e:
         print('FAIL', it['name'], str(e)[:80])
 PY
+echo
+echo "Persönlichkeiten (Wikidata):"
+python3 - <<'PY'
+import json, re, urllib.request, urllib.parse
+src = open('SmartAF/People/People.swift').read()
+leaders_q = re.search(r'static let leadersQuery = """\n(.*?)"""', src, re.S).group(1)
+hist_tpl = re.search(r'static func historyQuery.*?"""\n(.*?)"""', src, re.S).group(1)
+names = [n for g in json.load(open('data/persoenlichkeiten.json'))['groups'] for n in g['names']]
+vals = ' '.join('"' + n.replace('"', '\\"') + '"@en' for n in names)
+hist_q = hist_tpl.replace('\\(names.map(sparqlString).joined(separator: " "))', vals)
+def run(q):
+    u = 'https://query.wikidata.org/sparql?' + urllib.parse.urlencode({'query': q, 'format': 'json'})
+    req = urllib.request.Request(u, headers={'User-Agent': 'SmartAF/1.0 (private Lern-App fuer macOS)', 'Accept': 'application/sparql-results+json'})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        return json.load(r)['results']['bindings']
+try:
+    rows = run(leaders_q)
+    isos = {r['iso']['value'] for r in rows}
+    print('OK   Amtsträger:', len(rows), 'Zeilen,', len(isos), 'Länder; AT:', sorted({r.get('label', r.get('labelEn', {})).get('value', '?') for r in rows if r['iso']['value'] == 'AT'}),
+          'DE:', sorted({r.get('label', {}).get('value', '?') for r in rows if r['iso']['value'] == 'DE'}))
+except Exception as e:
+    print('FAIL Amtsträger', str(e)[:120])
+import time; time.sleep(65)   # Wikidata drosselt zeitweise auf 1 Abfrage pro Minute
+try:
+    rows = run(hist_q)
+    found = {r['name']['value'] for r in rows}
+    print('OK   Geschichte:', len(found), 'von', len(names), 'gefunden; fehlt:', [n for n in names if n not in found])
+except Exception as e:
+    print('FAIL Geschichte', str(e)[:120])
+PY
 exit 0

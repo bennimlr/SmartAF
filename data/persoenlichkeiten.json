@@ -1,0 +1,147 @@
+{
+ "note": "Auswahl bedeutender Persönlichkeiten. Fakten (Lebensdaten, Kurzbeschreibung, Bild, Britannica-Verweis) kommen zur Laufzeit von Wikidata (CC0), nicht aus der App.",
+ "groups": [
+  {
+   "id": "politik",
+   "title": "Politik & Herrschaft",
+   "symbol": "building.columns",
+   "names": [
+    "Alexander the Great",
+    "Julius Caesar",
+    "Augustus",
+    "Cleopatra",
+    "Charlemagne",
+    "Genghis Khan",
+    "Elizabeth I",
+    "Louis XIV",
+    "Peter the Great",
+    "Catherine the Great",
+    "Maria Theresa",
+    "George Washington",
+    "Napoleon",
+    "Simón Bolívar",
+    "Abraham Lincoln",
+    "Queen Victoria",
+    "Otto von Bismarck",
+    "Vladimir Lenin",
+    "Joseph Stalin",
+    "Adolf Hitler",
+    "Winston Churchill",
+    "Franklin D. Roosevelt",
+    "Mahatma Gandhi",
+    "Mao Zedong",
+    "Konrad Adenauer",
+    "Charles de Gaulle",
+    "John F. Kennedy",
+    "Bruno Kreisky",
+    "Mikhail Gorbachev",
+    "Nelson Mandela",
+    "Martin Luther King Jr."
+   ]
+  },
+  {
+   "id": "wissenschaft",
+   "title": "Wissenschaft",
+   "symbol": "atom",
+   "names": [
+    "Archimedes",
+    "Euclid",
+    "Nicolaus Copernicus",
+    "Galileo Galilei",
+    "Johannes Kepler",
+    "Isaac Newton",
+    "Carl Friedrich Gauss",
+    "Alexander von Humboldt",
+    "Charles Darwin",
+    "Gregor Mendel",
+    "Louis Pasteur",
+    "Marie Curie",
+    "Max Planck",
+    "Albert Einstein",
+    "Lise Meitner",
+    "Erwin Schrödinger",
+    "Sigmund Freud",
+    "Ada Lovelace",
+    "Alan Turing",
+    "Nikola Tesla"
+   ]
+  },
+  {
+   "id": "philosophie",
+   "title": "Philosophie & Ökonomie",
+   "symbol": "text.book.closed",
+   "names": [
+    "Confucius",
+    "Socrates",
+    "Plato",
+    "Aristotle",
+    "Thomas Hobbes",
+    "René Descartes",
+    "John Locke",
+    "Voltaire",
+    "Jean-Jacques Rousseau",
+    "Adam Smith",
+    "Immanuel Kant",
+    "Karl Marx",
+    "Friedrich Nietzsche",
+    "Ludwig Wittgenstein",
+    "John Maynard Keynes",
+    "Hannah Arendt",
+    "Simone de Beauvoir"
+   ]
+  },
+  {
+   "id": "kunst",
+   "title": "Kunst, Musik & Literatur",
+   "symbol": "paintpalette",
+   "names": [
+    "Dante Alighieri",
+    "Leonardo da Vinci",
+    "Michelangelo",
+    "William Shakespeare",
+    "Rembrandt",
+    "Johann Sebastian Bach",
+    "Joseph Haydn",
+    "Wolfgang Amadeus Mozart",
+    "Johann Wolfgang von Goethe",
+    "Ludwig van Beethoven",
+    "Franz Schubert",
+    "Leo Tolstoy",
+    "Vincent van Gogh",
+    "Gustav Klimt",
+    "Franz Kafka",
+    "Pablo Picasso"
+   ]
+  },
+  {
+   "id": "entdecker",
+   "title": "Entdecker & Erfinder",
+   "symbol": "globe.europe.africa",
+   "names": [
+    "Marco Polo",
+    "Johannes Gutenberg",
+    "Christopher Columbus",
+    "Vasco da Gama",
+    "Ferdinand Magellan",
+    "James Cook",
+    "Thomas Edison",
+    "Roald Amundsen",
+    "Yuri Gagarin",
+    "Neil Armstrong"
+   ]
+  },
+  {
+   "id": "religion",
+   "title": "Religion",
+   "symbol": "sparkles",
+   "names": [
+    "Moses",
+    "Gautama Buddha",
+    "Jesus",
+    "Paul the Apostle",
+    "Muhammad",
+    "Martin Luther"
+   ]
+  }
+ ]
+}

@@ -83,6 +83,7 @@ struct OnThisDaySection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             SectionHeader(title: "An diesem Tag", detail: date.formatted(.dateTime.day().month(.wide).locale(.de)))
+            PeopleOnThisDay(date: date)
             if learn.onThisDay.isEmpty {
                 Text("Wird geladen …").font(Theme.sans(13)).foregroundStyle(Theme.mute)
             }

@@ -18,6 +18,7 @@ struct StoryPage: View {
                     OutletSwitcher(story: story)
                     article
                     BackgroundSection(story: story)
+                    MentionedPeople(titles: story.articles.prefix(8).map(\.title))
                     if story.articles.count > 1 {
                         SectionHeader(title: "Alle Berichte", detail: "\(story.articles.count)")
                         ForEach(story.articles) { a in ReportRow(article: a, selected: a.id == current.id) }
