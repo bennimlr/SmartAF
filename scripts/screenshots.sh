@@ -37,6 +37,7 @@ WAIT=16 shot dokus -tab news -openTop YES -scrollTo dokus
 WAIT=14 shot faktenchecks -tab news -openTop YES -scrollTo faktenchecks
 WAIT=14 shot zahlen -tab news -openTop YES -scrollTo zahlen
 WAIT=8 shot verlauf -tab news -openTop YES -openHistory YES -scrollTo verlauf
+WAIT=10 shot ausgeblendet -tab news -hideFirst YES -showHidden YES
 WAIT=8 shot filter-politik -tab news -topic politik
 WAIT=40 shot filter-lesezeit -tab news -length lang
 WAIT=12 shot lesemodus -openURL "https://en.wikipedia.org/wiki/Charlemagne"

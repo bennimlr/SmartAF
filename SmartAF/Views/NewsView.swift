@@ -47,7 +47,7 @@ struct NewsView: View {
                 }
                 LazyVStack(alignment: .leading, spacing: 0) {
                     ForEach(rest.prefix(250)) { story in
-                        Button { model.open(story: story) } label: { StoryRow(story: story) }.buttonStyle(.plain)
+                        Button { model.open(story: story) } label: { StoryRow(story: story) }.buttonStyle(.plain).hideStoryMenu(story)
                         Divider().overlay(Theme.line)
                     }
                 }
@@ -60,6 +60,10 @@ struct NewsView: View {
     @MainActor private static var openedForScreenshot = false
 
     private func openForScreenshot() {
+        // Für Screenshots: -hideFirst YES blendet die erste Top-Meldung aus
+        if UserDefaults.standard.bool(forKey: "hideFirst"), HiddenStories.shared.entries.isEmpty, let s = news.top(NewsFilter()).first {
+            HiddenStories.shared.hide(s)
+        }
         // Nach dem Nachladen kann die geöffnete Meldung neu gebündelt sein und verschwinden: dann wieder öffnen
         let lost = model.openStoryID.map { news.story($0) == nil } ?? false
         guard UserDefaults.standard.bool(forKey: "openTop"), !Self.openedForScreenshot || lost, model.openStoryID == nil || lost else { return }
@@ -90,16 +94,25 @@ struct SectionHeader: View {
 /// „412 Meldungen aus 61 Feeds · aktualisiert 14:05“
 struct StatusLine: View {
     @Environment(NewsStore.self) private var news
+    @State private var hidden = HiddenStories.shared
+    @State private var showHidden = false
 
     var body: some View {
         HStack(spacing: 8) {
             if news.phase == .loading { ProgressView().controlSize(.small) }
             Text(text).font(Theme.sans(12)).foregroundStyle(Theme.mute)
+            if !hidden.entries.isEmpty {
+                Button("· \(hidden.entries.count) ausgeblendet") { showHidden = true }
+                    .buttonStyle(.plain).font(Theme.sans(12)).foregroundStyle(Theme.accent)
+                    .help("Ausgeblendete Meldungen anzeigen und wiederherstellen")
+            }
         }
+        .sheet(isPresented: $showHidden) { HiddenStoriesSheet() }
+        .onAppear { if UserDefaults.standard.bool(forKey: "showHidden") { showHidden = true } }
     }
 
     private var text: String {
-        var parts = ["\(news.stories.count) Meldungen aus \(news.articleCount) Berichten"]
+        var parts = ["\(news.visible.count) Meldungen aus \(news.articleCount) Berichten"]
         if let u = news.updated { parts.append("aktualisiert \(u.hm)") }
         if !news.failedFeeds.isEmpty { parts.append("\(news.failedFeeds.count) Feeds nicht erreichbar") }
         return parts.joined(separator: " · ")
@@ -206,11 +219,11 @@ struct TopGrid: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 22) {
             if let hero = stories.first {
-                Button { model.open(story: hero) } label: { HeroCard(story: hero) }.buttonStyle(.plain)
+                Button { model.open(story: hero) } label: { HeroCard(story: hero) }.buttonStyle(.plain).hideStoryMenu(hero)
             }
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 24), GridItem(.flexible(), spacing: 24)], alignment: .leading, spacing: 24) {
                 ForEach(stories.dropFirst()) { s in
-                    Button { model.open(story: s) } label: { TopCard(story: s) }.buttonStyle(.plain)
+                    Button { model.open(story: s) } label: { TopCard(story: s) }.buttonStyle(.plain).hideStoryMenu(s)
                 }
             }
         }

@@ -82,10 +82,17 @@ final class NewsStore {
     }
 
     func breaking(now: Date = .now) -> [Story] {
-        stories.filter { Desk.isBreaking($0, now: now) }.sorted { $0.first > $1.first }
+        visible.filter { Desk.isBreaking($0, now: now) }.sorted { $0.first > $1.first }
+    }
+
+    /// Meldungen ohne die ausgeblendeten
+    var visible: [Story] {
+        let hidden = HiddenStories.shared
+        return hidden.entries.isEmpty ? stories : stories.filter { !hidden.isHidden($0) }
     }
 
     func filtered(_ filter: NewsFilter) -> [Story] {
+        filter.isEmpty ? visible : visible.filter { Desk.matches($0, info: info[$0.id], filter: filter) }
         guard !filter.isEmpty else { return stories }
         let times = ReadingTimeStore.shared
         return stories.filter { story in
