@@ -288,7 +288,7 @@ def check(s):
         text = re.sub(r'<[^>]+>', ' ', text)
         return s['id'], 'OK  ' if norm(s['excerpt']) in norm(text) else 'FAIL Auszug nicht gefunden'
     except Exception as e:
-        return s['id'], 'FAIL ' + str(e)[:60]
+        return s['id'], 'INFO nicht erreichbar (Netz/Bot-Sperre im CI): ' + str(e)[:60]
 with cf.ThreadPoolExecutor(8) as ex:
     for i, r in ex.map(check, src): print(r[:4], i, r[4:])
 PY
