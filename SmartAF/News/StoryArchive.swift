@@ -37,7 +37,7 @@ final class StoryArchive {
         }
     }
 
-    static var defaultURL: URL? {
+    nonisolated static var defaultURL: URL? {
         if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil { return nil }
         let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("SmartAF", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
