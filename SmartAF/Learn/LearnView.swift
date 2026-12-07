@@ -52,6 +52,7 @@ struct LearnView: View {
                 Button { model.learnCategoryID = c.id } label: { CategoryCard(category: c) }.buttonStyle(.plain)
             }
         }
+        KnowledgeMapSection().id("wissenskarte")
         SectionHeader(title: "Heute entdecken")
         VStack(spacing: 0) {
             ForEach(catalog.daily(5)) { r in
