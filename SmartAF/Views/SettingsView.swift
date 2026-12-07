@@ -9,6 +9,15 @@ struct SettingsView: View {
     @State private var cleared = false
 
     var body: some View {
+        TabView {
+            general
+            SourcesSettingsForm()
+                .tabItem { Label("Quellen", systemImage: "newspaper") }
+        }
+        .frame(width: 560, height: 620)
+    }
+
+    private var general: some View {
         Form {
             Section("Apple Intelligence") {
                 Toggle("Meldungen ohne Rubrik im Hintergrund einsortieren", isOn: $useAI)
@@ -27,15 +36,15 @@ struct SettingsView: View {
                         Button("Löschen", role: .destructive) { Task { await WebSession.clearAll(); cleared = true } }
                     }
             }
-            Section("Quellen") {
-                LabeledContent("Feeds", value: "\(news.allFeeds.count)")
+            Section("Feeds") {
+                LabeledContent("Feeds", value: "\(news.activeFeeds.count) von \(news.allFeeds.count) aktiv")
                 if !news.failedFeeds.isEmpty {
                     LabeledContent("Zuletzt nicht erreichbar", value: news.failedFeeds.joined(separator: ", "))
                 }
             }
         }
         .formStyle(.grouped)
-        .frame(width: 520)
+        .tabItem { Label("Allgemein", systemImage: "gearshape") }
         .task {
             useAI = news.sorter.enabled
             available = await AppleTopicClassifier().isAvailable

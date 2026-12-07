@@ -3,6 +3,8 @@ import AppKit
 
 struct RootView: View {
     @Environment(AppModel.self) private var model
+    /// Für Screenshots: Quellenauswahl als Blatt im Hauptfenster (-sourcesSheet YES)
+    @State private var sourcesSheet = UserDefaults.standard.bool(forKey: "sourcesSheet")
 
     var body: some View {
         VStack(spacing: 0) {
@@ -10,6 +12,7 @@ struct RootView: View {
             Divider().overlay(Theme.line)
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .sheet(isPresented: $sourcesSheet) { SourcesSettingsForm().frame(width: 560, height: 640) }
         }
         .background(Theme.bg)
         .ignoresSafeArea(.container, edges: .top)

@@ -37,7 +37,8 @@
     "distrust": 20,
     "brand": "ORF News",
     "basis": "dnr2026"
-   }
+   },
+   "access": "frei"
   },
   {
    "id": "derstandard",
@@ -67,7 +68,8 @@
     "value": -0.33,
     "label": "Centre-left",
     "basis": "eurotopics"
-   }
+   },
+   "access": "frei"
   },
   {
    "id": "diepresse",
@@ -96,7 +98,8 @@
     "value": 0.25,
     "label": "Liberal-conservative",
     "basis": "eurotopics"
-   }
+   },
+   "access": "teilweise"
   },
   {
    "id": "sn",
@@ -125,7 +128,8 @@
     "value": 0.15,
     "label": "Christian",
     "basis": "eurotopics"
-   }
+   },
+   "access": "teilweise"
   },
   {
    "id": "kurier",
@@ -153,7 +157,8 @@
     "value": 0.25,
     "label": "Liberal-conservative",
     "basis": "eurotopics"
-   }
+   },
+   "access": "teilweise"
   },
   {
    "id": "kleinezeitung",
@@ -181,7 +186,8 @@
     "value": 0.0,
     "label": "Liberal",
     "basis": "eurotopics"
-   }
+   },
+   "access": "teilweise"
   },
   {
    "id": "ooen",
@@ -206,7 +212,8 @@
     "cases": 6,
     "year": 2025,
     "basis": "presserat-at-2025"
-   }
+   },
+   "access": "teilweise"
   },
   {
    "id": "news-at",
@@ -229,7 +236,8 @@
     "cases": 7,
     "year": 2025,
     "basis": "presserat-at-2025"
-   }
+   },
+   "access": "teilweise"
   },
   {
    "id": "servustv",
@@ -247,7 +255,8 @@
     "distrust": 20,
     "brand": "Servus TV News",
     "basis": "dnr2026"
-   }
+   },
+   "access": "frei"
   },
   {
    "id": "puls24",
@@ -266,7 +275,8 @@
     "distrust": 22,
     "brand": "Puls 4 News",
     "basis": "dnr2026"
-   }
+   },
+   "access": "frei"
   },
   {
    "id": "atv",
@@ -283,7 +293,8 @@
     "distrust": 26,
     "brand": "ATV News",
     "basis": "dnr2026"
-   }
+   },
+   "access": "frei"
   },
   {
    "id": "krone",
@@ -307,7 +318,8 @@
     "cases": 63,
     "year": 2025,
     "basis": "presserat-at-2025"
-   }
+   },
+   "access": "frei"
   },
   {
    "id": "oe24",
@@ -330,7 +342,8 @@
     "cases": 58,
     "year": 2025,
     "basis": "presserat-at-2025"
-   }
+   },
+   "access": "frei"
   },
   {
    "id": "heute-at",
@@ -353,7 +366,8 @@
     "cases": 51,
     "year": 2025,
     "basis": "presserat-at-2025"
-   }
+   },
+   "access": "frei"
   },
   {
    "id": "falter",
@@ -368,7 +382,8 @@
     "value": -0.33,
     "label": "Centre-left",
     "basis": "eurotopics"
-   }
+   },
+   "access": "teilweise"
   },
   {
    "id": "profil",
@@ -383,7 +398,8 @@
     "value": 0.0,
     "label": "Liberal",
     "basis": "eurotopics"
-   }
+   },
+   "access": "teilweise"
   },
   {
    "id": "sciencebusters",
@@ -393,7 +409,8 @@
    ],
    "country": "AT",
    "type": "creator",
-   "political": false
+   "political": false,
+   "access": "frei"
   },
   {
    "id": "tagesschau",
@@ -411,7 +428,8 @@
     "distrust": 19,
     "brand": "ARD Tagesschau",
     "basis": "dnr2026"
-   }
+   },
+   "access": "frei"
   },
   {
    "id": "zdf",
@@ -430,7 +448,8 @@
     "distrust": 19,
     "brand": "ZDF heute",
     "basis": "dnr2026"
-   }
+   },
+   "access": "frei"
   },
   {
    "id": "terrax",
@@ -440,7 +459,8 @@
    ],
    "country": "DE",
    "type": "public",
-   "political": false
+   "political": false,
+   "access": "frei"
   },
   {
    "id": "dlf",
@@ -451,7 +471,8 @@
    ],
    "country": "DE",
    "type": "public",
-   "political": true
+   "political": true,
+   "access": "frei"
   },
   {
    "id": "br",
@@ -461,7 +482,8 @@
    ],
    "country": "DE",
    "type": "public",
-   "political": false
+   "political": false,
+   "access": "frei"
   },
   {
    "id": "dw",
@@ -477,7 +499,8 @@
     "value": 0.0,
     "label": "Center",
     "basis": "allsides"
-   }
+   },
+   "access": "frei"
   },
   {
    "id": "quarks",
@@ -487,7 +510,8 @@
    ],
    "country": "DE",
    "type": "public",
-   "political": false
+   "political": false,
+   "access": "frei"
   },
   {
    "id": "maithink",
@@ -498,7 +522,8 @@
    ],
    "country": "DE",
    "type": "public",
-   "political": false
+   "political": false,
+   "access": "frei"
   },
   {
    "id": "mrwissen2go",
@@ -508,7 +533,8 @@
    ],
    "country": "DE",
    "type": "public",
-   "political": true
+   "political": true,
+   "access": "frei"
   },
   {
    "id": "ntv",
@@ -526,7 +552,8 @@
     "distrust": 14,
     "brand": "n-tv",
     "basis": "dnr2026"
-   }
+   },
+   "access": "frei"
   },
   {
    "id": "zeit",
@@ -550,7 +577,8 @@
     "value": -0.33,
     "label": "Centre-left",
     "basis": "eurotopics"
-   }
+   },
+   "access": "teilweise"
   },
   {
    "id": "sz",
@@ -573,7 +601,8 @@
     "value": -0.33,
     "label": "Centre-left",
     "basis": "eurotopics"
-   }
+   },
+   "access": "teilweise"
   },
   {
    "id": "spiegel",
@@ -595,7 +624,8 @@
     "value": -0.33,
     "label": "Centre-left",
     "basis": "eurotopics"
-   }
+   },
+   "access": "teilweise"
   },
   {
    "id": "faz",
@@ -618,7 +648,8 @@
     "value": 0.4,
     "label": "Conservative",
     "basis": "eurotopics"
-   }
+   },
+   "access": "teilweise"
   },
   {
    "id": "welt",
@@ -640,7 +671,8 @@
     "value": 0.4,
     "label": "Conservative",
     "basis": "eurotopics"
-   }
+   },
+   "access": "teilweise"
   },
   {
    "id": "focus",
@@ -662,7 +694,8 @@
     "value": 0.4,
     "label": "Conservative",
     "basis": "eurotopics"
-   }
+   },
+   "access": "frei"
   },
   {
    "id": "stern",
@@ -679,7 +712,8 @@
     "distrust": 21,
     "brand": "Stern",
     "basis": "dnr2026"
-   }
+   },
+   "access": "frei"
   },
   {
    "id": "rtl",
@@ -696,7 +730,8 @@
     "distrust": 23,
     "brand": "RTL aktuell",
     "basis": "dnr2026"
-   }
+   },
+   "access": "frei"
   },
   {
    "id": "tonline",
@@ -713,7 +748,8 @@
     "distrust": 20,
     "brand": "t-online",
     "basis": "dnr2026"
-   }
+   },
+   "access": "frei"
   },
   {
    "id": "webde",
@@ -730,7 +766,8 @@
     "distrust": 22,
     "brand": "web.de",
     "basis": "dnr2026"
-   }
+   },
+   "access": "frei"
   },
   {
    "id": "bild",
@@ -752,7 +789,8 @@
     "value": 0.4,
     "label": "Conservative",
     "basis": "eurotopics"
-   }
+   },
+   "access": "frei"
   },
   {
    "id": "taz",
@@ -767,7 +805,8 @@
     "value": -0.67,
     "label": "Left-wing",
     "basis": "eurotopics"
-   }
+   },
+   "access": "frei"
   },
   {
    "id": "lagedernation",
@@ -777,7 +816,8 @@
    ],
    "country": "DE",
    "type": "creator",
-   "political": true
+   "political": true,
+   "access": "frei"
   },
   {
    "id": "spektrum",
@@ -787,7 +827,8 @@
    ],
    "country": "DE",
    "type": "science",
-   "political": false
+   "political": false,
+   "access": "teilweise"
   },
   {
    "id": "simplicissimus",
@@ -797,7 +838,8 @@
    ],
    "country": "DE",
    "type": "creator",
-   "political": true
+   "political": true,
+   "access": "frei"
   },
   {
    "id": "bbc",
@@ -819,7 +861,8 @@
     "value": -0.13,
     "label": "Center",
     "basis": "allsides"
-   }
+   },
+   "access": "frei"
   },
   {
    "id": "ft",
@@ -842,7 +885,8 @@
     "value": 0.0,
     "label": "Center",
     "basis": "allsides"
-   }
+   },
+   "access": "abo"
   },
   {
    "id": "guardian",
@@ -865,7 +909,8 @@
     "value": -0.58,
     "label": "Left",
     "basis": "allsides"
-   }
+   },
+   "access": "frei"
   },
   {
    "id": "independent",
@@ -888,7 +933,8 @@
     "value": -0.33,
     "label": "Lean Left",
     "basis": "allsides"
-   }
+   },
+   "access": "frei"
   },
   {
    "id": "sky",
@@ -910,7 +956,8 @@
     "value": -0.33,
     "label": "Lean Left",
     "basis": "allsides"
-   }
+   },
+   "access": "frei"
   },
   {
    "id": "times",
@@ -927,7 +974,8 @@
     "distrust": 20,
     "brand": "The Times",
     "basis": "dnr2026"
-   }
+   },
+   "access": "abo"
   },
   {
    "id": "telegraph",
@@ -946,7 +994,8 @@
     "distrust": 24,
     "brand": "Daily Telegraph",
     "basis": "dnr2026"
-   }
+   },
+   "access": "abo"
   },
   {
    "id": "dailymail",
@@ -969,7 +1018,8 @@
     "value": 0.25,
     "label": "Lean Right",
     "basis": "allsides"
-   }
+   },
+   "access": "frei"
   },
   {
    "id": "gbnews",
@@ -991,7 +1041,8 @@
     "value": 0.33,
     "label": "Lean Right",
     "basis": "allsides"
-   }
+   },
+   "access": "frei"
   },
   {
    "id": "sun",
@@ -1008,7 +1059,8 @@
     "distrust": 63,
     "brand": "Sun",
     "basis": "dnr2026"
-   }
+   },
+   "access": "frei"
   },
   {
    "id": "economist",
@@ -1024,7 +1076,8 @@
     "value": -0.23,
     "label": "Lean Left",
     "basis": "allsides"
-   }
+   },
+   "access": "abo"
   },
   {
    "id": "aeon",
@@ -1034,7 +1087,8 @@
    ],
    "country": "GB",
    "type": "magazine",
-   "political": false
+   "political": false,
+   "access": "frei"
   },
   {
    "id": "owid",
@@ -1044,7 +1098,8 @@
    ],
    "country": "GB",
    "type": "science",
-   "political": false
+   "political": false,
+   "access": "frei"
   },
   {
    "id": "nyt",
@@ -1067,7 +1122,8 @@
     "value": -0.41,
     "label": "Lean Left",
     "basis": "allsides"
-   }
+   },
+   "access": "abo"
   },
   {
    "id": "wapo",
@@ -1090,7 +1146,8 @@
     "value": -0.32,
     "label": "Lean Left",
     "basis": "allsides"
-   }
+   },
+   "access": "abo"
   },
   {
    "id": "wsj",
@@ -1113,7 +1170,8 @@
     "value": 0.06,
     "label": "Center",
     "basis": "allsides"
-   }
+   },
+   "access": "abo"
   },
   {
    "id": "npr",
@@ -1135,7 +1193,8 @@
     "value": -0.31,
     "label": "Lean Left",
     "basis": "allsides"
-   }
+   },
+   "access": "frei"
   },
   {
    "id": "cnn",
@@ -1157,7 +1216,8 @@
     "value": -0.22,
     "label": "Lean Left",
     "basis": "allsides"
-   }
+   },
+   "access": "frei"
   },
   {
    "id": "fox",
@@ -1179,7 +1239,8 @@
     "value": 0.67,
     "label": "Right",
     "basis": "allsides"
-   }
+   },
+   "access": "frei"
   },
   {
    "id": "reuters",
@@ -1194,7 +1255,8 @@
     "value": -0.13,
     "label": "Center",
     "basis": "allsides"
-   }
+   },
+   "access": "teilweise"
   },
   {
    "id": "ap",
@@ -1210,7 +1272,8 @@
     "value": -0.49,
     "label": "Lean Left",
     "basis": "allsides"
-   }
+   },
+   "access": "frei"
   },
   {
    "id": "conversation",
@@ -1220,7 +1283,8 @@
    ],
    "country": "INT",
    "type": "science",
-   "political": false
+   "political": false,
+   "access": "frei"
   },
   {
    "id": "quanta",
@@ -1230,7 +1294,8 @@
    ],
    "country": "US",
    "type": "science",
-   "political": false
+   "political": false,
+   "access": "frei"
   },
   {
    "id": "arstechnica",
@@ -1240,7 +1305,8 @@
    ],
    "country": "US",
    "type": "magazine",
-   "political": false
+   "political": false,
+   "access": "frei"
   },
   {
    "id": "smithsonian",
@@ -1250,7 +1316,8 @@
    ],
    "country": "US",
    "type": "magazine",
-   "political": false
+   "political": false,
+   "access": "frei"
   },
   {
    "id": "nasa",
@@ -1260,7 +1327,8 @@
    ],
    "country": "US",
    "type": "official",
-   "political": false
+   "political": false,
+   "access": "frei"
   },
   {
    "id": "wikipedia",
@@ -1270,7 +1338,8 @@
    ],
    "country": "INT",
    "type": "reference",
-   "political": false
+   "political": false,
+   "access": "frei"
   },
   {
    "id": "exxpress",
@@ -1285,7 +1354,8 @@
     "value": 0.67,
     "label": "Right-wing",
     "basis": "eurotopics"
-   }
+   },
+   "access": "frei"
   },
   {
    "id": "furche",
@@ -1301,7 +1371,8 @@
     "value": 0.15,
     "label": "Christian",
     "basis": "eurotopics"
-   }
+   },
+   "access": "teilweise"
   },
   {
    "id": "trend",
@@ -1316,7 +1387,8 @@
     "value": 0.0,
     "label": "Liberal",
     "basis": "eurotopics"
-   }
+   },
+   "access": "teilweise"
   },
   {
    "id": "wienerzeitung",
@@ -1331,7 +1403,8 @@
     "value": 0.0,
     "label": "Liberal",
     "basis": "eurotopics"
-   }
+   },
+   "access": "frei"
   },
   {
    "id": "handelsblatt",
@@ -1346,7 +1419,8 @@
     "value": 0.0,
     "label": "Liberal",
     "basis": "eurotopics"
-   }
+   },
+   "access": "abo"
   },
   {
    "id": "tagesspiegel",
@@ -1362,7 +1436,8 @@
     "value": 0.0,
     "label": "Liberal",
     "basis": "eurotopics"
-   }
+   },
+   "access": "teilweise"
   },
   {
    "id": "cicero",
@@ -1377,7 +1452,8 @@
     "value": 0.4,
     "label": "Conservative",
     "basis": "eurotopics"
-   }
+   },
+   "access": "teilweise"
   },
   {
    "id": "freitag",
@@ -1392,7 +1468,8 @@
     "value": -0.33,
     "label": "Centre-left",
     "basis": "eurotopics"
-   }
+   },
+   "access": "teilweise"
   },
   {
    "id": "fr",
@@ -1407,7 +1484,8 @@
     "value": -0.33,
     "label": "Centre-left",
     "basis": "eurotopics"
-   }
+   },
+   "access": "frei"
   },
   {
    "id": "nd",
@@ -1423,7 +1501,8 @@
     "value": -0.67,
     "label": "Left-wing",
     "basis": "eurotopics"
-   }
+   },
+   "access": "frei"
   },
   {
    "id": "achgut",
@@ -1439,7 +1518,8 @@
     "value": 0.67,
     "label": "Right-wing",
     "basis": "eurotopics"
-   }
+   },
+   "access": "frei"
   },
   {
    "id": "berlinerzeitung",
@@ -1454,7 +1534,8 @@
     "value": -0.33,
     "label": "Centre-left",
     "basis": "eurotopics"
-   }
+   },
+   "access": "frei"
   },
   {
    "id": "cnbc",
@@ -1464,7 +1545,8 @@
    ],
    "country": "US",
    "type": "private-tv",
-   "political": false
+   "political": false,
+   "access": "teilweise"
   },
   {
    "id": "ezb",
@@ -1475,7 +1557,8 @@
    ],
    "country": "EU",
    "type": "official",
-   "political": false
+   "political": false,
+   "access": "frei"
   },
   {
    "id": "yahoo",
@@ -1491,7 +1574,8 @@
     "value": -0.33,
     "label": "Lean Left",
     "basis": "allsides"
-   }
+   },
+   "access": "frei"
   },
   {
    "id": "yahoofinance",
@@ -1501,7 +1585,8 @@
    ],
    "country": "US",
    "type": "portal",
-   "political": false
+   "political": false,
+   "access": "frei"
   },
   {
    "id": "bloomberg",
@@ -1516,7 +1601,8 @@
     "value": -0.33,
     "label": "Lean Left",
     "basis": "allsides"
-   }
+   },
+   "access": "abo"
   },
   {
    "id": "politico",
@@ -1531,7 +1617,8 @@
     "value": -0.33,
     "label": "Lean Left",
     "basis": "allsides"
-   }
+   },
+   "access": "frei"
   },
   {
    "id": "aljazeera",
@@ -1546,7 +1633,8 @@
     "value": -0.33,
     "label": "Lean Left",
     "basis": "allsides"
-   }
+   },
+   "access": "frei"
   },
   {
    "id": "nzz",
@@ -1562,7 +1650,8 @@
     "value": 0.25,
     "label": "Liberal-conservative",
     "basis": "eurotopics"
-   }
+   },
+   "access": "teilweise"
   },
   {
    "id": "srf",
@@ -1572,7 +1661,8 @@
    ],
    "country": "CH",
    "type": "public",
-   "political": true
+   "political": true,
+   "access": "frei"
   },
   {
    "id": "lemonde",
@@ -1587,7 +1677,8 @@
     "value": -0.33,
     "label": "Centre-left",
     "basis": "eurotopics"
-   }
+   },
+   "access": "teilweise"
   },
   {
    "id": "euronews",
@@ -1597,7 +1688,8 @@
    ],
    "country": "INT",
    "type": "private-tv",
-   "political": true
+   "political": true,
+   "access": "frei"
   },
   {
    "id": "france24",
@@ -1607,7 +1699,8 @@
    ],
    "country": "FR",
    "type": "public",
-   "political": true
+   "political": true,
+   "access": "frei"
   },
   {
    "id": "pbs",
@@ -1617,7 +1710,8 @@
    ],
    "country": "US",
    "type": "public",
-   "political": true
+   "political": true,
+   "access": "frei"
   },
   {
    "id": "propublica",
@@ -1627,7 +1721,8 @@
    ],
    "country": "US",
    "type": "quality",
-   "political": true
+   "political": true,
+   "access": "frei"
   },
   {
    "id": "foreignaffairs",
@@ -1637,7 +1732,8 @@
    ],
    "country": "US",
    "type": "magazine",
-   "political": true
+   "political": true,
+   "access": "abo"
   },
   {
    "id": "theatlantic",
@@ -1647,7 +1743,8 @@
    ],
    "country": "US",
    "type": "magazine",
-   "political": true
+   "political": true,
+   "access": "abo"
   },
   {
    "id": "abcau",
@@ -1658,7 +1755,8 @@
    ],
    "country": "AU",
    "type": "public",
-   "political": true
+   "political": true,
+   "access": "frei"
   },
   {
    "id": "cbc",
@@ -1668,7 +1766,8 @@
    ],
    "country": "CA",
    "type": "public",
-   "political": true
+   "political": true,
+   "access": "frei"
   },
   {
    "id": "nikkei",
@@ -1678,7 +1777,8 @@
    ],
    "country": "JP",
    "type": "quality",
-   "political": true
+   "political": true,
+   "access": "abo"
   },
   {
    "id": "scmp",
@@ -1689,7 +1789,8 @@
    ],
    "country": "HK",
    "type": "quality",
-   "political": true
+   "political": true,
+   "access": "abo"
   },
   {
    "id": "marketwatch",
@@ -1699,7 +1800,8 @@
    ],
    "country": "US",
    "type": "quality",
-   "political": false
+   "political": false,
+   "access": "abo"
   },
   {
    "id": "kyivindependent",
@@ -1709,7 +1811,9 @@
    ],
    "country": "UA",
    "type": "quality",
-   "political": true
+   "political": true,
+   "access": "frei"
   }
- ]
+ ],
+ "zugang": "access: frei = Artikel frei lesbar; teilweise = ein Teil der Artikel nur mit Abo (Plus/Premium/Z+ usw.) oder Zählschranke mit einigen freien Artikeln; abo = die meisten Artikel hinter Bezahlschranke. Stand Dezember 2026, nach den Abo-Seiten der Medien."
 }

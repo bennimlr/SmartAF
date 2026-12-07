@@ -36,9 +36,28 @@ struct Outlet: Codable, Identifiable, Hashable {
     var match: [String]? = nil
     /// Berichtet über Politik (für die Lesestatistik)
     var political: Bool? = nil
+    /// Zugang: "frei", "teilweise" (Plus-Artikel, Zählschranke) oder "abo" (meist Bezahlschranke)
+    var access: String? = nil
+
+    var accessLevel: AccessLevel { access.flatMap(AccessLevel.init(rawValue:)) ?? .frei }
 
     /// Anteil der Befragten, die dem Medium vertrauen (0–100), falls erhoben.
     var trust: Int? { survey?.trust }
+}
+
+/// Wie frei ein Medium lesbar ist
+enum AccessLevel: String, Codable, CaseIterable, Comparable {
+    case frei, teilweise, abo
+
+    var label: String {
+        switch self {
+        case .frei: "Gratis"
+        case .teilweise: "Teils Abo"
+        case .abo: "Premium"
+        }
+    }
+    private var rank: Int { switch self { case .frei: 0; case .teilweise: 1; case .abo: 2 } }
+    static func < (a: AccessLevel, b: AccessLevel) -> Bool { a.rank < b.rank }
 }
 
 /// Eine Quelle für die Belege (Umfrage, Bewertung).
