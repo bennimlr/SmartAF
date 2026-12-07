@@ -60,7 +60,9 @@ struct NewsView: View {
     @MainActor private static var openedForScreenshot = false
 
     private func openForScreenshot() {
-        guard UserDefaults.standard.bool(forKey: "openTop"), !Self.openedForScreenshot, model.openStoryID == nil else { return }
+        // Nach dem Nachladen kann die geöffnete Meldung neu gebündelt sein und verschwinden: dann wieder öffnen
+        let lost = model.openStoryID.map { news.story($0) == nil } ?? false
+        guard UserDefaults.standard.bool(forKey: "openTop"), !Self.openedForScreenshot || lost, model.openStoryID == nil || lost else { return }
         // -openHistory YES: eine Meldung mit Vorgeschichte (für den Verlauf-Screenshot)
         let withHistory = UserDefaults.standard.bool(forKey: "openHistory")
             ? news.top(NewsFilter(), limit: 40).max { StoryArchive.shared.history(for: $0).count < StoryArchive.shared.history(for: $1).count }
