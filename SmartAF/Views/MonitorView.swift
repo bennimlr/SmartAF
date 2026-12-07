@@ -211,7 +211,15 @@ struct MonitorView: View {
                 }
             }
             Divider().overlay(Theme.line)
-            ScrollView { side(states).padding(22) }
+            ScrollViewReader { proxy in
+                ScrollView { side(states).padding(22) }
+                    .task {
+                        // Für Screenshots: zu einem Abschnitt der Seitenleiste springen
+                        guard let target = UserDefaults.standard.string(forKey: "scrollTo") else { return }
+                        try? await Task.sleep(for: .seconds(4))
+                        proxy.scrollTo(target, anchor: .top)
+                    }
+            }
                 .frame(width: 360)
                 .background(Theme.bar)
         }
@@ -444,6 +452,7 @@ struct MonitorView: View {
     private func overview(_ states: [Monitor.CountryState]) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             MarketSection().padding(.bottom, 10)
+            EconCalendarSection().padding(.bottom, 10).id("wirtschaft")
             ElectionsSection { selected = $0 }.padding(.bottom, 10)
             Kicker(text: "Meistberichtet", color: layer.color)
             if states.isEmpty {

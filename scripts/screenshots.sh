@@ -30,6 +30,7 @@ WAIT=2 shot news-schnellstart -tab news
 WAIT=14 shot monitor -tab monitor
 WAIT=14 shot monitor-land -tab monitor -monitorCountry US -monitorLayer politik
 WAIT=14 shot monitor-konflikt -tab monitor -monitorConflict sudan -monitorLayer alle
+WAIT=14 shot wirtschaftskalender -tab monitor -scrollTo wirtschaft
 WAIT=8 shot meldung -tab news -openTop YES
 WAIT=20 shot anhoeren -tab news -openTop YES -scrollTo anhoeren
 WAIT=8 shot verlauf -tab news -openTop YES -openHistory YES -scrollTo verlauf
