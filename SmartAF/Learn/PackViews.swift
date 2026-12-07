@@ -130,6 +130,7 @@ struct PackPage: View {
                 }
                 .padding(.bottom, 8)
             }
+            ChartsSection(charts: ExplainerCharts.charts(title: pack.title, text: pack.steps.map(\.title).joined(separator: " · ")))
             let primary = PrimarySources.matches(pack: pack)
             if !primary.isEmpty {
                 SectionHeader(title: "Primärquellen", detail: "Reden, Fotos, Dokumente")

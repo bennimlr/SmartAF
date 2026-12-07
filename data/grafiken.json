@@ -1,0 +1,131 @@
+{
+ "hinweis": "Erklär-Grafiken von Our World in Data (Universität Oxford / Global Change Data Lab), CC BY. Schlüssel = Begriff aus Background.concepts. world = Grafik zeigt die Welt, keine Länderauswahl.",
+ "charts": [
+  {
+   "concept": "Inflation",
+   "slug": "inflation-of-consumer-prices",
+   "title": "Inflation (Verbraucherpreise)",
+   "world": false
+  },
+  {
+   "concept": "Konjunktur",
+   "slug": "gdp-per-capita-worldbank",
+   "title": "Wirtschaftsleistung pro Kopf",
+   "world": false
+  },
+  {
+   "concept": "Arbeit",
+   "slug": "unemployment-rate",
+   "title": "Arbeitslosenquote",
+   "world": false
+  },
+  {
+   "concept": "Armut & Ungleichheit",
+   "slug": "share-of-population-in-extreme-poverty",
+   "title": "Anteil in extremer Armut",
+   "world": false
+  },
+  {
+   "concept": "Armut & Ungleichheit",
+   "slug": "economic-inequality-gini-index",
+   "title": "Ungleichheit (Gini-Index)",
+   "world": false
+  },
+  {
+   "concept": "Wahlen & Demokratie",
+   "slug": "electoral-democracy-index",
+   "title": "Wahldemokratie-Index (V-Dem)",
+   "world": false
+  },
+  {
+   "concept": "Menschenrechte",
+   "slug": "human-rights-index-vdem",
+   "title": "Menschenrechts-Index (V-Dem)",
+   "world": false
+  },
+  {
+   "concept": "Krieg & Sicherheit",
+   "slug": "military-expenditure-share-gdp",
+   "title": "Militärausgaben in % des BIP",
+   "world": false
+  },
+  {
+   "concept": "Krieg & Sicherheit",
+   "slug": "deaths-in-armed-conflicts-by-region",
+   "title": "Tote in bewaffneten Konflikten",
+   "world": true
+  },
+  {
+   "concept": "Nahost",
+   "slug": "deaths-in-armed-conflicts-by-region",
+   "title": "Tote in bewaffneten Konflikten",
+   "world": true
+  },
+  {
+   "concept": "Ukraine & Russland",
+   "slug": "military-expenditure-share-gdp",
+   "title": "Militärausgaben in % des BIP",
+   "world": false
+  },
+  {
+   "concept": "Klima",
+   "slug": "temperature-anomaly",
+   "title": "Globale Temperaturabweichung",
+   "world": true
+  },
+  {
+   "concept": "Klima",
+   "slug": "co-emissions-per-capita",
+   "title": "CO₂-Emissionen pro Kopf",
+   "world": false
+  },
+  {
+   "concept": "Energie",
+   "slug": "share-electricity-renewables",
+   "title": "Anteil erneuerbarer Strom",
+   "world": false
+  },
+  {
+   "concept": "Energie",
+   "slug": "per-capita-energy-use",
+   "title": "Energieverbrauch pro Kopf",
+   "world": false
+  },
+  {
+   "concept": "Artenvielfalt",
+   "slug": "forest-area-as-share-of-land-area",
+   "title": "Waldfläche in % der Landfläche",
+   "world": false
+  },
+  {
+   "concept": "Digitales & Datenschutz",
+   "slug": "share-of-individuals-using-the-internet",
+   "title": "Anteil der Internetnutzer",
+   "world": false
+  },
+  {
+   "concept": "Gesundheit",
+   "slug": "life-expectancy",
+   "title": "Lebenserwartung",
+   "world": false
+  },
+  {
+   "concept": "Raumfahrt",
+   "slug": "yearly-number-of-objects-launched-into-outer-space",
+   "title": "Starts ins All pro Jahr",
+   "world": false
+  },
+  {
+   "concept": "Forschung",
+   "slug": "research-and-development-expenditure-of-gdp",
+   "title": "Forschungsausgaben in % des BIP",
+   "world": false
+  },
+  {
+   "concept": "Statistik & Daten",
+   "slug": "population",
+   "title": "Bevölkerung",
+   "world": false
+  }
+ ]
+}
