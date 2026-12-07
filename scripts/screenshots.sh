@@ -40,6 +40,7 @@ WAIT=25 shot video -openURL "https://www.youtube.com/watch?v=arj7oStGLkU"
 shot bibliothek-gespeichert -tab bibliothek -demoLibrary YES -librarySection Gespeichert
 shot bibliothek-markierungen -tab bibliothek -librarySection Markierungen
 shot bibliothek-notizen -tab bibliothek -librarySection Notizen
+shot bibliothek-notizbuch -tab bibliothek -librarySection Notizbuch
 shot bibliothek-pinnwand -tab bibliothek -librarySection Notizen -notesBoard YES
 shot bibliothek-glossar -tab bibliothek -librarySection Glossar
 shot bibliothek-zeitleiste -tab bibliothek -librarySection Zeitleiste -notesBoard NO

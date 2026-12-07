@@ -130,13 +130,15 @@ enum Listening {
         guard !keywords.isEmpty else { return [] }
         var out: [Match] = []
         for item in items {
+            // Sammeltitel mit vielen Themen („Merz, Israel, Papstwahl …“) zählen wie eine Beschreibung
+            let longTitle = item.episode.title.count > 110
             var score = 0
             var hits: [(Int, String)] = []
             for k in keywords {
                 let inTitle = k.triggers.contains { item.titleText.contains(" " + $0) }
                 let inBody = !inTitle && k.triggers.contains { item.bodyText.contains(" " + $0) }
                 guard inTitle || inBody else { continue }
-                let s = inTitle ? k.weight * 2 : k.weight
+                let s = inTitle && !longTitle ? k.weight * 2 : k.weight
                 score += s
                 hits.append((s, k.label))
             }

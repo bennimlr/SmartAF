@@ -69,6 +69,15 @@ final class ListeningTests: XCTestCase {
         XCTAssertEqual(Listening.matches(keys, in: [old, new]).map(\.score), [8, 8])
     }
 
+    func testLongCollectionTitlesCountLess() {
+        let keys = [Listening.Keyword(label: "Israel", triggers: ["israel"], weight: 3),
+                    Listening.Keyword(label: "Wahlen", triggers: ["wahl"], weight: 3)]
+        let long = item("Folge 430: Merz nach dem zweiten Wahlgang, warum Israel den Gaza-Streifen besetzen will, AfD-Einstufung und die Folgen, Papstwahl")
+        let focused = item("Israel vor der Wahl", show: other)
+        XCTAssertEqual(Listening.matches(keys, in: [long, focused]).map(\.item.episode.title).first, "Israel vor der Wahl")
+        XCTAssertEqual(Listening.matches(keys, in: [long]).first?.score, 6)
+    }
+
     func testPackKeywords() throws {
         let json = """
         {"format":"smartaf-lernpaket","version":1,"id":"halbleiter","title":"Halbleiterherstellung","steps":[
