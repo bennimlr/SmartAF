@@ -39,4 +39,12 @@ final class AustriaFocusTests: XCTestCase {
         XCTAssertNotNil(AustriaFocus.parseDate("2026-12-07"))
         XCTAssertNil(AustriaFocus.parseDate("kein Datum"))
     }
+
+    func testDuplicateTitlesShownOnce() {
+        func row(_ title: String, _ link: String) -> [String] {
+            var r = Array(repeating: "", count: 15); r[4] = "17.11.2026"; r[6] = title; r[14] = link; return r
+        }
+        let items = AustriaFocus.decisionItems([row("KommAustria-Gesetz", "/a"), row("KommAustria-Gesetz", "/b"), row("Normverbrauchsabgabegesetz", "/c")])
+        XCTAssertEqual(items.map(\.title), ["KommAustria-Gesetz", "Normverbrauchsabgabegesetz"])
+    }
 }

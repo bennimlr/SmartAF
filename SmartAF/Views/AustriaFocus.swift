@@ -69,6 +69,7 @@ enum AustriaFocus {
             return Item(title: Plain.plain(r[6], limit: 200), date: parseDate(r[4]), url: u)
         }
         .sorted { ($0.date ?? .distantPast) > ($1.date ?? .distantPast) }
+        .uniqued(by: \.title)
         .prefix(limit).map { $0 }
     }
 
@@ -147,5 +148,13 @@ struct AustriaFocusSection: View {
         Button(title) { if let u = URL(string: url) { model.read(ReaderTarget(url: u, title: title, source: title)) } }
             .buttonStyle(.plain).font(Theme.sans(12, weight: .semibold)).foregroundStyle(Theme.accent)
             .padding(.horizontal, 10).padding(.vertical, 5).background(Theme.accentSoft, in: Capsule())
+    }
+}
+
+private extension Array {
+    /// Erstes Vorkommen je Schlüssel, Reihenfolge bleibt
+    func uniqued<K: Hashable>(by key: (Element) -> K) -> [Element] {
+        var seen = Set<K>()
+        return filter { seen.insert(key($0)).inserted }
     }
 }
