@@ -444,6 +444,7 @@ struct MonitorView: View {
     private func overview(_ states: [Monitor.CountryState]) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             MarketSection().padding(.bottom, 10)
+            ElectionsSection { selected = $0 }.padding(.bottom, 10)
             Kicker(text: "Meistberichtet", color: layer.color)
             if states.isEmpty {
                 Text(news.phase == .loading ? "Meldungen werden geladen …" : "Keine Meldungen in dieser Ebene.").font(Theme.sans(13)).foregroundStyle(Theme.mute)
@@ -486,6 +487,12 @@ struct MonitorView: View {
                 SourceBadge(sources: Monitor.sources(s.outlets, catalog: news.catalog.outlet))
             }
             CountryFactsCard(iso2: s.id, name: s.name)
+            if let e = Elections.next(for: s.id) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Kicker(text: "Nächste Wahl")
+                    ElectionRow(election: e, showCountry: false)
+                }
+            }
             let leaders = PeopleStore.shared.leaders(of: s.id)
             if !leaders.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {

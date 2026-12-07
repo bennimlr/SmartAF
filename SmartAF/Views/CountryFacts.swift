@@ -29,7 +29,7 @@ enum CountryFacts {
         .init(id: "PCPIPCH", label: "Inflation", unit: .percent),
         .init(id: "NGDP_RPCH", label: "Wirtschaftswachstum", unit: .percent),
         .init(id: "LUR", label: "Arbeitslosenquote", unit: .percent),
-        .init(id: "GGXWDG_NGDP", label: "Staatsschulden (% des BIP)", unit: .percent),
+        .init(id: "GGXWDG_NGDP", label: "Staatsschulden zum BIP", unit: .percent),
     ]
 
     static func worldBankURL(_ id: String) -> URL {
