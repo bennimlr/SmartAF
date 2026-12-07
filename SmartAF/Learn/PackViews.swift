@@ -130,6 +130,7 @@ struct PackPage: View {
                 }
                 .padding(.bottom, 8)
             }
+            ChartsSection(charts: ExplainerCharts.charts(title: pack.title, text: pack.steps.map(\.title).joined(separator: " · ")))
             if let more = pack.more, !more.isEmpty {
                 SectionHeader(title: "Weitere Quellen")
                 ForEach(Array(more.enumerated()), id: \.offset) { j, r in

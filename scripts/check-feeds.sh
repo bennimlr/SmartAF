@@ -185,4 +185,21 @@ with cf.ThreadPoolExecutor(12) as ex:
     res = list(ex.map(check, shows))
 for r in res: print('OK  ' if r[2] and r[3] else 'FAIL', *r)
 PY
+echo
+echo "Erklär-Grafiken (Our World in Data):"
+python3 - <<'PY'
+import json, urllib.request, concurrent.futures as cf
+charts = json.load(open('data/grafiken.json'))['charts']
+def check(c):
+    u = 'https://ourworldindata.org/grapher/' + c['slug'] + '.png?imPreset=og' + ('' if c['world'] else '&country=Austria~Germany~World')
+    try:
+        req = urllib.request.Request(u, headers={'User-Agent': 'SmartAF/1.0 (private Lern-App fuer macOS)'})
+        with urllib.request.urlopen(req, timeout=60) as r:
+            b = r.read()
+            return c['slug'], r.status, len(b), b[:4] == b'\x89PNG'
+    except Exception as e:
+        return c['slug'], str(e)[:60], 0, False
+with cf.ThreadPoolExecutor(6) as ex:
+    for r in ex.map(check, {c['slug']: c for c in charts}.values()): print('OK  ' if r[3] else 'FAIL', *r[:3])
+PY
 exit 0
