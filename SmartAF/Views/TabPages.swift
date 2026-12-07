@@ -22,6 +22,7 @@ struct TodayView: View {
                     }
                 }
                 ReadLaterSection()
+                TermOfDayCard(date: context.date).id("begriff")
                 OnThisDaySection(date: context.date)
             }
         }

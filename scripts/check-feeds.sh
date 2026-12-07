@@ -123,4 +123,49 @@ for ind in re.findall(r'\.init\(id: "([A-Z_]+)"', src):
         # Der IWF lehnt Abfragen aus dem CI-Skript ab (403); ob die App die Werte bekommt, zeigt der Screenshot monitor-land
         print('INFO', ind, str(e)[:100])
 PY
+echo
+echo "Begriff des Tages (bpb, Bundesbank):"
+python3 - <<'PY'
+import json, re, html, unicodedata, urllib.request
+d = json.load(open('data/begriffe.json'))
+def get(u):
+    req = urllib.request.Request(u, headers={'User-Agent': 'SmartAF/1.0 (private Lern-App fuer macOS)', 'Accept': 'text/html'})
+    with urllib.request.urlopen(req, timeout=40) as r:
+        return r.read().decode('utf-8', 'replace')
+def norm(t):
+    t = unicodedata.normalize('NFD', html.unescape(t)).encode('ascii', 'ignore').decode().lower().replace('-', ' ')
+    return re.sub(r'\s+', ' ', t).strip()
+def desc(page):
+    m = re.search(r'<meta[^>]+(?:name|property)=["\'](?:og:)?description["\'][^>]*content=["\']([^"\']{40,})', page, re.I) or \
+        re.search(r'<meta[^>]+content=["\']([^"\']{40,})["\'][^>]*(?:name|property)=["\'](?:og:)?description', page, re.I)
+    return html.unescape(m.group(1))[:140] if m else None
+src = {x['id']: x for x in d['sources']}
+try:
+    s = src['bpb']; page = get(s['index'])
+    links = re.findall(r'<a[^>]+href="([^"]*' + re.escape(s['linkPrefix']) + r'\d+/[^"]+)"[^>]*>(.*?)</a>', page, re.S | re.I)
+    index = {}
+    for h, t in links:
+        index.setdefault(norm(re.sub(r'<[^>]+>', ' ', t)), h)
+    names = [e['term'] for e in d['terms'] if e['source'] == 'bpb']
+    def res(n):
+        n = norm(n)
+        return index.get(n) or next((v for k, v in index.items() if k.startswith(n + ' (') or k.startswith(n + ',')), None)
+    found = {n: res(n) for n in names}
+    print('OK   bpb-Verzeichnis:', len(index), 'Einträge;', sum(1 for v in found.values() if v), 'von', len(names), 'Begriffen gefunden; fehlt:', [n for n, v in found.items() if not v])
+    first = next(v for v in found.values() if v)
+    print('     Einleitung bpb:', desc(get(first if first.startswith('http') else 'https://www.bpb.de' + first)))
+except Exception as e:
+    print('FAIL bpb', str(e)[:120])
+try:
+    bb = [e for e in d['terms'] if e['source'] == 'bundesbank']
+    ok = 0
+    for e in bb:
+        try:
+            get(e['url']); ok += 1
+        except Exception as ex:
+            print('FAIL', e['term'], str(ex)[:80])
+    print('OK   Bundesbank:', ok, 'von', len(bb), 'erreichbar; Einleitung:', desc(get(bb[0]['url'])))
+except Exception as e:
+    print('FAIL Bundesbank', str(e)[:120])
+PY
 exit 0

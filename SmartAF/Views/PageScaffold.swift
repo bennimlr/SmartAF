@@ -7,17 +7,25 @@ struct PageScaffold<Content: View>: View {
     @ViewBuilder var content: Content
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 28) {
-                VStack(alignment: .leading, spacing: 6) {
-                    Kicker(text: kicker, color: Theme.accent)
-                    Text(title).font(Theme.serif(38, weight: .bold))
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 28) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Kicker(text: kicker, color: Theme.accent)
+                        Text(title).font(Theme.serif(38, weight: .bold))
+                    }
+                    content
                 }
-                content
+                .frame(maxWidth: Theme.contentWidth, alignment: .leading)
+                .padding(.horizontal, 40).padding(.vertical, 32)
+                .frame(maxWidth: .infinity)
             }
-            .frame(maxWidth: Theme.contentWidth, alignment: .leading)
-            .padding(.horizontal, 40).padding(.vertical, 32)
-            .frame(maxWidth: .infinity)
+            // Für Screenshots: -scrollTo <id> springt zu einem Abschnitt
+            .task {
+                guard let target = UserDefaults.standard.string(forKey: "scrollTo") else { return }
+                try? await Task.sleep(for: .seconds(4))
+                withAnimation { proxy.scrollTo(target, anchor: .top) }
+            }
         }
     }
 }

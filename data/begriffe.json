@@ -1,0 +1,362 @@
+{
+ "sources": [
+  {
+   "id": "bpb",
+   "name": "bpb Politiklexikon",
+   "index": "https://www.bpb.de/kurz-knapp/lexika/politiklexikon/",
+   "linkPrefix": "/kurz-knapp/lexika/politiklexikon/"
+  },
+  {
+   "id": "bundesbank",
+   "name": "Deutsche Bundesbank, Glossar",
+   "index": "https://www.bundesbank.de/de/startseite/glossar",
+   "linkPrefix": "/de/startseite/glossar/"
+  }
+ ],
+ "terms": [
+  {
+   "term": "Demokratie",
+   "source": "bpb"
+  },
+  {
+   "term": "Föderalismus",
+   "source": "bpb"
+  },
+  {
+   "term": "Bundesrat",
+   "source": "bpb"
+  },
+  {
+   "term": "Bundesverfassungsgericht",
+   "source": "bpb"
+  },
+  {
+   "term": "Fraktion",
+   "source": "bpb"
+  },
+  {
+   "term": "Europäischer Rat",
+   "source": "bpb"
+  },
+  {
+   "term": "Europäische Kommission",
+   "source": "bpb"
+  },
+  {
+   "term": "Europäisches Parlament",
+   "source": "bpb"
+  },
+  {
+   "term": "Gemeinwohl",
+   "source": "bpb"
+  },
+  {
+   "term": "Diktatur",
+   "source": "bpb"
+  },
+  {
+   "term": "Extremismus",
+   "source": "bpb"
+  },
+  {
+   "term": "Gerechtigkeit",
+   "source": "bpb"
+  },
+  {
+   "term": "Fünfprozentklausel",
+   "source": "bpb"
+  },
+  {
+   "term": "Grundgesetz",
+   "source": "bpb"
+  },
+  {
+   "term": "Rechtsstaat",
+   "source": "bpb"
+  },
+  {
+   "term": "Sozialstaat",
+   "source": "bpb"
+  },
+  {
+   "term": "Koalition",
+   "source": "bpb"
+  },
+  {
+   "term": "Misstrauensvotum",
+   "source": "bpb"
+  },
+  {
+   "term": "Opposition",
+   "source": "bpb"
+  },
+  {
+   "term": "Parlamentarismus",
+   "source": "bpb"
+  },
+  {
+   "term": "Populismus",
+   "source": "bpb"
+  },
+  {
+   "term": "Lobbyismus",
+   "source": "bpb"
+  },
+  {
+   "term": "Menschenrechte",
+   "source": "bpb"
+  },
+  {
+   "term": "Souveränität",
+   "source": "bpb"
+  },
+  {
+   "term": "Völkerrecht",
+   "source": "bpb"
+  },
+  {
+   "term": "Vereinte Nationen",
+   "source": "bpb"
+  },
+  {
+   "term": "NATO",
+   "source": "bpb"
+  },
+  {
+   "term": "Globalisierung",
+   "source": "bpb"
+  },
+  {
+   "term": "Pluralismus",
+   "source": "bpb"
+  },
+  {
+   "term": "Legitimität",
+   "source": "bpb"
+  },
+  {
+   "term": "Verhältniswahl",
+   "source": "bpb"
+  },
+  {
+   "term": "Mehrheitswahl",
+   "source": "bpb"
+  },
+  {
+   "term": "Referendum",
+   "source": "bpb"
+  },
+  {
+   "term": "Totalitarismus",
+   "source": "bpb"
+  },
+  {
+   "term": "Zivilgesellschaft",
+   "source": "bpb"
+  },
+  {
+   "term": "Pressefreiheit",
+   "source": "bpb"
+  },
+  {
+   "term": "Bundestag",
+   "source": "bpb"
+  },
+  {
+   "term": "Grundrechte",
+   "source": "bpb"
+  },
+  {
+   "term": "Wahlrecht",
+   "source": "bpb"
+  },
+  {
+   "term": "Volkssouveränität",
+   "source": "bpb"
+  },
+  {
+   "term": "Verfassung",
+   "source": "bpb"
+  },
+  {
+   "term": "Partei",
+   "source": "bpb"
+  },
+  {
+   "term": "Menschenwürde",
+   "source": "bpb"
+  },
+  {
+   "term": "Kapitalismus",
+   "source": "bpb"
+  },
+  {
+   "term": "Liberalismus",
+   "source": "bpb"
+  },
+  {
+   "term": "Konservatismus",
+   "source": "bpb"
+  },
+  {
+   "term": "Sozialismus",
+   "source": "bpb"
+  },
+  {
+   "term": "Nationalismus",
+   "source": "bpb"
+  },
+  {
+   "term": "Ideologie",
+   "source": "bpb"
+  },
+  {
+   "term": "Macht",
+   "source": "bpb"
+  },
+  {
+   "term": "Staat",
+   "source": "bpb"
+  },
+  {
+   "term": "Nation",
+   "source": "bpb"
+  },
+  {
+   "term": "Integration",
+   "source": "bpb"
+  },
+  {
+   "term": "Migration",
+   "source": "bpb"
+  },
+  {
+   "term": "Asyl",
+   "source": "bpb"
+  },
+  {
+   "term": "Europarat",
+   "source": "bpb"
+  },
+  {
+   "term": "Sicherheitsrat",
+   "source": "bpb"
+  },
+  {
+   "term": "Gewerkschaften",
+   "source": "bpb"
+  },
+  {
+   "term": "Soziale Marktwirtschaft",
+   "source": "bpb"
+  },
+  {
+   "term": "Wohlfahrtsstaat",
+   "source": "bpb"
+  },
+  {
+   "term": "Generationenvertrag",
+   "source": "bpb"
+  },
+  {
+   "term": "Wiedervereinigung",
+   "source": "bpb"
+  },
+  {
+   "term": "Antisemitismus",
+   "source": "bpb"
+  },
+  {
+   "term": "Rassismus",
+   "source": "bpb"
+  },
+  {
+   "term": "Abrüstung",
+   "source": "bpb"
+  },
+  {
+   "term": "Entwicklungspolitik",
+   "source": "bpb"
+  },
+  {
+   "term": "Leitzins",
+   "source": "bundesbank",
+   "url": "https://www.bundesbank.de/de/startseite/glossar/leitzins-648532"
+  },
+  {
+   "term": "Inflation",
+   "source": "bundesbank",
+   "url": "https://www.bundesbank.de/de/startseite/glossar/inflation-648520"
+  },
+  {
+   "term": "Inflationsrate",
+   "source": "bundesbank",
+   "url": "https://www.bundesbank.de/de/startseite/glossar/inflationsrate-648664"
+  },
+  {
+   "term": "Geldpolitik",
+   "source": "bundesbank",
+   "url": "https://www.bundesbank.de/de/startseite/glossar/geldpolitik-648530"
+  },
+  {
+   "term": "Zins",
+   "source": "bundesbank",
+   "url": "https://www.bundesbank.de/de/startseite/glossar/zins-648704"
+  },
+  {
+   "term": "Inflationserwartungen",
+   "source": "bundesbank",
+   "url": "https://www.bundesbank.de/de/startseite/glossar/inflationserwartungen-917046"
+  },
+  {
+   "term": "Deflation",
+   "source": "bundesbank",
+   "url": "https://www.bundesbank.de/de/startseite/glossar/deflation-648486"
+  },
+  {
+   "term": "Rezession",
+   "source": "bundesbank",
+   "url": "https://www.bundesbank.de/de/startseite/glossar/rezession-648518"
+  },
+  {
+   "term": "Mindestreserve",
+   "source": "bundesbank",
+   "url": "https://www.bundesbank.de/de/startseite/glossar/mindestreserve-648588"
+  },
+  {
+   "term": "Haushalt",
+   "source": "bundesbank",
+   "url": "https://www.bundesbank.de/de/startseite/glossar/haushalt-648624"
+  },
+  {
+   "term": "Dividende",
+   "source": "bundesbank",
+   "url": "https://www.bundesbank.de/de/startseite/glossar/dividende-648474"
+  },
+  {
+   "term": "Aktie",
+   "source": "bundesbank",
+   "url": "https://www.bundesbank.de/de/startseite/glossar/aktie-648414"
+  },
+  {
+   "term": "Liquidität",
+   "source": "bundesbank",
+   "url": "https://www.bundesbank.de/de/startseite/glossar/liquiditaet-648620"
+  },
+  {
+   "term": "DAX (Deutscher Aktienindex)",
+   "source": "bundesbank",
+   "url": "https://www.bundesbank.de/de/startseite/glossar/dax-deutscher-aktienindex--841786"
+  },
+  {
+   "term": "Aktienmarkt",
+   "source": "bundesbank",
+   "url": "https://www.bundesbank.de/de/startseite/glossar/aktienmarkt-651706"
+  },
+  {
+   "term": "Deficit Spending",
+   "source": "bundesbank",
+   "url": "https://www.bundesbank.de/de/startseite/glossar/deficit-spending-651764"
+  }
+ ]
+}
