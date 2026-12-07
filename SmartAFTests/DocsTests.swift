@@ -31,6 +31,15 @@ final class DocsTests: XCTestCase {
         XCTAssertEqual(picked.map(\.page.absoluteString), ["https://www.arte.tv/de/videos/1/"], "kein Journal, kein Kurzbeitrag, Doppeltes nur einmal")
     }
 
+    func testSportIsNoDoc() {
+        let d = Date()
+        let url = URL(string: "https://tvthek.orf.at/1")!
+        let sport = Docs.Doc(title: "Fußball Nations League Herren: Israel - Österreich, Highlights", topic: "Fußball: Nations League", channel: "ORF", summary: "", published: d, minutes: 89, page: url)
+        let doc = Docs.Doc(title: "Israels Grenzen", topic: "auslandsjournal - die doku", channel: "ZDF", summary: "", published: d, minutes: 45, page: url)
+        XCTAssertFalse(Docs.isDoc(sport))
+        XCTAssertTrue(Docs.isDoc(doc))
+    }
+
     func testFeedURLAndTerm() throws {
         let u = try XCTUnwrap(Docs.feedURL(term: "Israel")).absoluteString
         XCTAssertTrue(u.hasPrefix("https://mediathekviewweb.de/feed?query="))
