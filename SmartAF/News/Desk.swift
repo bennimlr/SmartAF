@@ -38,8 +38,10 @@ struct NewsFilter: Equatable {
     /// Nur Meldungen aus diesen Feeds (Lernpaket)
     var feedIDs: Set<String>?
     var packTitle: String?
+    /// Lesezeit des Artikels
+    var length: ReadingTime.Length?
 
-    var isEmpty: Bool { topic == nil && region == nil && country == nil && feedIDs == nil }
+    var isEmpty: Bool { topic == nil && region == nil && country == nil && feedIDs == nil && length == nil }
 }
 
 /// Einordnung einer Meldung: betroffene Länder.

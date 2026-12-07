@@ -116,6 +116,7 @@ struct FilterBar: View {
         @Bindable var model = model
         VStack(alignment: .leading, spacing: 8) {
           ChipGroup(label: "Thema", options: Topic.allCases.filter { $0 != .allgemein }.map { ($0.title, $0) }, selection: $model.newsFilter.topic)
+          ChipGroup(label: "Lesezeit", options: ReadingTime.Length.allCases.map { ($0.title, $0) }, selection: $model.newsFilter.length)
           HStack(spacing: 18) {
             ChipGroup(label: "Region", options: Region.allCases.map { ($0.title, $0) }, selection: $model.newsFilter.region)
             Menu {
@@ -140,6 +141,10 @@ struct FilterBar: View {
             }
             Spacer()
           }
+        }
+        // Lesezeiten im Hintergrund messen; beim Lesezeit-Filter auch die weiteren Berichte
+        .task(id: "\(model.newsFilter.length?.rawValue ?? "-")-\(news.stories.count)") {
+            await ReadingTimeStore.shared.measure(news.readingTimeLinks(model.newsFilter))
         }
     }
 }
@@ -300,7 +305,7 @@ struct StoryRow: View {
     var body: some View {
         HStack(alignment: .top, spacing: 16) {
             VStack(alignment: .leading, spacing: 6) {
-                Byline(story: story)
+                HStack(spacing: 8) { Byline(story: story); ReadingTimeBadge(url: story.lead.link) }
                 Text(story.lead.title).font(Theme.serif(18, weight: .semibold)).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
                 if !story.lead.summary.isEmpty {
                     Text(story.lead.summary).font(Theme.serif(14)).foregroundStyle(Theme.mute).lineLimit(2)

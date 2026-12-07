@@ -108,6 +108,7 @@ final class AppModel {
         learnCategoryID = defaults.string(forKey: "learnCategory")
         learnPackID = defaults.string(forKey: "learnPack")
         if let t = defaults.string(forKey: "topic").flatMap(Topic.init(rawValue:)) { newsFilter.topic = t }
+        if let l = defaults.string(forKey: "length").flatMap(ReadingTime.Length.init(rawValue:)) { newsFilter.length = l }
     }
 
     func run(_ command: PaletteCommand) {
