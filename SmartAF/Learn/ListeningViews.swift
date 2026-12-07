@@ -3,11 +3,13 @@ import SwiftUI
 /// Abschnitt „Zum Anhören“: passende Podcast-Folgen und Vorträge. Klick spielt die Folge in der App ab.
 struct ListenSection: View {
     let keywords: [Listening.Keyword]
+    /// Bei Meldungen: neue Folgen bevorzugen
+    var preferRecent = false
     @Environment(AppModel.self) private var model
     @State private var store = ListeningStore.shared
 
     var body: some View {
-        let matches = store.loaded ? Listening.matches(keywords, in: store.items) : []
+        let matches = store.loaded ? Listening.matches(keywords, in: store.items, recentTo: preferRecent ? .now : nil) : []
         VStack(alignment: .leading, spacing: 10) {
             SectionHeader(title: "Zum Anhören", detail: matches.isEmpty ? nil : "\(matches.count) Folgen")
             if !store.loaded {

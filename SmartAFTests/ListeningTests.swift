@@ -59,6 +59,16 @@ final class ListeningTests: XCTestCase {
         XCTAssertEqual(m.first?.item.episode.title, "Taiwan Folge 0", "bei gleicher Punktzahl die neueste zuerst")
     }
 
+    func testRecentEpisodesWinForNews() {
+        let keys = [Listening.Keyword(label: "Israel", triggers: ["israel"], weight: 4)]
+        let old = item("Israel vor der Wahl", daysAgo: 800)
+        let new = item("Israel nach der Wahl", show: other, daysAgo: 10)
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        XCTAssertEqual(Listening.matches(keys, in: [old, new], recentTo: now).first?.item.episode.title, "Israel nach der Wahl")
+        XCTAssertEqual(Listening.matches(keys, in: [old, new], recentTo: now).first?.score, 11)
+        XCTAssertEqual(Listening.matches(keys, in: [old, new]).map(\.score), [8, 8])
+    }
+
     func testPackKeywords() throws {
         let json = """
         {"format":"smartaf-lernpaket","version":1,"id":"halbleiter","title":"Halbleiterherstellung","steps":[

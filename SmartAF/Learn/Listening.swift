@@ -125,7 +125,8 @@ enum Listening {
 
     /// Passende Folgen, beste zuerst. Ein Treffer im Folgentitel zählt doppelt. Eine Folge muss entweder zu
     /// zwei Stichwörtern passen oder sehr deutlich zu einem, sonst wird sie nicht gezeigt.
-    static func matches(_ keywords: [Keyword], in items: [Item], limit: Int = 4, perShow: Int = 2) -> [Match] {
+    /// Mit `recentTo` (bei Meldungen) zählen neue Folgen mehr: bis 45 Tage +3, bis ein Jahr +1.
+    static func matches(_ keywords: [Keyword], in items: [Item], limit: Int = 4, perShow: Int = 2, recentTo: Date? = nil) -> [Match] {
         guard !keywords.isEmpty else { return [] }
         var out: [Match] = []
         for item in items {
@@ -140,6 +141,10 @@ enum Listening {
                 hits.append((s, k.label))
             }
             guard (hits.count >= 2 && score >= 6) || score >= 8 else { continue }
+            if let now = recentTo {
+                let age = now.timeIntervalSince(item.episode.published)
+                score += age < 45 * 86400 ? 3 : age < 365 * 86400 ? 1 : 0
+            }
             let reason = hits.sorted { $0.0 > $1.0 }.prefix(2).map(\.1).joined(separator: " · ")
             out.append(Match(item: item, reason: reason, score: score))
         }

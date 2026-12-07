@@ -19,7 +19,7 @@ struct StoryPage: View {
                     OutletSwitcher(story: story)
                     article
                     BackgroundSection(story: story)
-                    ListenSection(keywords: listenKeywords).id("anhoeren")
+                    ListenSection(keywords: listenKeywords, preferRecent: true).id("anhoeren")
                     MentionedPeople(titles: story.articles.prefix(8).map(\.title))
                     StoryHistorySection(story: story).id("verlauf")
                     if story.articles.count > 1 {
