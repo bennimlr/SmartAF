@@ -1,0 +1,349 @@
+{
+ "hinweis": "Primärquellen: kurze Auszüge, wörtlich aus der verlinkten Originalseite (CI prüft das). Einordnung über bpb/Britannica-Suche zum Stichwort lookup.",
+ "sources": [
+  {
+   "id": "churchill-iron-curtain",
+   "date": "1946-03-05",
+   "kind": "rede",
+   "title": "Churchills Rede vom „Eisernen Vorhang“",
+   "excerpt": "From Stettin in the Baltic to Trieste in the Adriatic an iron curtain has descended across the Continent.",
+   "lang": "en",
+   "source": "The National Archives (UK)",
+   "url": "https://www.nationalarchives.gov.uk/education/resources/cold-war-on-file/iron-curtain-speech/",
+   "keywords": [
+    "eiserner vorhang",
+    "iron curtain",
+    "kalter krieg",
+    "cold war",
+    "churchill",
+    "sowjetunion"
+   ],
+   "lookup": "Eiserner Vorhang"
+  },
+  {
+   "id": "mandela-rivonia",
+   "date": "1964-04-20",
+   "kind": "rede",
+   "title": "Mandela vor Gericht in Rivonia",
+   "excerpt": "it is an ideal for which I am prepared to die",
+   "lang": "en",
+   "source": "Vereinte Nationen",
+   "url": "https://static.un.org/en/events/mandeladay/court_statement_1964.shtml",
+   "keywords": [
+    "mandela",
+    "apartheid",
+    "südafrika",
+    "menschenrechte",
+    "freiheit"
+   ],
+   "lookup": "Apartheid"
+  },
+  {
+   "id": "weizsaecker-8mai",
+   "date": "1985-05-08",
+   "kind": "rede",
+   "title": "Weizsäckers Rede zum 8. Mai 1945",
+   "excerpt": "Der 8. Mai war ein Tag der Befreiung.",
+   "lang": "de",
+   "source": "Deutscher Bundestag",
+   "url": "https://www.bundestag.de/dokumente/textarchiv/2025/kw19-de-gedenkstunde-rede-weizsaecker-1062288",
+   "keywords": [
+    "kriegsende",
+    "befreiung",
+    "nationalsozialismus",
+    "zweiter weltkrieg",
+    "weltkrieg",
+    "erinnerung"
+   ],
+   "lookup": "8. Mai 1945"
+  },
+  {
+   "id": "schuman",
+   "date": "1950-05-09",
+   "kind": "rede",
+   "title": "Schuman-Erklärung",
+   "excerpt": "Europe will not be made all at once, or according to a single plan.",
+   "lang": "en",
+   "source": "Europäische Union",
+   "url": "https://european-union.europa.eu/principles-countries-history/history-eu/1945-59/schuman-declaration-may-1950_en",
+   "keywords": [
+    "europa",
+    "europäische union",
+    "eu",
+    "schuman",
+    "montanunion",
+    "integration"
+   ],
+   "lookup": "Schuman-Erklärung"
+  },
+  {
+   "id": "figl-staatsvertrag",
+   "date": "1955-05-15",
+   "kind": "rede",
+   "title": "Österreichischer Staatsvertrag",
+   "excerpt": "Österreich ist frei",
+   "lang": "de",
+   "source": "Bundeskanzleramt Österreich",
+   "url": "https://www.bundeskanzleramt.gv.at/bundeskanzleramt/besuchen-sie-uns/gang-der-geschichte/1955.html",
+   "keywords": [
+    "österreich",
+    "staatsvertrag",
+    "neutralität",
+    "figl",
+    "besatzung",
+    "zweite republik"
+   ],
+   "lookup": "Österreichischer Staatsvertrag"
+  },
+  {
+   "id": "grundgesetz",
+   "date": "1949-05-23",
+   "kind": "dokument",
+   "title": "Grundgesetz, Artikel 1",
+   "excerpt": "Die Würde des Menschen ist unantastbar.",
+   "lang": "de",
+   "source": "Bundesministerium der Justiz (gesetze-im-internet.de)",
+   "url": "https://www.gesetze-im-internet.de/gg/art_1.html",
+   "keywords": [
+    "grundgesetz",
+    "verfassung",
+    "menschenwürde",
+    "grundrechte",
+    "bundesrepublik",
+    "deutschland"
+   ],
+   "lookup": "Grundgesetz"
+  },
+  {
+   "id": "churchill-beaches",
+   "date": "1940-06-04",
+   "kind": "rede",
+   "title": "Churchill: „We shall fight on the beaches“",
+   "excerpt": "we shall never surrender",
+   "lang": "en",
+   "source": "International Churchill Society",
+   "url": "https://winstonchurchill.org/resources/speeches/1940-the-finest-hour/we-shall-fight-on-the-beaches/",
+   "keywords": [
+    "churchill",
+    "zweiter weltkrieg",
+    "weltkrieg",
+    "world war",
+    "dünkirchen",
+    "großbritannien"
+   ],
+   "lookup": "Churchill 1940"
+  },
+  {
+   "id": "marshall",
+   "date": "1947-06-05",
+   "kind": "rede",
+   "title": "Marshalls Rede in Harvard (Marshallplan)",
+   "excerpt": "assist in the return of normal economic health in the world",
+   "lang": "en",
+   "source": "George C. Marshall Foundation",
+   "url": "https://www.marshallfoundation.org/the-marshall-plan/speech/",
+   "keywords": [
+    "marshallplan",
+    "wiederaufbau",
+    "nachkriegszeit",
+    "europa",
+    "usa",
+    "wirtschaft"
+   ],
+   "lookup": "Marshallplan"
+  },
+  {
+   "id": "reagan-wall",
+   "date": "1987-06-12",
+   "kind": "rede",
+   "title": "Reagan am Brandenburger Tor",
+   "excerpt": "Mr. Gorbachev, tear down this wall!",
+   "lang": "en",
+   "source": "Ronald Reagan Presidential Library",
+   "url": "https://www.reaganlibrary.gov/archives/speech/remarks-east-west-relations-brandenburg-gate-west-berlin",
+   "keywords": [
+    "berlin",
+    "mauer",
+    "reagan",
+    "gorbatschow",
+    "kalter krieg",
+    "cold war"
+   ],
+   "lookup": "Berliner Mauer"
+  },
+  {
+   "id": "kennedy-berlin",
+   "date": "1963-06-26",
+   "kind": "rede",
+   "title": "Kennedy in Berlin: „Ich bin ein Berliner“",
+   "excerpt": "All free men, wherever they may live, are citizens of Berlin",
+   "lang": "en",
+   "source": "The American Presidency Project (UC Santa Barbara)",
+   "url": "https://www.presidency.ucsb.edu/documents/remarks-the-rudolph-wilde-platz-berlin",
+   "keywords": [
+    "berlin",
+    "kennedy",
+    "kalter krieg",
+    "cold war",
+    "mauer",
+    "west-berlin"
+   ],
+   "lookup": "Kennedy Berlin 1963"
+  },
+  {
+   "id": "declaration-independence",
+   "date": "1776-07-04",
+   "kind": "dokument",
+   "title": "Unabhängigkeitserklärung der USA",
+   "excerpt": "We hold these truths to be self-evident, that all men are created equal",
+   "lang": "en",
+   "source": "U.S. National Archives",
+   "url": "https://www.archives.gov/founding-docs/declaration-transcript",
+   "keywords": [
+    "usa",
+    "unabhängigkeit",
+    "amerikanische revolution",
+    "demokratie",
+    "aufklärung"
+   ],
+   "lookup": "Unabhängigkeitserklärung"
+  },
+  {
+   "id": "apollo11",
+   "date": "1969-07-20",
+   "kind": "rede",
+   "title": "Erster Schritt auf dem Mond",
+   "excerpt": "one giant leap for mankind",
+   "lang": "en",
+   "source": "NASA, Apollo Lunar Surface Journal",
+   "url": "https://www.nasa.gov/history/alsj/a11/a11.step.html",
+   "keywords": [
+    "mond",
+    "mondlandung",
+    "apollo",
+    "raumfahrt",
+    "nasa",
+    "weltraum"
+   ],
+   "lookup": "Mondlandung"
+  },
+  {
+   "id": "kennedy-moon",
+   "date": "1962-09-12",
+   "kind": "rede",
+   "title": "Kennedys Rede an der Rice University",
+   "excerpt": "not because they are easy, but because they are hard",
+   "lang": "en",
+   "source": "John F. Kennedy Presidential Library",
+   "url": "https://www.jfklibrary.org/learn/about-jfk/historic-speeches/address-at-rice-university-on-the-nations-space-effort",
+   "keywords": [
+    "mond",
+    "raumfahrt",
+    "kennedy",
+    "nasa",
+    "weltraum",
+    "kalter krieg"
+   ],
+   "lookup": "Wettlauf ins All"
+  },
+  {
+   "id": "schabowski",
+   "date": "1989-11-09",
+   "kind": "rede",
+   "title": "Schabowskis Pressekonferenz am 9. November 1989",
+   "excerpt": "sofort, unverzüglich",
+   "lang": "de",
+   "source": "Bundesregierung",
+   "url": "https://www.bundesregierung.de/breg-de/aktuelles/ausschnitt-aus-der-pressekonferenz-von-sed-politbuero-mitglied-guenter-schabowski-am-9-november-1989-in-berlin-403860",
+   "keywords": [
+    "mauerfall",
+    "berlin",
+    "mauer",
+    "ddr",
+    "wende",
+    "kalter krieg",
+    "deutsche einheit"
+   ],
+   "lookup": "Mauerfall"
+  },
+  {
+   "id": "gettysburg",
+   "date": "1863-11-19",
+   "kind": "rede",
+   "title": "Lincolns Gettysburg Address",
+   "excerpt": "government of the people, by the people, for the people, shall not perish from the earth",
+   "lang": "en",
+   "source": "Library of Congress",
+   "url": "https://www.loc.gov/exhibits/gettysburg-address/ext/trans-nicolay-copy.html",
+   "keywords": [
+    "lincoln",
+    "bürgerkrieg",
+    "civil war",
+    "usa",
+    "demokratie",
+    "sklaverei"
+   ],
+   "lookup": "Gettysburg Address"
+  },
+  {
+   "id": "brandt-kniefall",
+   "date": "1970-12-07",
+   "kind": "foto",
+   "title": "Willy Brandts Kniefall in Warschau",
+   "excerpt": "vor dem Denkmal für die Opfer des Warschauer Ghettoaufstandes",
+   "lang": "de",
+   "source": "German History in Documents and Images (GHI Washington)",
+   "url": "https://germanhistorydocs.org/de/zwei-deutsche-staaten-1961-1989/kniefall-vor-dem-denkmal-im-warschauer-ghetto-7-dezember-1970",
+   "keywords": [
+    "brandt",
+    "ostpolitik",
+    "polen",
+    "warschau",
+    "kalter krieg",
+    "holocaust",
+    "versöhnung"
+   ],
+   "lookup": "Kniefall von Warschau",
+   "image": "https://germanhistorydocs.org/media/volume-9/image-161/10284_ca_object_representations_media_2297_frontend.jpg",
+   "credit": "Foto: Hanns Hubmann, bpk-Bildagentur"
+  },
+  {
+   "id": "fdr-infamy",
+   "date": "1941-12-08",
+   "kind": "rede",
+   "title": "Roosevelt nach dem Angriff auf Pearl Harbor",
+   "excerpt": "a date which will live in infamy",
+   "lang": "en",
+   "source": "U.S. National Archives",
+   "url": "https://www.archives.gov/milestone-documents/joint-address-to-congress-declaration-of-war-against-japan",
+   "keywords": [
+    "pearl harbor",
+    "zweiter weltkrieg",
+    "weltkrieg",
+    "world war",
+    "roosevelt",
+    "japan",
+    "usa"
+   ],
+   "lookup": "Pearl Harbor"
+  },
+  {
+   "id": "udhr",
+   "date": "1948-12-10",
+   "kind": "dokument",
+   "title": "Allgemeine Erklärung der Menschenrechte",
+   "excerpt": "All human beings are born free and equal in dignity and rights.",
+   "lang": "en",
+   "source": "Vereinte Nationen",
+   "url": "https://www.un.org/en/about-us/universal-declaration-of-human-rights",
+   "keywords": [
+    "menschenrechte",
+    "human rights",
+    "vereinte nationen",
+    "uno",
+    "freiheit"
+   ],
+   "lookup": "Allgemeine Erklärung der Menschenrechte"
+  }
+ ]
+}
