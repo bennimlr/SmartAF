@@ -18,7 +18,7 @@ final class TermOfDayTests: XCTestCase {
         let base = URL(string: "https://www.bpb.de/kurz-knapp/lexika/politiklexikon/")!
         let index = TermOfDay.parseIndex(html, base: base, linkPrefix: "/kurz-knapp/lexika/politiklexikon/")
         XCTAssertEqual(TermOfDay.resolve("Demokratie", in: index)?.absoluteString, "https://www.bpb.de/kurz-knapp/lexika/politiklexikon/17321/demokratie/")
-        XCTAssertEqual(TermOfDay.resolve("Bundesverfassungsgericht", in: index)?.path, "/kurz-knapp/lexika/politiklexikon/17256/bundesverfassungsgericht-bverfg/")
+        XCTAssertEqual(TermOfDay.resolve("Bundesverfassungsgericht", in: index)?.absoluteString, "https://www.bpb.de/kurz-knapp/lexika/politiklexikon/17256/bundesverfassungsgericht-bverfg/")
         XCTAssertNotNil(TermOfDay.resolve("Föderalismus", in: index))
         XCTAssertNil(TermOfDay.resolve("Bundesrat", in: index))
     }
