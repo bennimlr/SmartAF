@@ -22,7 +22,9 @@ entpacken, die App mit Rechtsklick → Öffnen starten (sie ist nicht von Apple 
 - `project.yml`: Projektbeschreibung für XcodeGen (das Xcode-Projekt wird nicht eingecheckt)
 - `SmartAF/`: App-Code (App, Design, Views)
 - `SmartAFTests/`: Tests
-- `data/`: Quellenliste mit Ausrichtung und Vertrauenswert (`outlets.json`) und Feeds (`news_sources.json`)
+- `data/`: Quellenliste mit Ausrichtung und Vertrauenswert (`outlets.json`), Feeds (`feeds.json`), Lernkatalog und weitere Listen.
+  Die Wortlisten `geo.json` (Länder) und `themen.json` (Begriffe, Monitor-Ebenen, Stoppwörter) gelten für Mac und Android;
+  `testfaelle.json` enthält Beispiele, die beide Apps gleich einordnen müssen. Neue Listen kommen nach `data/`, nicht in den Code.
 - `scripts/screenshots.sh`: startet die App je Tab und macht Screenshots (läuft in der CI)
 
 ## Plan

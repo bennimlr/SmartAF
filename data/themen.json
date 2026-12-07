@@ -1,0 +1,825 @@
+{
+ "version": 1,
+ "hinweis": "Begriffe für „Hintergrund zur Meldung“, Monitor-Ebenen und Stoppwörter. Gilt für Mac und Android. Auslöser am Wortanfang; Leerzeichen am Ende = nur ganzes Wort.",
+ "concepts": [
+  {
+   "label": "Zinsen & Notenbanken",
+   "triggers": [
+    "zins",
+    "leitzins",
+    "ezb",
+    "notenbank",
+    "zentralbank",
+    "fed ",
+    "lagarde",
+    "powell",
+    "interest ",
+    "geldpolitik",
+    "rate cut",
+    "central bank"
+   ],
+   "tags": [
+    "zinsen",
+    "ezb",
+    "geld"
+   ]
+  },
+  {
+   "label": "Inflation",
+   "triggers": [
+    "inflation",
+    "teuerung",
+    "verbraucherpreis",
+    "preisanstieg",
+    "prices",
+    "deflation"
+   ],
+   "tags": [
+    "inflation",
+    "geld",
+    "verbraucher"
+   ]
+  },
+  {
+   "label": "Börse",
+   "triggers": [
+    "börse",
+    "aktie",
+    "aktien",
+    "dax ",
+    "atx ",
+    "dow ",
+    "nasdaq",
+    "wall street",
+    "anleger",
+    "investor",
+    "stocks",
+    "shares",
+    "märkte",
+    "etf ",
+    "kurssturz",
+    "rally "
+   ],
+   "tags": [
+    "börse",
+    "markt",
+    "finanzen"
+   ]
+  },
+  {
+   "label": "Konjunktur",
+   "triggers": [
+    "konjunktur",
+    "rezession",
+    "wirtschaftswachstum",
+    "bip ",
+    "gdp ",
+    "recession",
+    "wirtschaftsleistung",
+    "zoll ",
+    "zölle",
+    "tariff",
+    "handelskrieg",
+    "trade war",
+    "export",
+    "import"
+   ],
+   "tags": [
+    "konjunktur",
+    "wachstum",
+    "ökonomie",
+    "economy",
+    "wirtschaft"
+   ]
+  },
+  {
+   "label": "Arbeit",
+   "triggers": [
+    "arbeitslos",
+    "arbeitsmarkt",
+    "streik",
+    "gewerkschaft",
+    "lohn",
+    "löhne",
+    "kollektivvertrag",
+    "tarif",
+    "jobs ",
+    "unemployment",
+    "strike"
+   ],
+   "tags": [
+    "arbeit"
+   ]
+  },
+  {
+   "label": "Armut & Ungleichheit",
+   "triggers": [
+    "armut",
+    "ungleichheit",
+    "sozialhilfe",
+    "mindestsicherung",
+    "poverty",
+    "inequality",
+    "obdachlos"
+   ],
+   "tags": [
+    "armut"
+   ]
+  },
+  {
+   "label": "Wahlen & Demokratie",
+   "triggers": [
+    "wahl",
+    "wahlen",
+    "election",
+    "parlament",
+    "koalition",
+    "regierung",
+    "kanzler",
+    "minister",
+    "partei",
+    "abstimmung",
+    "referendum",
+    "demokrat",
+    "populis",
+    "opposition",
+    "präsidentschaft",
+    "vote "
+   ],
+   "tags": [
+    "demokratie",
+    "politik",
+    "politics",
+    "verfassung",
+    "nationalrat"
+   ]
+  },
+  {
+   "label": "Recht & Gerichte",
+   "triggers": [
+    "gericht",
+    "urteil",
+    "verfassungsgericht",
+    "höchstgericht",
+    "court",
+    "richter",
+    "klage",
+    "anklage",
+    "gesetz",
+    "verordnung",
+    "staatsanwalt",
+    "supreme court",
+    "rechtsstaat"
+   ],
+   "tags": [
+    "recht",
+    "gesetz",
+    "verfassung",
+    "rechtsstaat",
+    "menschenrechte"
+   ]
+  },
+  {
+   "label": "Menschenrechte",
+   "triggers": [
+    "menschenrecht",
+    "human rights",
+    "flüchtling",
+    "asyl",
+    "migration",
+    "refugee",
+    "folter",
+    "pressefreiheit"
+   ],
+   "tags": [
+    "menschenrechte",
+    "freiheit"
+   ]
+  },
+  {
+   "label": "EU",
+   "triggers": [
+    "eu ",
+    "eu-",
+    "europäische union",
+    "brüssel",
+    "brussels",
+    "kommission",
+    "von der leyen",
+    "europaparlament",
+    "european union",
+    "eurozone"
+   ],
+   "tags": [
+    "eu",
+    "europa",
+    "euro"
+   ]
+  },
+  {
+   "label": "Krieg & Sicherheit",
+   "triggers": [
+    "krieg",
+    "angriff",
+    "offensive",
+    "waffenruhe",
+    "waffenstillstand",
+    "front ",
+    "truppen",
+    "militär",
+    "armee",
+    "rakete",
+    "drohne",
+    "nato",
+    "troops",
+    "military",
+    "ceasefire",
+    "missile",
+    "invasion",
+    "rüstung",
+    "bundesheer"
+   ],
+   "tags": [
+    "krieg",
+    "sicherheit",
+    "konflikt",
+    "rüstung",
+    "frieden",
+    "geopolitik"
+   ]
+  },
+  {
+   "label": "Nahost",
+   "triggers": [
+    "israel",
+    "gaza",
+    "hamas",
+    "hisbollah",
+    "iran",
+    "westjordanland",
+    "syrien",
+    "libanon",
+    "jemen",
+    "middle east",
+    "nahost",
+    "netanjahu",
+    "netanyahu"
+   ],
+   "tags": [
+    "nahost",
+    "konflikt"
+   ]
+  },
+  {
+   "label": "Ukraine & Russland",
+   "triggers": [
+    "ukraine",
+    "ukrain",
+    "kiew",
+    "kyiv",
+    "selenskyj",
+    "zelensky",
+    "russland",
+    "russia",
+    "putin",
+    "kreml",
+    "kremlin",
+    "moskau",
+    "moscow"
+   ],
+   "tags": [
+    "ukraine",
+    "russland",
+    "krieg",
+    "geopolitik"
+   ]
+  },
+  {
+   "label": "China",
+   "triggers": [
+    "china",
+    "chines",
+    "peking",
+    "beijing",
+    "xi jinping",
+    "taiwan",
+    "hongkong"
+   ],
+   "tags": [
+    "china",
+    "geopolitik"
+   ]
+  },
+  {
+   "label": "Klima",
+   "triggers": [
+    "klima",
+    "climate",
+    "erderwärmung",
+    "erwärmung",
+    "emission",
+    "co2",
+    "treibhaus",
+    "hitze",
+    "dürre",
+    "unwetter",
+    "überschwemmung",
+    "hochwasser",
+    "cop ",
+    "weltklima",
+    "gletscher",
+    "flood",
+    "heatwave"
+   ],
+   "tags": [
+    "klima",
+    "co2",
+    "emissionen",
+    "ipcc",
+    "wetter",
+    "umwelt"
+   ]
+  },
+  {
+   "label": "Energie",
+   "triggers": [
+    "energie",
+    "strom",
+    "gas ",
+    "öl ",
+    "erdöl",
+    "atomkraft",
+    "kernkraft",
+    "windkraft",
+    "solar",
+    "photovoltaik",
+    "energy",
+    "oil ",
+    "nuclear",
+    "opec"
+   ],
+   "tags": [
+    "energie",
+    "strom",
+    "klima"
+   ]
+  },
+  {
+   "label": "Artenvielfalt",
+   "triggers": [
+    "artensterben",
+    "biodiversität",
+    "artenvielfalt",
+    "naturschutz",
+    "wald",
+    "regenwald",
+    "species",
+    "biodiversity"
+   ],
+   "tags": [
+    "biodiversität",
+    "artenvielfalt",
+    "umwelt",
+    "biologie"
+   ]
+  },
+  {
+   "label": "Künstliche Intelligenz",
+   "triggers": [
+    "ki ",
+    "ki-",
+    "künstliche intelligenz",
+    "artificial intelligence",
+    "ai ",
+    "ai-",
+    "chatbot",
+    "openai",
+    "chatgpt",
+    "sprachmodell",
+    "nvidia",
+    "anthropic",
+    "machine learning"
+   ],
+   "tags": [
+    "ki",
+    "ai",
+    "informatik",
+    "daten"
+   ]
+  },
+  {
+   "label": "Digitales & Datenschutz",
+   "triggers": [
+    "datenschutz",
+    "hacker",
+    "cyber",
+    "überwachung",
+    "dsgvo",
+    "plattform",
+    "social media",
+    "tiktok",
+    "meta ",
+    "google",
+    "apple",
+    "microsoft",
+    "privacy",
+    "internet"
+   ],
+   "tags": [
+    "datenschutz",
+    "informatik",
+    "daten",
+    "sicherheit"
+   ]
+  },
+  {
+   "label": "Gesundheit",
+   "triggers": [
+    "gesundheit",
+    "krank",
+    "virus",
+    "pandemie",
+    "impf",
+    "spital",
+    "krankenhaus",
+    "medizin",
+    "health",
+    "vaccine",
+    "krebs",
+    "cancer"
+   ],
+   "tags": [
+    "gesundheit",
+    "medizin",
+    "who",
+    "studien"
+   ]
+  },
+  {
+   "label": "Psyche",
+   "triggers": [
+    "psych",
+    "depression",
+    "einsamkeit",
+    "stress",
+    "mental",
+    "burnout",
+    "schlaf",
+    "sleep"
+   ],
+   "tags": [
+    "psychologie",
+    "psyche",
+    "schlaf",
+    "gesundheit"
+   ]
+  },
+  {
+   "label": "Raumfahrt",
+   "triggers": [
+    "weltraum",
+    "raumfahrt",
+    "nasa",
+    "esa ",
+    "mond ",
+    "mars",
+    "spacex",
+    "astronaut",
+    "satellit",
+    "teleskop",
+    "space",
+    "moon"
+   ],
+   "tags": [
+    "weltraum",
+    "weltall",
+    "nasa",
+    "physik"
+   ]
+  },
+  {
+   "label": "Forschung",
+   "triggers": [
+    "forscher",
+    "forschung",
+    "wissenschaftler",
+    "studie",
+    "nobelpreis",
+    "researchers",
+    "scientists",
+    "physik",
+    "chemie",
+    "genetik",
+    "evolution"
+   ],
+   "tags": [
+    "wissenschaft",
+    "science",
+    "methode",
+    "physik",
+    "chemie",
+    "biologie",
+    "evolution"
+   ]
+  },
+  {
+   "label": "Statistik & Daten",
+   "triggers": [
+    "statistik",
+    "umfrage",
+    "prognose",
+    "hochrechnung",
+    "survey",
+    "poll",
+    "daten"
+   ],
+   "tags": [
+    "statistik",
+    "daten",
+    "wahrscheinlichkeit"
+   ]
+  },
+  {
+   "label": "Geschichte",
+   "triggers": [
+    "jahrestag",
+    "gedenk",
+    "historisch",
+    "jahre nach",
+    "anniversary",
+    "nationalsozialis",
+    "holocaust",
+    "weltkrieg",
+    "befreiung",
+    "mauerfall",
+    "kalter krieg"
+   ],
+   "tags": [
+    "geschichte",
+    "history",
+    "jahrestag",
+    "zeitgeschichte",
+    "weltkrieg",
+    "holocaust",
+    "nationalsozialismus"
+   ]
+  },
+  {
+   "label": "Religion",
+   "triggers": [
+    "papst",
+    "kirche",
+    "vatikan",
+    "islam",
+    "religion",
+    "religiös",
+    "pope",
+    "church",
+    "bischof"
+   ],
+   "tags": [
+    "religion",
+    "kirche",
+    "bibel"
+   ]
+  },
+  {
+   "label": "Kultur",
+   "triggers": [
+    "museum",
+    "ausstellung",
+    "oper",
+    "konzert",
+    "philharmoni",
+    "theater",
+    "festival",
+    "buch",
+    "roman",
+    "literatur",
+    "nobelpreis für literatur",
+    "kunst",
+    "architekt"
+   ],
+   "tags": [
+    "museum",
+    "kunst",
+    "musik",
+    "klassik",
+    "konzert",
+    "literatur",
+    "bücher",
+    "architektur",
+    "kunstgeschichte"
+   ]
+  }
+ ],
+ "countryTags": {
+  "AT": [
+   "österreich",
+   "wien"
+  ],
+  "DE": [
+   "deutschland"
+  ],
+  "US": [
+   "usa"
+  ],
+  "RU": [
+   "russland"
+  ],
+  "UA": [
+   "ukraine"
+  ],
+  "CN": [
+   "china"
+  ],
+  "TR": [
+   "türkei"
+  ],
+  "FR": [
+   "frankreich"
+  ],
+  "GR": [
+   "griechenland"
+  ],
+  "IL": [
+   "nahost"
+  ],
+  "PS": [
+   "nahost"
+  ],
+  "IR": [
+   "nahost"
+  ],
+  "SY": [
+   "nahost"
+  ],
+  "LB": [
+   "nahost"
+  ]
+ },
+ "monitorLayers": {
+  "konflikte": [
+   "Krieg & Sicherheit",
+   "Nahost",
+   "Ukraine & Russland"
+  ],
+  "klima": [
+   "Klima",
+   "Energie",
+   "Artenvielfalt"
+  ],
+  "wirtschaft": [
+   "Zinsen & Notenbanken",
+   "Inflation",
+   "Börse",
+   "Konjunktur",
+   "Arbeit"
+  ],
+  "wissenschaft": [
+   "Forschung",
+   "Raumfahrt",
+   "Künstliche Intelligenz",
+   "Gesundheit"
+  ]
+ },
+ "stopwords": [
+  "der",
+  "die",
+  "das",
+  "den",
+  "dem",
+  "des",
+  "ein",
+  "eine",
+  "einer",
+  "eines",
+  "einem",
+  "einen",
+  "und",
+  "oder",
+  "aber",
+  "mit",
+  "von",
+  "vom",
+  "zum",
+  "zur",
+  "auf",
+  "aus",
+  "bei",
+  "für",
+  "fur",
+  "nach",
+  "über",
+  "uber",
+  "unter",
+  "vor",
+  "gegen",
+  "ist",
+  "sind",
+  "war",
+  "wird",
+  "werden",
+  "hat",
+  "haben",
+  "nicht",
+  "noch",
+  "auch",
+  "nur",
+  "wie",
+  "was",
+  "wer",
+  "als",
+  "sich",
+  "sie",
+  "ihr",
+  "ihre",
+  "sein",
+  "seine",
+  "mehr",
+  "neue",
+  "neuer",
+  "neues",
+  "jetzt",
+  "heute",
+  "soll",
+  "will",
+  "kann",
+  "muss",
+  "doch",
+  "schon",
+  "bis",
+  "seit",
+  "durch",
+  "ohne",
+  "beim",
+  "ins",
+  "dass",
+  "wenn",
+  "weil",
+  "damit",
+  "live",
+  "liveblog",
+  "ticker",
+  "news",
+  "kommentar",
+  "analyse",
+  "interview",
+  "video",
+  "podcast",
+  "eilmeldung",
+  "the",
+  "and",
+  "for",
+  "with",
+  "from",
+  "that",
+  "this",
+  "are",
+  "were",
+  "has",
+  "have",
+  "had",
+  "not",
+  "but",
+  "its",
+  "his",
+  "her",
+  "their",
+  "they",
+  "would",
+  "could",
+  "can",
+  "into",
+  "over",
+  "after",
+  "about",
+  "amid",
+  "says",
+  "said",
+  "say",
+  "new",
+  "how",
+  "why",
+  "what",
+  "who",
+  "when",
+  "out",
+  "more",
+  "than",
+  "just",
+  "now",
+  "you",
+  "your",
+  "our",
+  "been",
+  "being",
+  "before",
+  "against",
+  "opinion",
+  "latest",
+  "updates",
+  "watch",
+  "breaking"
+ ]
+}

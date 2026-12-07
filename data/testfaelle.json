@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "hinweis": "Gemeinsame Testfälle für Mac und Android: welche Länder (Reihenfolge egal) und welche Begriffe (Reihenfolge wie in themen.json) eine Meldung hat. Beide Apps müssen genau diese Ergebnisse liefern.",
+ "cases": [
+  {"text": "Selenskyj trifft Trump in Washington", "countries": ["UA", "US"], "concepts": ["Ukraine & Russland"]},
+  {"text": "Nationalrat beschließt Budget, Kickl kritisiert", "countries": ["AT"], "concepts": []},
+  {"text": "Neue Studie zu Kaffee", "countries": [], "concepts": ["Forschung"]},
+  {"text": "Eine Bewienerung", "countries": [], "concepts": []},
+  {"text": "US-Präsident trifft EU-Kommission", "countries": ["EU", "US"], "concepts": ["EU"]},
+  {"text": "Statement from the White House", "countries": ["US"], "concepts": []},
+  {"text": "Tell us about it", "countries": [], "concepts": []},
+  {"text": "EZB senkt den Leitzins, Inflation sinkt weiter", "countries": [], "concepts": ["Zinsen & Notenbanken", "Inflation"]},
+  {"text": "Israel greift Ziele im Libanon an", "countries": ["IL", "LB"], "concepts": ["Nahost"]},
+  {"text": "Klimakonferenz: Streit über Kohle und Emissionen", "countries": [], "concepts": ["Klima"]},
+  {"text": "Merz und Macron treffen sich in Berlin", "countries": ["DE", "FR"], "concepts": []},
+  {"text": "KI-Firma Nvidia legt an der Börse zu", "countries": [], "concepts": ["Börse", "Künstliche Intelligenz"]}
+ ]
+}

@@ -65,20 +65,8 @@ enum Clusterer {
         })
     }
 
-    static let stopwords: Set<String> = [
-        // Deutsch
-        "der", "die", "das", "den", "dem", "des", "ein", "eine", "einer", "eines", "einem", "einen", "und", "oder", "aber",
-        "mit", "von", "vom", "zum", "zur", "auf", "aus", "bei", "für", "fur", "nach", "über", "uber", "unter", "vor", "gegen",
-        "ist", "sind", "war", "wird", "werden", "hat", "haben", "nicht", "noch", "auch", "nur", "wie", "was", "wer", "als",
-        "sich", "sie", "ihr", "ihre", "sein", "seine", "mehr", "neue", "neuer", "neues", "jetzt", "heute", "soll", "will",
-        "kann", "muss", "doch", "schon", "bis", "seit", "durch", "ohne", "beim", "ins", "dass", "wenn", "weil", "damit",
-        "live", "liveblog", "ticker", "news", "kommentar", "analyse", "interview", "video", "podcast", "eilmeldung",
-        // Englisch
-        "the", "and", "for", "with", "from", "that", "this", "are", "was", "were", "has", "have", "had", "not", "but",
-        "its", "his", "her", "their", "they", "will", "would", "could", "can", "into", "over", "after", "about", "amid",
-        "says", "said", "say", "new", "how", "why", "what", "who", "when", "out", "more", "than", "just", "now", "you",
-        "your", "our", "been", "being", "after", "before", "against", "opinion", "latest", "updates", "watch", "breaking",
-    ]
+    /// Aus `data/themen.json` (gemeinsam mit der Android-App)
+    static let stopwords: Set<String> = Set(SharedData.themen.stopwords)
 }
 
 struct UnionFind {

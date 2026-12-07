@@ -1,0 +1,551 @@
+{
+ "version": 1,
+ "hinweis": "Länder und Suchwörter (Wortanfang; Leerzeichen am Ende = nur ganzes Wort). Gilt für Mac und Android.",
+ "regions": [
+  {
+   "id": "europa",
+   "title": "Europa"
+  },
+  {
+   "id": "nahost",
+   "title": "Nahost"
+  },
+  {
+   "id": "asien",
+   "title": "Asien"
+  },
+  {
+   "id": "amerika",
+   "title": "Amerika"
+  },
+  {
+   "id": "afrika",
+   "title": "Afrika"
+  },
+  {
+   "id": "ozeanien",
+   "title": "Ozeanien"
+  }
+ ],
+ "countries": [
+  {
+   "id": "AT",
+   "name": "Österreich",
+   "region": "europa",
+   "keys": [
+    "österreich",
+    "austria",
+    "wien",
+    "vienna",
+    "nationalrat",
+    "bundeskanzler stocker",
+    "fpö",
+    "övp",
+    "spö",
+    "neos",
+    "babler",
+    "kickl",
+    "stocker",
+    "salzburg",
+    "tirol",
+    "kärnten",
+    "steiermark",
+    "vorarlberg",
+    "burgenland",
+    "niederösterreich",
+    "oberösterreich",
+    "graz",
+    "linz",
+    "innsbruck"
+   ]
+  },
+  {
+   "id": "DE",
+   "name": "Deutschland",
+   "region": "europa",
+   "keys": [
+    "deutschland",
+    "germany",
+    "german",
+    "berlin",
+    "bundestag",
+    "merz",
+    "afd",
+    "cdu",
+    "csu",
+    "spd",
+    "grüne",
+    "münchen",
+    "munich",
+    "hamburg",
+    "bayern",
+    "sachsen",
+    "frankfurt"
+   ]
+  },
+  {
+   "id": "CH",
+   "name": "Schweiz",
+   "region": "europa",
+   "keys": [
+    "schweiz",
+    "switzerland",
+    "swiss",
+    "bern",
+    "zürich",
+    "zurich",
+    "genf",
+    "geneva"
+   ]
+  },
+  {
+   "id": "GB",
+   "name": "Großbritannien",
+   "region": "europa",
+   "keys": [
+    "großbritannien",
+    "britain",
+    "british",
+    "britisch",
+    "london",
+    "england",
+    "scotland",
+    "schottland",
+    "starmer",
+    "downing street",
+    "uk "
+   ]
+  },
+  {
+   "id": "FR",
+   "name": "Frankreich",
+   "region": "europa",
+   "keys": [
+    "frankreich",
+    "france",
+    "french",
+    "französisch",
+    "paris",
+    "macron"
+   ]
+  },
+  {
+   "id": "IT",
+   "name": "Italien",
+   "region": "europa",
+   "keys": [
+    "italien",
+    "italy",
+    "italian",
+    "rom ",
+    "rome",
+    "meloni",
+    "mailand",
+    "milan"
+   ]
+  },
+  {
+   "id": "ES",
+   "name": "Spanien",
+   "region": "europa",
+   "keys": [
+    "spanien",
+    "spain",
+    "spanish",
+    "madrid",
+    "sánchez",
+    "barcelona"
+   ]
+  },
+  {
+   "id": "PL",
+   "name": "Polen",
+   "region": "europa",
+   "keys": [
+    "polen",
+    "poland",
+    "polish",
+    "polnisch",
+    "warschau",
+    "warsaw",
+    "tusk"
+   ]
+  },
+  {
+   "id": "UA",
+   "name": "Ukraine",
+   "region": "europa",
+   "keys": [
+    "ukrain",
+    "kiew",
+    "kyiv",
+    "kiev",
+    "selensk",
+    "zelensk",
+    "charkiw",
+    "kharkiv",
+    "odessa"
+   ]
+  },
+  {
+   "id": "RU",
+   "name": "Russland",
+   "region": "europa",
+   "keys": [
+    "russland",
+    "russia",
+    "russisch",
+    "kreml",
+    "kremlin",
+    "moskau",
+    "moscow",
+    "putin"
+   ]
+  },
+  {
+   "id": "HU",
+   "name": "Ungarn",
+   "region": "europa",
+   "keys": [
+    "ungarn",
+    "hungary",
+    "hungarian",
+    "budapest",
+    "orbán",
+    "orban"
+   ]
+  },
+  {
+   "id": "NL",
+   "name": "Niederlande",
+   "region": "europa",
+   "keys": [
+    "niederlande",
+    "netherlands",
+    "dutch",
+    "amsterdam",
+    "den haag",
+    "the hague"
+   ]
+  },
+  {
+   "id": "BE",
+   "name": "Belgien",
+   "region": "europa",
+   "keys": [
+    "belgien",
+    "belgium",
+    "brüssel",
+    "brussels"
+   ]
+  },
+  {
+   "id": "EU",
+   "name": "EU",
+   "region": "europa",
+   "keys": [
+    "eu-",
+    "eu ",
+    "europäische union",
+    "european union",
+    "von der leyen",
+    "eu-kommission",
+    "europaparlament",
+    "european commission"
+   ]
+  },
+  {
+   "id": "TR",
+   "name": "Türkei",
+   "region": "nahost",
+   "keys": [
+    "türkei",
+    "turkey",
+    "türkiye",
+    "erdoğan",
+    "erdogan",
+    "ankara",
+    "istanbul"
+   ]
+  },
+  {
+   "id": "IL",
+   "name": "Israel",
+   "region": "nahost",
+   "keys": [
+    "israel",
+    "netanjahu",
+    "netanyahu",
+    "jerusalem",
+    "tel aviv"
+   ]
+  },
+  {
+   "id": "PS",
+   "name": "Palästinensische Gebiete",
+   "region": "nahost",
+   "keys": [
+    "gaza",
+    "westjordanland",
+    "west bank",
+    "hamas",
+    "palästin",
+    "palestin"
+   ]
+  },
+  {
+   "id": "IR",
+   "name": "Iran",
+   "region": "nahost",
+   "keys": [
+    "iran",
+    "teheran",
+    "tehran"
+   ]
+  },
+  {
+   "id": "SY",
+   "name": "Syrien",
+   "region": "nahost",
+   "keys": [
+    "syrien",
+    "syria",
+    "damaskus",
+    "damascus"
+   ]
+  },
+  {
+   "id": "LB",
+   "name": "Libanon",
+   "region": "nahost",
+   "keys": [
+    "libanon",
+    "lebanon",
+    "beirut",
+    "hisbollah",
+    "hezbollah"
+   ]
+  },
+  {
+   "id": "SA",
+   "name": "Saudi-Arabien",
+   "region": "nahost",
+   "keys": [
+    "saudi",
+    "riad",
+    "riyadh"
+   ]
+  },
+  {
+   "id": "CN",
+   "name": "China",
+   "region": "asien",
+   "keys": [
+    "china",
+    "chines",
+    "peking",
+    "beijing",
+    "xi jinping",
+    "shanghai",
+    "taiwan",
+    "hongkong",
+    "hong kong"
+   ]
+  },
+  {
+   "id": "JP",
+   "name": "Japan",
+   "region": "asien",
+   "keys": [
+    "japan",
+    "tokio",
+    "tokyo"
+   ]
+  },
+  {
+   "id": "IN",
+   "name": "Indien",
+   "region": "asien",
+   "keys": [
+    "indien",
+    "india",
+    "indisch",
+    "neu-delhi",
+    "new delhi",
+    "modi",
+    "mumbai"
+   ]
+  },
+  {
+   "id": "KR",
+   "name": "Korea",
+   "region": "asien",
+   "keys": [
+    "korea",
+    "seoul",
+    "pjöngjang",
+    "pyongyang",
+    "kim jong"
+   ]
+  },
+  {
+   "id": "PK",
+   "name": "Pakistan",
+   "region": "asien",
+   "keys": [
+    "pakistan",
+    "islamabad"
+   ]
+  },
+  {
+   "id": "AF",
+   "name": "Afghanistan",
+   "region": "asien",
+   "keys": [
+    "afghanistan",
+    "kabul",
+    "taliban"
+   ]
+  },
+  {
+   "id": "US",
+   "name": "USA",
+   "region": "amerika",
+   "keys": [
+    "usa ",
+    "u.s.",
+    "us-",
+    "vereinigte staaten",
+    "united states",
+    "amerikan",
+    "american",
+    "washington",
+    "trump",
+    "white house",
+    "weißen haus",
+    "weiße haus",
+    "kongress",
+    "congress",
+    "senate",
+    "senat",
+    "new york",
+    "kalifornien",
+    "california",
+    "texas",
+    "pentagon"
+   ]
+  },
+  {
+   "id": "CA",
+   "name": "Kanada",
+   "region": "amerika",
+   "keys": [
+    "kanada",
+    "canada",
+    "canadian",
+    "ottawa",
+    "carney",
+    "toronto"
+   ]
+  },
+  {
+   "id": "MX",
+   "name": "Mexiko",
+   "region": "amerika",
+   "keys": [
+    "mexiko",
+    "mexico",
+    "mexican",
+    "sheinbaum"
+   ]
+  },
+  {
+   "id": "BR",
+   "name": "Brasilien",
+   "region": "amerika",
+   "keys": [
+    "brasilien",
+    "brazil",
+    "lula",
+    "são paulo",
+    "rio de janeiro"
+   ]
+  },
+  {
+   "id": "AR",
+   "name": "Argentinien",
+   "region": "amerika",
+   "keys": [
+    "argentinien",
+    "argentina",
+    "milei",
+    "buenos aires"
+   ]
+  },
+  {
+   "id": "VE",
+   "name": "Venezuela",
+   "region": "amerika",
+   "keys": [
+    "venezuela",
+    "caracas",
+    "maduro"
+   ]
+  },
+  {
+   "id": "ZA",
+   "name": "Südafrika",
+   "region": "afrika",
+   "keys": [
+    "südafrika",
+    "south africa",
+    "johannesburg",
+    "kapstadt",
+    "cape town"
+   ]
+  },
+  {
+   "id": "EG",
+   "name": "Ägypten",
+   "region": "afrika",
+   "keys": [
+    "ägypten",
+    "egypt",
+    "kairo",
+    "cairo"
+   ]
+  },
+  {
+   "id": "SD",
+   "name": "Sudan",
+   "region": "afrika",
+   "keys": [
+    "sudan",
+    "khartum",
+    "khartoum"
+   ]
+  },
+  {
+   "id": "NG",
+   "name": "Nigeria",
+   "region": "afrika",
+   "keys": [
+    "nigeria",
+    "lagos",
+    "abuja"
+   ]
+  },
+  {
+   "id": "AU",
+   "name": "Australien",
+   "region": "ozeanien",
+   "keys": [
+    "australien",
+    "australia",
+    "sydney",
+    "canberra",
+    "melbourne"
+   ]
+  }
+ ]
+}
