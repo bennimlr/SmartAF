@@ -186,6 +186,27 @@ with cf.ThreadPoolExecutor(12) as ex:
 for r in res: print('OK  ' if r[2] and r[3] else 'FAIL', *r)
 PY
 echo
+echo "Archivfund (NYT, ZEIT, ANNO):"
+python3 - <<'PY'
+import urllib.request, datetime
+d = datetime.date.today()
+def back(y): 
+    try: return d.replace(year=d.year - y)
+    except ValueError: return d.replace(year=d.year - y, day=28)
+d25, d50, d100 = back(25), back(50), back(100)
+w = d50.isocalendar()
+urls = [d25.strftime('https://www.nytimes.com/sitemap/%Y/%m/%d/'), d50.strftime('https://www.nytimes.com/sitemap/%Y/%m/%d/'),
+        'https://www.zeit.de/%d/%02d/index' % (w[0], w[1]), d100.strftime('https://anno.onb.ac.at/cgi-content/anno?aid=nfp&datum=%Y%m%d')]
+for u in urls:
+    try:
+        req = urllib.request.Request(u, headers={'User-Agent': 'Mozilla/5.0 (Macintosh) SmartAF/1.0'})
+        with urllib.request.urlopen(req, timeout=20) as r:
+            b = r.read().decode('utf-8', 'ignore')
+            print('OK  ', r.status, len(b), u)
+    except Exception as e:
+        print('INFO' if '403' in str(e) else 'FAIL', str(e)[:60], u)
+PY
+echo
 echo "Erklär-Grafiken (Our World in Data):"
 python3 - <<'PY'
 import json, urllib.request, concurrent.futures as cf
