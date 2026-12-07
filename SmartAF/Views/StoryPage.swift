@@ -12,6 +12,7 @@ struct StoryPage: View {
 
     var body: some View {
         HStack(spacing: 0) {
+            ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     BackButton(title: "Zurück")
@@ -19,6 +20,7 @@ struct StoryPage: View {
                     article
                     BackgroundSection(story: story)
                     MentionedPeople(titles: story.articles.prefix(8).map(\.title))
+                    StoryHistorySection(story: story).id("verlauf")
                     if story.articles.count > 1 {
                         SectionHeader(title: "Alle Berichte", detail: "\(story.articles.count)")
                         ForEach(story.articles) { a in ReportRow(article: a, selected: a.id == current.id) }
@@ -27,6 +29,13 @@ struct StoryPage: View {
                 .frame(maxWidth: Theme.readingWidth + 80, alignment: .leading)
                 .padding(.horizontal, 40).padding(.vertical, 28)
                 .frame(maxWidth: .infinity)
+            }
+            // Für Screenshots: -scrollTo verlauf
+            .task {
+                guard let target = UserDefaults.standard.string(forKey: "scrollTo") else { return }
+                try? await Task.sleep(for: .seconds(1.5))
+                proxy.scrollTo(target, anchor: .top)
+            }
             }
             Divider().overlay(Theme.line)
             ScrollView { SidePanel(story: story, current: current).padding(22) }

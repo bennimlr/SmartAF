@@ -61,7 +61,11 @@ struct NewsView: View {
 
     private func openForScreenshot() {
         guard UserDefaults.standard.bool(forKey: "openTop"), !Self.openedForScreenshot, model.openStoryID == nil else { return }
-        if let s = news.top(NewsFilter()).first(where: { $0.outletIDs.count > 1 }) ?? news.top(NewsFilter()).first {
+        // -openHistory YES: eine Meldung mit Vorgeschichte (für den Verlauf-Screenshot)
+        let withHistory = UserDefaults.standard.bool(forKey: "openHistory")
+            ? news.top(NewsFilter(), limit: 40).max { StoryArchive.shared.history(for: $0).count < StoryArchive.shared.history(for: $1).count }
+            : nil
+        if let s = withHistory ?? news.top(NewsFilter()).first(where: { $0.outletIDs.count > 1 }) ?? news.top(NewsFilter()).first {
             Self.openedForScreenshot = true
             model.open(story: s)
         }
