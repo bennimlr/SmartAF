@@ -92,10 +92,9 @@ final class NewsStore {
     }
 
     func filtered(_ filter: NewsFilter) -> [Story] {
-        filter.isEmpty ? visible : visible.filter { Desk.matches($0, info: info[$0.id], filter: filter) }
-        guard !filter.isEmpty else { return stories }
+        guard !filter.isEmpty else { return visible }
         let times = ReadingTimeStore.shared
-        return stories.filter { story in
+        return visible.filter { story in
             guard Desk.matches(story, info: info[story.id], filter: filter) else { return false }
             guard let l = filter.length else { return true }
             // Passt, wenn einer der Berichte (die ersten drei) so lang ist
