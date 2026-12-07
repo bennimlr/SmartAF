@@ -43,7 +43,7 @@ struct StoryPage: View {
                 Text(story.topic.title).font(Theme.sans(11)).foregroundStyle(Theme.faint)
             }
             Text(current.title).font(Theme.serif(32, weight: .bold)).fixedSize(horizontal: false, vertical: true)
-            if let img = current.imageURL { StoryImage(url: img, height: 300) }
+            if let img = current.imageURL { StoryImage(url: img, height: 300, page: current.link) }
             if !current.summary.isEmpty {
                 Text(current.summary).font(Theme.serif(18)).lineSpacing(4).fixedSize(horizontal: false, vertical: true)
             }

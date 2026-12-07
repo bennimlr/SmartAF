@@ -8,6 +8,8 @@ final class FeedParser: NSObject, XMLParserDelegate {
         var summary = ""
         var date: Date?
         var image: String?
+        /// Breite des gewählten Bildes laut Feed (0 = unbekannt)
+        var imageWidth = 0
         /// Podcast: Audiodatei und mitgeliefertes Transkript
         var audio: String?
         var transcript: String?
@@ -37,7 +39,10 @@ final class FeedParser: NSObject, XMLParserDelegate {
             if let href = a["href"], (a["rel"] ?? "alternate") == "alternate", current!.link.isEmpty { current!.link = href }
         case "media:content", "media:thumbnail":
             if current != nil, let u = a["url"], (a["medium"] ?? "image") == "image" || (a["type"] ?? "").hasPrefix("image") || name == "media:thumbnail" {
-                if current!.image == nil || name == "media:content" { current!.image = u }
+                // Das größte angebotene Bild nehmen; ohne Breitenangabe zählt media:content vor dem Vorschaubild
+                let w = Int(a["width"] ?? "") ?? 0
+                let better = current!.image == nil || w > current!.imageWidth || (w == 0 && current!.imageWidth == 0 && name == "media:content")
+                if better { current!.image = u; current!.imageWidth = w }
             }
         case "enclosure":
             if current != nil, let u = a["url"] {
