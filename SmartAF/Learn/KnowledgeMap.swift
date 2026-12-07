@@ -107,31 +107,36 @@ enum KnowledgeMap {
     /// Positionen: Kategorien außen im Kreis, Begriffe in der Mitte zwischen ihren Kategorien, Länder innen
     static func layout(_ map: Map, size: CGSize) -> [String: CGPoint] {
         let c = CGPoint(x: size.width / 2, y: size.height / 2)
-        let r = min(size.width, size.height) / 2 - 46
+        // Ellipse statt Kreis: in die Breite ist mehr Platz für Beschriftungen
+        let ry = size.height / 2 - 46
+        let rx = max(ry, min(size.width / 2 - 110, ry * 1.9))
+        func point(_ a: CGFloat, _ f: CGFloat) -> CGPoint { CGPoint(x: c.x + rx * f * cos(a), y: c.y + ry * f * sin(a)) }
         var pos: [String: CGPoint] = [:]
+        var angle: [String: CGFloat] = [:]
         let cats = map.nodes.filter { $0.kind == .category }
         for (i, n) in cats.enumerated() {
             let a = CGFloat(i) / CGFloat(max(cats.count, 1)) * 2 * .pi - .pi / 2
-            pos[n.id] = CGPoint(x: c.x + r * cos(a), y: c.y + r * sin(a))
+            angle[n.id] = a
+            pos[n.id] = point(a, 1)
         }
-        let concepts = map.nodes.filter { $0.kind == .concept }
-        for (i, n) in concepts.enumerated() {
-            let linked = map.edges.filter { $0.b == n.id && $0.a.hasPrefix("k:") }.compactMap { pos[$0.a] }
-            if linked.isEmpty {
-                let a = CGFloat(i) / CGFloat(max(concepts.count, 1)) * 2 * .pi
-                pos[n.id] = CGPoint(x: c.x + r * 0.55 * cos(a), y: c.y + r * 0.55 * sin(a))
-            } else {
-                // Mittelpunkt der Kategorien, etwas zur Mitte gezogen, leicht gestreut gegen Überlappen
-                let mx = linked.map(\.x).reduce(0, +) / CGFloat(linked.count), my = linked.map(\.y).reduce(0, +) / CGFloat(linked.count)
-                let jitter = CGFloat(i % 3 - 1) * 18
-                pos[n.id] = CGPoint(x: c.x + (mx - c.x) * 0.62 + jitter, y: c.y + (my - c.y) * 0.62 + jitter * 0.6)
+        // Begriffe auf einem inneren Ring, gleichmäßig verteilt; die Reihenfolge folgt der Richtung ihrer Kategorien,
+        // damit Verbindungen kurz bleiben. Abwechselnd etwas weiter innen/außen, damit sich Beschriftungen nicht berühren.
+        func preferred(_ id: String) -> CGFloat {
+            let linked = map.edges.filter { $0.b == id && $0.a.hasPrefix("k:") }.compactMap { angle[$0.a] }
+            guard !linked.isEmpty else { return 0 }
+            let x = linked.map { cos($0) }.reduce(0, +), y = linked.map { sin($0) }.reduce(0, +)
+            return atan2(y, x)
+        }
+        func ring(_ nodes: [Node], factor: CGFloat, stagger: CGFloat, offset: CGFloat) {
+            let ordered = nodes.map { ($0, preferred($0.id)) }.sorted { $0.1 != $1.1 ? $0.1 < $1.1 : $0.0.id < $1.0.id }
+            let start = ordered.first?.1 ?? 0
+            for (i, (n, _)) in ordered.enumerated() {
+                let a = start + offset + CGFloat(i) / CGFloat(max(ordered.count, 1)) * 2 * .pi
+                pos[n.id] = point(a, factor + (i % 2 == 0 ? 0 : stagger))
             }
         }
-        let countries = map.nodes.filter { $0.kind == .country }
-        for (i, n) in countries.enumerated() {
-            let a = CGFloat(i) / CGFloat(max(countries.count, 1)) * 2 * .pi + .pi / 7
-            pos[n.id] = CGPoint(x: c.x + r * 0.22 * cos(a), y: c.y + r * 0.22 * sin(a))
-        }
+        ring(map.nodes.filter { $0.kind == .concept }, factor: 0.6, stagger: 0.12, offset: 0)
+        ring(map.nodes.filter { $0.kind == .country }, factor: 0.26, stagger: 0.08, offset: .pi / 9)
         return pos
     }
 }

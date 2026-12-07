@@ -1,5 +1,5 @@
 {
-  "hinweis": "Faktencheck-Redaktionen (Mitglieder des IFCN bzw. EFCSN). Für „Faktenchecks“ unter einer Meldung. AFP, dpa und BR haben keinen frei abrufbaren Feed; ihre Faktenchecks kommen über die Google-News-Suche auf ihrer eigenen Website (wie bei Reuters und AP).",
+  "hinweis": "Faktencheck-Redaktionen (Mitglieder des IFCN bzw. EFCSN). Für „Faktenchecks“ unter einer Meldung. AFP und dpa haben keinen frei abrufbaren Feed; ihre Faktenchecks kommen über die Google-News-Suche auf ihrer eigenen Website (wie bei Reuters und AP).",
   "feeds": [
     {
       "id": "correctiv",
@@ -30,12 +30,6 @@
       "name": "dpa-Faktencheck",
       "lang": "de",
       "url": "https://news.google.com/rss/search?q=site:dpa-factchecking.com&hl=de&gl=DE&ceid=DE:de"
-    },
-    {
-      "id": "br-faktenfuchs",
-      "name": "BR24 #Faktenfuchs",
-      "lang": "de",
-      "url": "https://news.google.com/rss/search?q=site:br.de+Faktenfuchs&hl=de&gl=DE&ceid=DE:de"
     },
     {
       "id": "fullfact",
