@@ -63,6 +63,7 @@ shot lernen-kategorie -tab lernen -learnCategory geschichte
 WAIT=10 shot podcast -openURL "https://www.geschichte.fm/feed/mp3/"
 shot lernen -tab lernen
 WAIT=10 shot wissenskarte -tab lernen -scrollTo wissenskarte
+WAIT=10 shot wissenskarte-voll -tab lernen -demoKnowledge YES -scrollTo wissenskarte
 shot paket-einfuegen -tab lernen -pastePack YES
 shot paket -tab lernen -learnPack boerse -installDemoPack YES
 WAIT=20 shot paket-anhoeren -tab lernen -learnPack boerse -scrollTo anhoeren

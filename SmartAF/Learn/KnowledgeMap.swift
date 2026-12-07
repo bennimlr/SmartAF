@@ -79,6 +79,31 @@ enum KnowledgeMap {
         return Map(nodes: nodes, edges: Array(Set(edges)).sorted { ($0.a, $0.b) < ($1.a, $1.b) }, gaps: gaps)
     }
 
+    /// Beispiel-Aktivität nach monatelanger Nutzung (nur für Screenshots, -demoKnowledge YES):
+    /// in 9 von 12 Kategorien Quellen geöffnet, dazu viele gelesene Meldungen und Markierungen
+    static func demoActivity(catalog: LearningCatalog = .shared) -> Activity {
+        var a = Activity()
+        for (i, c) in catalog.categories.enumerated() where i % 4 != 3 {
+            for r in c.resources.prefix(2 + i % 3) { a.opened.insert(History.key(r.url)) }
+        }
+        let titles = [
+            "EZB senkt Leitzins: Inflation im Euroraum sinkt weiter", "Inflation in Österreich steigt im November",
+            "Fed hält Zinsen stabil, Arbeitsmarkt in den USA kühlt ab", "Deutschland: Konjunktur stagniert, Rezession droht",
+            "Ukraine: Russland greift Energieanlagen an", "Waffenruhe in der Ukraine? Verhandlungen in Genf",
+            "Nahost: Israel und Hamas verhandeln über Geiseln", "Iran droht mit Ausstieg aus dem Atomabkommen",
+            "Wahl in Frankreich: Rechtspopulisten vorn", "Bundestagswahl: Koalitionsverhandlungen in Berlin",
+            "Klimakonferenz: Einigung auf Ausstieg aus Kohle", "Hitzewelle in Italien und Spanien, Klima als Ursache",
+            "Energiewende: Österreich baut Windkraft aus", "China: Exporte brechen ein, Handelsstreit mit den USA",
+            "Zölle: USA und China verschärfen Handelskonflikt", "Menschenrechte: UN kritisiert Lage in China",
+            "Raumfahrt: ESA startet neue Mondmission", "Gesundheit: WHO warnt vor neuer Pandemie",
+            "Datenschutz: EU verhängt Strafe gegen Meta", "Armut in Großbritannien auf Rekordhoch",
+            "Ungleichheit in den USA wächst weiter", "Nato-Gipfel: Mehr Geld für Verteidigung, Krieg in Europa",
+            "Russland: Wahl ohne Opposition", "Inflation in Großbritannien: Bank of England reagiert",
+        ]
+        a.titles = titles + titles.prefix(10)
+        return a
+    }
+
     /// Positionen: Kategorien außen im Kreis, Begriffe in der Mitte zwischen ihren Kategorien, Länder innen
     static func layout(_ map: Map, size: CGSize) -> [String: CGPoint] {
         let c = CGPoint(x: size.width / 2, y: size.height / 2)
@@ -86,25 +111,25 @@ enum KnowledgeMap {
         var pos: [String: CGPoint] = [:]
         let cats = map.nodes.filter { $0.kind == .category }
         for (i, n) in cats.enumerated() {
-            let a = Double(i) / Double(max(cats.count, 1)) * 2 * .pi - .pi / 2
+            let a = CGFloat(i) / CGFloat(max(cats.count, 1)) * 2 * .pi - .pi / 2
             pos[n.id] = CGPoint(x: c.x + r * cos(a), y: c.y + r * sin(a))
         }
         let concepts = map.nodes.filter { $0.kind == .concept }
         for (i, n) in concepts.enumerated() {
             let linked = map.edges.filter { $0.b == n.id && $0.a.hasPrefix("k:") }.compactMap { pos[$0.a] }
             if linked.isEmpty {
-                let a = Double(i) / Double(max(concepts.count, 1)) * 2 * .pi
+                let a = CGFloat(i) / CGFloat(max(concepts.count, 1)) * 2 * .pi
                 pos[n.id] = CGPoint(x: c.x + r * 0.55 * cos(a), y: c.y + r * 0.55 * sin(a))
             } else {
                 // Mittelpunkt der Kategorien, etwas zur Mitte gezogen, leicht gestreut gegen Überlappen
-                let mx = linked.map(\.x).reduce(0, +) / Double(linked.count), my = linked.map(\.y).reduce(0, +) / Double(linked.count)
-                let jitter = Double(i % 3 - 1) * 18
+                let mx = linked.map(\.x).reduce(0, +) / CGFloat(linked.count), my = linked.map(\.y).reduce(0, +) / CGFloat(linked.count)
+                let jitter = CGFloat(i % 3 - 1) * 18
                 pos[n.id] = CGPoint(x: c.x + (mx - c.x) * 0.62 + jitter, y: c.y + (my - c.y) * 0.62 + jitter * 0.6)
             }
         }
         let countries = map.nodes.filter { $0.kind == .country }
         for (i, n) in countries.enumerated() {
-            let a = Double(i) / Double(max(countries.count, 1)) * 2 * .pi + .pi / 7
+            let a = CGFloat(i) / CGFloat(max(countries.count, 1)) * 2 * .pi + .pi / 7
             pos[n.id] = CGPoint(x: c.x + r * 0.22 * cos(a), y: c.y + r * 0.22 * sin(a))
         }
         return pos
@@ -119,6 +144,8 @@ struct KnowledgeMapSection: View {
     @Query private var notes: [Note]
 
     private var activity: KnowledgeMap.Activity {
+        // Für Screenshots: so sieht die Karte nach langer Nutzung aus
+        if UserDefaults.standard.bool(forKey: "demoKnowledge") { return KnowledgeMap.demoActivity() }
         var a = KnowledgeMap.Activity()
         a.opened = Set(History.shared.entries.filter { $0.value.progress > 0.2 || $0.value.done }.keys)
         for s in news.stories { for art in s.articles where a.opened.contains(History.key(art.link)) { a.titles.append(art.title) } }

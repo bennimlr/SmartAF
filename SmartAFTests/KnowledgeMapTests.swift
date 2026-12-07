@@ -40,4 +40,11 @@ final class KnowledgeMapTests: XCTestCase {
         XCTAssertEqual(pos.count, map.nodes.count)
         for p in pos.values { XCTAssertTrue(p.x >= 0 && p.x <= size.width && p.y >= 0 && p.y <= size.height) }
     }
+
+    func testDemoActivityFillsTheMap() {
+        let map = KnowledgeMap.build(KnowledgeMap.demoActivity())
+        XCTAssertFalse(map.isEmpty)
+        XCTAssertGreaterThanOrEqual(map.nodes.filter { $0.kind == .concept }.count, 5)
+        XCTAssertGreaterThanOrEqual(map.nodes.filter { $0.kind == .country }.count, 4)
+    }
 }

@@ -21,7 +21,10 @@ enum Docs {
 
     /// Nachrichten- und Magazinformate, die keine Doku sind
     static let excludedWords = ["journal", "tagesschau", "tagesthemen", "heute", "zib", "nachrichten", "pressekonferenz",
-                                "live", "gebärdensprache", "hörfassung", "audiodeskription", "trailer", "vorschau"]
+                                "live", "gebärdensprache", "hörfassung", "audiodeskription", "trailer", "vorschau",
+                                // Sportübertragungen (z. B. „Fußball: Nations League … Highlights“)
+                                "sport", "sportschau", "sportstudio", "fußball", "highlights", "spieltag", "league", "bundesliga",
+                                "länderspiel", "ski", "skispringen", "biathlon", "tennis", "eishockey", "handball", "formel 1", "olympia"]
 
     static func feedURL(term: String, minMinutes: Int = 25) -> URL? {
         let q = channels.map { "!" + $0 }.joined(separator: " ") + " " + term + " >\(minMinutes)"
