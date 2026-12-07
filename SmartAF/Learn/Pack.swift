@@ -106,3 +106,15 @@ struct Pack: Codable, Identifiable, Hashable {
     }
 }
 
+
+/// Prompt, mit dem Claude ein Lernpaket schreibt (data/paket-prompt.txt). Die App erzeugt selbst keinen Inhalt.
+enum PackPrompt {
+    static let template: String = {
+        guard let u = Bundle.main.url(forResource: "paket-prompt", withExtension: "txt", subdirectory: "data") else { return "" }
+        return (try? String(contentsOf: u, encoding: .utf8)) ?? ""
+    }()
+
+    static func text(topic: String, template: String = template) -> String {
+        template.replacingOccurrences(of: "<THEMA>", with: topic.trimmingCharacters(in: .whitespacesAndNewlines))
+    }
+}
