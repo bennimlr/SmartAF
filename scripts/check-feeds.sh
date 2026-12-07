@@ -69,10 +69,15 @@ python3 - <<'PY'
 import json, re, urllib.request, urllib.parse
 src = open('SmartAF/People/People.swift').read()
 leaders_q = re.search(r'static let leadersQuery = """\n(.*?)"""', src, re.S).group(1)
-hist_tpl = re.search(r'static func historyQuery.*?"""\n(.*?)"""', src, re.S).group(1)
+hist_tpl = re.search(r'static func historyQuery.*?return """\n(.*?)"""', src, re.S).group(1)
 names = [n for g in json.load(open('data/persoenlichkeiten.json'))['groups'] for n in g['names']]
-vals = ' '.join('"' + n.replace('"', '\\"') + '"@en' for n in names)
-hist_q = hist_tpl.replace('\\(names.map(sparqlString).joined(separator: " "))', vals)
+def lit(n): return '"' + n.replace('"', '\\"') + '"@en'
+entries = [(n.split('|')[0].strip(), n.split('|')[1].strip() if '|' in n else None) for n in names]
+by_label = ' '.join(lit(n) for n, q in entries if not q)
+by_id = ' '.join('(' + lit(n) + ' wd:' + q + ')' for n, q in entries if q)
+hist_q = hist_tpl.replace('\\(byLabel)', by_label).replace('\\(byID)', by_id)
+names = [n for n, q in entries]
+fixed = {n: q for n, q in entries if q}
 def run(q):
     u = 'https://query.wikidata.org/sparql?' + urllib.parse.urlencode({'query': q, 'format': 'json'})
     req = urllib.request.Request(u, headers={'User-Agent': 'SmartAF/1.0 (private Lern-App fuer macOS)', 'Accept': 'application/sparql-results+json'})
@@ -90,6 +95,7 @@ try:
     rows = run(hist_q)
     found = {r['name']['value'] for r in rows}
     print('OK   Geschichte:', len(found), 'von', len(names), 'gefunden; fehlt:', [n for n in names if n not in found])
+    print('     per Q-Nummer:', sorted({(r['name']['value'], r.get('label', {}).get('value', '?'), r['sl']['value']) for r in rows if r['name']['value'] in fixed}))
 except Exception as e:
     print('FAIL Geschichte', str(e)[:120])
 PY

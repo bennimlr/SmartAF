@@ -69,4 +69,16 @@ final class PeopleTests: XCTestCase {
         XCTAssertEqual(leaders.first?.officeText, "Staats- und Regierungschef/in seit 2023")
         XCTAssertEqual(People.mentioned(in: ["Tinubu visits Lagos"], leaders: leaders).count, 1)
     }
+
+    func testListEntriesWithWikidataID() {
+        XCTAssertEqual(People.entry("Marie Curie|Q7186").name, "Marie Curie")
+        XCTAssertEqual(People.entry("Marie Curie|Q7186").qid, "Q7186")
+        XCTAssertNil(People.entry("Napoleon").qid)
+        let q = People.historyQuery(names: ["Napoleon", "Elizabeth I|Q7207"])
+        XCTAssertTrue(q.contains(#"("Elizabeth I"@en wd:Q7207)"#))
+        XCTAssertTrue(q.contains(#"VALUES ?name { "Napoleon"@en }"#))
+        XCTAssertFalse(q.contains("|Q"))
+        XCTAssertEqual(People.stableHash(q), People.stableHash(q))
+        XCTAssertNotEqual(People.stableHash(q), People.stableHash(q + " "))
+    }
 }
