@@ -444,6 +444,7 @@ struct MonitorView: View {
     private func overview(_ states: [Monitor.CountryState]) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             MarketSection().padding(.bottom, 10)
+            EconCalendarSection().padding(.bottom, 10)
             ElectionsSection { selected = $0 }.padding(.bottom, 10)
             Kicker(text: "Meistberichtet", color: layer.color)
             if states.isEmpty {
