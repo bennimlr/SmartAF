@@ -29,6 +29,11 @@ jobs:
             -destination 'platform=macOS' -derivedDataPath build \
             CODE_SIGN_IDENTITY=- | tee build.log | tail -n 120 \
             || { echo "Fehler:"; grep -E ": error:|error: " build.log | sort -u | head -40; exit 1; }
+      - name: Keine Compiler-Warnungen
+        run: |
+          grep -E "\.swift:[0-9]+:[0-9]+: warning:" build.log | sed "s|^.*/SmartAF/|SmartAF/|" | sort -u > warnings.txt || true
+          cat warnings.txt
+          test ! -s warnings.txt || { echo "$(wc -l < warnings.txt) Swift-Warnungen"; exit 1; }
       - name: App-Icon prüfen
         run: scripts/check-icon.sh build/Build/Products/Debug/SmartAF.app screenshots
       - name: Speicherverbrauch messen

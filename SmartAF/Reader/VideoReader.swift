@@ -53,8 +53,13 @@ final class VideoController: NSObject, WKScriptMessageHandler {
         webView.evaluateJavaScript("smartafPost({smartafTrack:'\(code)'})")
     }
 
+    /// WebKit ruft das immer auf dem Hauptthread auf; WKScriptMessage ist dort isoliert.
     nonisolated func userContentController(_ c: WKUserContentController, didReceive message: WKScriptMessage) {
-        guard let body = message.body as? [String: Any], let type = body["type"] as? String else { return }
+        MainActor.assumeIsolated { self.receive(message.body) }
+    }
+
+    private func receive(_ raw: Any) {
+        guard let body = raw as? [String: Any], let type = body["type"] as? String else { return }
         let t = (body["t"] as? NSNumber)?.doubleValue
         let paused = body["paused"] as? Bool
         let d = (body["d"] as? NSNumber)?.doubleValue
@@ -62,24 +67,22 @@ final class VideoController: NSObject, WKScriptMessageHandler {
         let capLang = body["lang"] as? String ?? ""
         let title = body["title"] as? String
         let list = (body["list"] as? [[String: Any]])?.map { Track(code: $0["code"] as? String ?? "", name: $0["name"] as? String ?? "", auto: $0["auto"] as? Bool ?? false) }
-        MainActor.assumeIsolated {
-            switch type {
-            case "time":
-                if let t { self.time = t }
-                if let paused { self.paused = paused }
-                if let d, d.isFinite, d > 0 { self.duration = d }
-                if let title, !title.isEmpty { self.title = title }
-            case "captions":
-                guard let captions, self.transcript.isEmpty || (!capLang.isEmpty && capLang != self.trackLang) else { return }
-                let lines = Transcript.parse(Data(captions.utf8))
-                if !lines.isEmpty {
-                    self.transcript = lines
-                    if !capLang.isEmpty { self.trackLang = capLang }
-                }
-            case "tracks":
-                self.tracks = list ?? []
-            default: break
+        switch type {
+        case "time":
+            if let t { self.time = t }
+            if let paused { self.paused = paused }
+            if let d, d.isFinite, d > 0 { self.duration = d }
+            if let title, !title.isEmpty { self.title = title }
+        case "captions":
+            guard let captions, self.transcript.isEmpty || (!capLang.isEmpty && capLang != self.trackLang) else { return }
+            let lines = Transcript.parse(Data(captions.utf8))
+            if !lines.isEmpty {
+                self.transcript = lines
+                if !capLang.isEmpty { self.trackLang = capLang }
             }
+        case "tracks":
+            self.tracks = list ?? []
+        default: break
         }
     }
 

@@ -1,4 +1,5 @@
 import SwiftUI
+import SwiftData
 import WebKit
 import Observation
 
@@ -146,38 +147,31 @@ final class ArticleController: NSObject, WKNavigationDelegate, WKUIDelegate, WKS
 
     // MARK: Markieren
 
+    /// WebKit ruft das immer auf dem Hauptthread auf; WKScriptMessage ist dort isoliert.
     nonisolated func userContentController(_ c: WKUserContentController, didReceive message: WKScriptMessage) {
-        if message.name == "smartafProgress" {
-            let f = (message.body as? NSNumber)?.doubleValue ?? 0
-            MainActor.assumeIsolated {
-                let onPage = self.mode == .reader || self.webView.backForwardList.currentItem == self.webStartItem
-                if onPage { self.onProgress?(f) }
+        MainActor.assumeIsolated { self.receive(name: message.name, body: message.body) }
+    }
+
+    private func receive(name: String, body: Any) {
+        switch name {
+        case "smartafProgress":
+            let f = (body as? NSNumber)?.doubleValue ?? 0
+            let onPage = mode == .reader || webView.backForwardList.currentItem == webStartItem
+            if onPage { onProgress?(f) }
+        case "smartafSticky":
+            let dict = body as? [String: Any] ?? [:]
+            guard let id = dict["id"] as? String else { return }
+            onSticky?(id, dict["text"] as? String, (dict["y"] as? NSNumber)?.doubleValue, dict["del"] as? Bool ?? false)
+        case "smartafHide":
+            let dict = body as? [String: Any]
+            if let selector = dict?["selector"] as? String {
+                Distractions.add(selector, host: Distractions.host(webView.url)); hiddenCount += 1
             }
-            return
-        }
-        if message.name == "smartafSticky" {
-            let body = message.body as? [String: Any] ?? [:]
-            guard let id = body["id"] as? String else { return }
-            let text = body["text"] as? String
-            let y = (body["y"] as? NSNumber)?.doubleValue
-            let del = body["del"] as? Bool ?? false
-            MainActor.assumeIsolated { self.onSticky?(id, text, y, del) }
-            return
-        }
-        if message.name == "smartafHide" {
-            let body = message.body as? [String: Any]
-            let selector = body?["selector"] as? String
-            let done = body?["done"] as? Bool ?? false
-            MainActor.assumeIsolated {
-                if let selector { Distractions.add(selector, host: Distractions.host(self.webView.url)); self.hiddenCount += 1 }
-                if done { self.picking = false }
-            }
-            return
-        }
-        let on = message.body as? Bool ?? false
-        MainActor.assumeIsolated {
-            self.hasSelection = on
-            self.webView.hasSelection = on
+            if dict?["done"] as? Bool ?? false { picking = false }
+        default:
+            let on = body as? Bool ?? false
+            hasSelection = on
+            webView.hasSelection = on
         }
     }
 
