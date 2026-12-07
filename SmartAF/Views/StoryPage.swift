@@ -38,8 +38,11 @@ struct StoryPage: View {
             // Für Screenshots: -scrollTo verlauf
             .task {
                 guard let target = UserDefaults.standard.string(forKey: "scrollTo") else { return }
-                try? await Task.sleep(for: .seconds(1.5))
-                proxy.scrollTo(target, anchor: .top)
+                // mehrmals, weil Abschnitte darüber (Hintergrund, Anhören) nachladen und die Position verschieben
+                for wait in [1.5, 4.0, 8.0] {
+                    try? await Task.sleep(for: .seconds(wait))
+                    proxy.scrollTo(target, anchor: .top)
+                }
             }
             }
             Divider().overlay(Theme.line)
