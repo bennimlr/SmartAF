@@ -34,6 +34,7 @@ WAIT=14 shot wirtschaftskalender -tab monitor -scrollTo wirtschaft
 WAIT=8 shot meldung -tab news -openTop YES
 WAIT=20 shot anhoeren -tab news -openTop YES -scrollTo anhoeren
 WAIT=16 shot dokus -tab news -openTop YES -scrollTo dokus
+WAIT=14 shot zahlen -tab news -openTop YES -scrollTo zahlen
 WAIT=8 shot verlauf -tab news -openTop YES -openHistory YES -scrollTo verlauf
 WAIT=8 shot filter-politik -tab news -topic politik
 WAIT=12 shot lesemodus -openURL "https://en.wikipedia.org/wiki/Charlemagne"

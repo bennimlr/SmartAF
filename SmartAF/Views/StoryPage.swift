@@ -21,6 +21,8 @@ struct StoryPage: View {
                     BackgroundSection(story: story)
                     ListenSection(keywords: listenKeywords, preferRecent: true).id("anhoeren")
                     DocsSection(term: Docs.term(title: story.lead.title, countries: news.info[story.id]?.countries ?? [])).id("dokus")
+                    ChartsSection(charts: ExplainerCharts.charts(title: story.lead.title, text: story.lead.summary),
+                                  countries: news.info[story.id]?.countries ?? []).id("zahlen")
                     MentionedPeople(titles: story.articles.prefix(8).map(\.title))
                     StoryHistorySection(story: story).id("verlauf")
                     if story.articles.count > 1 {
