@@ -33,6 +33,7 @@ WAIT=14 shot monitor-konflikt -tab monitor -monitorConflict sudan -monitorLayer 
 WAIT=14 shot wirtschaftskalender -tab monitor -scrollTo wirtschaft
 WAIT=8 shot meldung -tab news -openTop YES
 WAIT=20 shot anhoeren -tab news -openTop YES -scrollTo anhoeren
+WAIT=14 shot faktenchecks -tab news -openTop YES -scrollTo faktenchecks
 WAIT=8 shot verlauf -tab news -openTop YES -openHistory YES -scrollTo verlauf
 WAIT=8 shot filter-politik -tab news -topic politik
 WAIT=12 shot lesemodus -openURL "https://en.wikipedia.org/wiki/Charlemagne"
