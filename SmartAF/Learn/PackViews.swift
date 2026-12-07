@@ -143,6 +143,7 @@ struct PackPage: View {
                 }
             }
             ListenSection(keywords: Listening.keywords(pack: pack)).id("anhoeren")
+            DocsSection(term: pack.title)
         }
         .confirmationDialog("„\(pack.title)“ entfernen?", isPresented: $confirmRemove) {
             Button("Entfernen", role: .destructive) { model.learnPackID = nil; packs.remove(pack) }

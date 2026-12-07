@@ -186,6 +186,22 @@ with cf.ThreadPoolExecutor(12) as ex:
 for r in res: print('OK  ' if r[2] and r[3] else 'FAIL', *r)
 PY
 echo
+echo "Dokus (MediathekViewWeb):"
+python3 - <<'PY'
+import re, urllib.request, urllib.parse
+q = ' '.join('!' + c for c in ['ard', 'zdf', 'orf', 'arte.de', '3sat', 'phoenix']) + ' Klimawandel >25'
+u = 'https://mediathekviewweb.de/feed?' + urllib.parse.urlencode({'query': q})
+try:
+    req = urllib.request.Request(u, headers={'User-Agent': 'SmartAF/1.0 (private Lern-App fuer macOS)'})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        body = r.read().decode('utf-8', 'ignore')
+    items = re.findall(r'<item>.*?</item>', body, re.S)
+    chans = sorted({m for i in items for m in re.findall(r'<dc:creator><!\[CDATA\[(.*?)\]\]>', i)})
+    print('OK  ' if items else 'FAIL', len(items), 'Treffer; Sender:', chans, '; websiteUrl:', sum('<websiteUrl>' in i for i in items))
+except Exception as e:
+    print('FAIL', str(e)[:100])
+PY
+echo
 echo "Faktenchecks:"
 python3 - <<'PY'
 import json, re, urllib.request, concurrent.futures as cf
