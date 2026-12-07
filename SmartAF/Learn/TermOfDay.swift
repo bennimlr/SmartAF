@@ -140,6 +140,9 @@ struct TermOfDayCard: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(Theme.accentSoft, in: RoundedRectangle(cornerRadius: 12))
                 .accessibilityIdentifier("begriff-des-tages")
+            } else {
+                // Platzhalter ohne Höhe: ein leerer Group würde .task nie starten
+                Color.clear.frame(height: 0)
             }
         }
         .task(id: Calendar.current.startOfDay(for: date)) { await store.load(for: date) }
