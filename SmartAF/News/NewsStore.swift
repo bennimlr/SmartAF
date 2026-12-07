@@ -86,7 +86,22 @@ final class NewsStore {
     }
 
     func filtered(_ filter: NewsFilter) -> [Story] {
-        filter.isEmpty ? stories : stories.filter { Desk.matches($0, info: info[$0.id], filter: filter) }
+        guard !filter.isEmpty else { return stories }
+        let times = ReadingTimeStore.shared
+        return stories.filter { story in
+            guard Desk.matches(story, info: info[story.id], filter: filter) else { return false }
+            guard let l = filter.length else { return true }
+            // Passt, wenn einer der Berichte (die ersten drei) so lang ist
+            return story.articles.prefix(3).contains { a in times.value(a.link).map(l.contains) ?? false }
+        }
+    }
+
+    /// Links, deren Lesezeit gemessen werden soll: Hauptbericht der Meldungen, beim Lesezeit-Filter die ersten drei Berichte
+    func readingTimeLinks(_ filter: NewsFilter, limit: Int = 60) -> [URL] {
+        var f = filter
+        let wanted = f.length != nil
+        f.length = nil
+        return filtered(f).prefix(wanted ? 150 : limit).flatMap { s in wanted ? s.articles.prefix(3).map(\.link) : [s.lead.link] }
     }
 
     /// Länder, zu denen es gerade Meldungen gibt, häufigste zuerst

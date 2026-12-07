@@ -35,6 +35,7 @@ WAIT=8 shot meldung -tab news -openTop YES
 WAIT=20 shot anhoeren -tab news -openTop YES -scrollTo anhoeren
 WAIT=8 shot verlauf -tab news -openTop YES -openHistory YES -scrollTo verlauf
 WAIT=8 shot filter-politik -tab news -topic politik
+WAIT=40 shot filter-lesezeit -tab news -length lang
 WAIT=12 shot lesemodus -openURL "https://en.wikipedia.org/wiki/Charlemagne"
 WAIT=10 shot pdf -openURL "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf"
 WAIT=25 shot video -openURL "https://www.youtube.com/watch?v=arj7oStGLkU"
