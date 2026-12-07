@@ -1,0 +1,13 @@
+{
+  "hinweis": "Faktencheck-Redaktionen (Mitglieder des IFCN bzw. EFCSN). Für „Faktenchecks“ unter einer Meldung.",
+  "feeds": [
+    { "id": "correctiv", "name": "CORRECTIV.Faktencheck", "lang": "de", "url": "https://correctiv.org/faktencheck/feed/" },
+    { "id": "apa", "name": "APA-Faktencheck", "lang": "de", "url": "https://apa.at/faktencheck/feed/" },
+    { "id": "afp-de", "name": "AFP Faktencheck", "lang": "de", "url": "https://faktencheck.afp.com/rss.xml" },
+    { "id": "tagesschau-faktenfinder", "name": "tagesschau faktenfinder", "lang": "de", "url": "https://www.tagesschau.de/faktenfinder/index~rss2.xml" },
+    { "id": "dpa-faktencheck", "name": "dpa-Faktencheck", "lang": "de", "url": "https://dpa-factchecking.com/germany/feed/" },
+    { "id": "br-faktenfuchs", "name": "BR24 #Faktenfuchs", "lang": "de", "url": "https://www.br.de/nachrichten/faktenfuchs-faktencheck,QzSIzl3/rss" },
+    { "id": "fullfact", "name": "Full Fact", "lang": "en", "url": "https://fullfact.org/feed/all/" },
+    { "id": "afp-en", "name": "AFP Fact Check", "lang": "en", "url": "https://factcheck.afp.com/rss.xml" }
+  ]
+}

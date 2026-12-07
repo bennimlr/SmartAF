@@ -185,4 +185,95 @@ with cf.ThreadPoolExecutor(12) as ex:
     res = list(ex.map(check, shows))
 for r in res: print('OK  ' if r[2] and r[3] else 'FAIL', *r)
 PY
+echo
+echo "Dokus (MediathekViewWeb):"
+python3 - <<'PY'
+import re, urllib.request, urllib.parse
+q = ' '.join('!' + c for c in ['ard', 'zdf', 'orf', 'arte.de', '3sat', 'phoenix']) + ' Klimawandel >25'
+u = 'https://mediathekviewweb.de/feed?' + urllib.parse.urlencode({'query': q})
+try:
+    req = urllib.request.Request(u, headers={'User-Agent': 'SmartAF/1.0 (private Lern-App fuer macOS)'})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        body = r.read().decode('utf-8', 'ignore')
+    items = re.findall(r'<item>.*?</item>', body, re.S)
+    chans = sorted({m for i in items for m in re.findall(r'<dc:creator><!\[CDATA\[(.*?)\]\]>', i)})
+    print('OK  ' if items else 'FAIL', len(items), 'Treffer; Sender:', chans, '; websiteUrl:', sum('<websiteUrl>' in i for i in items))
+except Exception as e:
+    print('FAIL', str(e)[:100])
+PY
+echo
+echo "Faktenchecks:"
+python3 - <<'PY'
+import json, re, urllib.request, concurrent.futures as cf
+feeds = json.load(open('data/faktenchecks.json'))['feeds']
+def check(f):
+    try:
+        req = urllib.request.Request(f['url'], headers={'User-Agent': 'Mozilla/5.0 (Macintosh) SmartAF/1.0'})
+        with urllib.request.urlopen(req, timeout=20) as r:
+            body = r.read().decode('utf-8', 'ignore')
+            return f['id'], r.status, len(re.findall(r'<(item|entry)[\s>]', body))
+    except Exception as e:
+        return f['id'], str(e)[:70], 0
+with cf.ThreadPoolExecutor(8) as ex:
+    for r in ex.map(check, feeds): print('OK  ' if r[2] else 'FAIL', *r)
+PY
+echo
+echo "Archivfund (NYT, ZEIT, ANNO):"
+python3 - <<'PY'
+import urllib.request, datetime
+d = datetime.date.today()
+def back(y): 
+    try: return d.replace(year=d.year - y)
+    except ValueError: return d.replace(year=d.year - y, day=28)
+d25, d50, d100 = back(25), back(50), back(100)
+w = d50.isocalendar()
+urls = [d25.strftime('https://www.nytimes.com/sitemap/%Y/%m/%d/'), d50.strftime('https://www.nytimes.com/sitemap/%Y/%m/%d/'),
+        'https://www.zeit.de/%d/%02d/index' % (w[0], w[1]), d100.strftime('https://anno.onb.ac.at/cgi-content/anno?aid=nfp&datum=%Y%m%d')]
+for u in urls:
+    try:
+        req = urllib.request.Request(u, headers={'User-Agent': 'Mozilla/5.0 (Macintosh) SmartAF/1.0'})
+        with urllib.request.urlopen(req, timeout=20) as r:
+            b = r.read().decode('utf-8', 'ignore')
+            print('OK  ', r.status, len(b), u)
+    except Exception as e:
+        print('INFO' if '403' in str(e) else 'FAIL', str(e)[:60], u)
+PY
+echo
+echo "Erklär-Grafiken (Our World in Data):"
+python3 - <<'PY'
+import json, urllib.request, concurrent.futures as cf
+charts = json.load(open('data/grafiken.json'))['charts']
+def check(c):
+    u = 'https://ourworldindata.org/grapher/' + c['slug'] + '.png?imPreset=og' + ('' if c['world'] else '&country=Austria~Germany~World')
+    try:
+        req = urllib.request.Request(u, headers={'User-Agent': 'SmartAF/1.0 (private Lern-App fuer macOS)'})
+        with urllib.request.urlopen(req, timeout=60) as r:
+            b = r.read()
+            return c['slug'], r.status, len(b), b[:4] == b'\x89PNG'
+    except Exception as e:
+        return c['slug'], str(e)[:60], 0, False
+with cf.ThreadPoolExecutor(6) as ex:
+    for r in ex.map(check, {c['slug']: c for c in charts}.values()): print('OK  ' if r[3] else 'FAIL', *r[:3])
+PY
+echo
+echo "Primärquellen (Auszug steht wörtlich auf der Originalseite?):"
+python3 - <<'PY'
+import json, re, html, unicodedata, urllib.request, concurrent.futures as cf
+src = json.load(open('data/primaerquellen.json'))['sources']
+def norm(t):
+    t = unicodedata.normalize('NFKC', html.unescape(t)).lower()
+    return re.sub(r'[^0-9a-zäöüßàâçéèêëîïôûùüÿñæœ]+', '', t)
+def check(s):
+    try:
+        req = urllib.request.Request(s['url'], headers={'User-Agent': 'Mozilla/5.0 (Macintosh) SmartAF/1.0', 'Accept': 'text/html'})
+        with urllib.request.urlopen(req, timeout=25) as r:
+            page = r.read().decode('utf-8', 'ignore')
+        text = re.sub(r'<(script|style)[^>]*>.*?</\1>', ' ', page, flags=re.S | re.I)
+        text = re.sub(r'<[^>]+>', ' ', text)
+        return s['id'], 'OK  ' if norm(s['excerpt']) in norm(text) else 'FAIL Auszug nicht gefunden'
+    except Exception as e:
+        return s['id'], 'FAIL ' + str(e)[:60]
+with cf.ThreadPoolExecutor(8) as ex:
+    for i, r in ex.map(check, src): print(r[:4], i, r[4:])
+PY
 exit 0

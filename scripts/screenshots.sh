@@ -33,9 +33,13 @@ WAIT=14 shot monitor-konflikt -tab monitor -monitorConflict sudan -monitorLayer 
 WAIT=14 shot wirtschaftskalender -tab monitor -scrollTo wirtschaft
 WAIT=8 shot meldung -tab news -openTop YES
 WAIT=20 shot anhoeren -tab news -openTop YES -scrollTo anhoeren
+WAIT=16 shot dokus -tab news -openTop YES -scrollTo dokus
+WAIT=14 shot faktenchecks -tab news -openTop YES -scrollTo faktenchecks
+WAIT=14 shot zahlen -tab news -openTop YES -scrollTo zahlen
 WAIT=8 shot verlauf -tab news -openTop YES -openHistory YES -scrollTo verlauf
 WAIT=10 shot ausgeblendet -tab news -hideFirst YES -showHidden YES
 WAIT=8 shot filter-politik -tab news -topic politik
+WAIT=40 shot filter-lesezeit -tab news -length lang
 WAIT=12 shot lesemodus -openURL "https://en.wikipedia.org/wiki/Charlemagne"
 WAIT=10 shot pdf -openURL "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf"
 WAIT=25 shot video -openURL "https://www.youtube.com/watch?v=arj7oStGLkU"
