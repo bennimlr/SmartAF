@@ -1,0 +1,226 @@
+import SwiftUI
+import SwiftData
+
+/// Wissenskarte: was du schon gelernt und gelesen hast, als Netz aus Lernkategorien, Begriffen und Ländern.
+/// Alles wird aus deinem Verlauf, deinen Markierungen, Notizen, dem Glossar und den Lernpaketen abgeleitet.
+/// Kategorien ohne Aktivität sind Lücken; dazu schlägt die Karte eine Quelle aus dem Katalog vor.
+enum KnowledgeMap {
+    enum Kind { case category, concept, country }
+
+    struct Node: Identifiable, Hashable {
+        let id: String
+        let label: String
+        let kind: Kind
+        var weight: Int
+        var color: String?
+    }
+
+    struct Edge: Hashable {
+        let a: String
+        let b: String
+    }
+
+    struct Map {
+        var nodes: [Node]
+        var edges: [Edge]
+        /// Kategorien ohne Aktivität
+        var gaps: [LearnCategory]
+        var isEmpty: Bool { nodes.allSatisfy { $0.kind == .category && $0.weight == 0 } }
+    }
+
+    /// Was du gemacht hast
+    struct Activity {
+        /// Verlauf-Schlüssel (History.key) geöffneter Seiten
+        var opened: Set<String> = []
+        /// Titel von gelesenen Meldungen, markierten Seiten, Notizen, Glossar-Begriffen und Lernpaketen
+        var titles: [String] = []
+    }
+
+    static func build(_ activity: Activity, catalog: LearningCatalog = .shared, maxConcepts: Int = 14, maxCountries: Int = 8) -> Map {
+        // Kategorien: geöffnete Lernquellen zählen
+        var catWeight: [String: Int] = [:]
+        for c in catalog.categories {
+            catWeight[c.id] = c.resources.filter { activity.opened.contains(History.key($0.url)) || ($0.feed.map { activity.opened.contains(History.key($0)) } ?? false) }.count
+        }
+        // Begriffe und Länder aus den Titeln; gemeinsames Vorkommen verbindet sie
+        var conceptWeight: [String: Int] = [:]
+        var countryWeight: [String: Int] = [:]
+        var pairs: [Edge: Int] = [:]
+        for t in activity.titles {
+            let cs = Background.concepts(in: t).map(\.label)
+            let ls = Geo.countries(in: t)
+            for c in cs { conceptWeight[c, default: 0] += 1 }
+            for l in ls { countryWeight[l, default: 0] += 1 }
+            for c in cs { for l in ls { pairs[Edge(a: "c:" + c, b: "l:" + l), default: 0] += 1 } }
+        }
+        let concepts = conceptWeight.sorted { $0.value != $1.value ? $0.value > $1.value : $0.key < $1.key }.prefix(maxConcepts)
+        let countries = countryWeight.sorted { $0.value != $1.value ? $0.value > $1.value : $0.key < $1.key }.prefix(maxCountries)
+
+        // Begriff gehört zu Kategorien, deren Quellen seine Schlagwörter tragen; Aktivität färbt auf die Kategorie ab
+        var edges: [Edge] = []
+        for (label, w) in concepts {
+            guard let concept = Background.concepts.first(where: { $0.label == label }) else { continue }
+            for c in catalog.categories where c.resources.contains(where: { !Set($0.tags).isDisjoint(with: concept.tags) }) {
+                edges.append(Edge(a: "k:" + c.id, b: "c:" + label))
+                catWeight[c.id, default: 0] += w
+            }
+        }
+        let shownCountries = Set(countries.map(\.key))
+        let shownConcepts = Set(concepts.map(\.key))
+        for (e, _) in pairs {
+            let c = String(e.a.dropFirst(2)), l = String(e.b.dropFirst(2))
+            if shownConcepts.contains(c), shownCountries.contains(l) { edges.append(e) }
+        }
+
+        var nodes = catalog.categories.map { Node(id: "k:" + $0.id, label: $0.title, kind: .category, weight: catWeight[$0.id] ?? 0, color: $0.color) }
+        nodes += concepts.map { Node(id: "c:" + $0.key, label: $0.key, kind: .concept, weight: $0.value) }
+        nodes += countries.map { Node(id: "l:" + $0.key, label: Geo.byID[$0.key]?.name ?? $0.key, kind: .country, weight: $0.value) }
+        let gaps = catalog.categories.filter { (catWeight[$0.id] ?? 0) == 0 }
+        return Map(nodes: nodes, edges: Array(Set(edges)).sorted { ($0.a, $0.b) < ($1.a, $1.b) }, gaps: gaps)
+    }
+
+    /// Positionen: Kategorien außen im Kreis, Begriffe in der Mitte zwischen ihren Kategorien, Länder innen
+    static func layout(_ map: Map, size: CGSize) -> [String: CGPoint] {
+        let c = CGPoint(x: size.width / 2, y: size.height / 2)
+        let r = min(size.width, size.height) / 2 - 46
+        var pos: [String: CGPoint] = [:]
+        let cats = map.nodes.filter { $0.kind == .category }
+        for (i, n) in cats.enumerated() {
+            let a = Double(i) / Double(max(cats.count, 1)) * 2 * .pi - .pi / 2
+            pos[n.id] = CGPoint(x: c.x + r * cos(a), y: c.y + r * sin(a))
+        }
+        let concepts = map.nodes.filter { $0.kind == .concept }
+        for (i, n) in concepts.enumerated() {
+            let linked = map.edges.filter { $0.b == n.id && $0.a.hasPrefix("k:") }.compactMap { pos[$0.a] }
+            if linked.isEmpty {
+                let a = Double(i) / Double(max(concepts.count, 1)) * 2 * .pi
+                pos[n.id] = CGPoint(x: c.x + r * 0.55 * cos(a), y: c.y + r * 0.55 * sin(a))
+            } else {
+                // Mittelpunkt der Kategorien, etwas zur Mitte gezogen, leicht gestreut gegen Überlappen
+                let mx = linked.map(\.x).reduce(0, +) / Double(linked.count), my = linked.map(\.y).reduce(0, +) / Double(linked.count)
+                let jitter = Double(i % 3 - 1) * 18
+                pos[n.id] = CGPoint(x: c.x + (mx - c.x) * 0.62 + jitter, y: c.y + (my - c.y) * 0.62 + jitter * 0.6)
+            }
+        }
+        let countries = map.nodes.filter { $0.kind == .country }
+        for (i, n) in countries.enumerated() {
+            let a = Double(i) / Double(max(countries.count, 1)) * 2 * .pi + .pi / 7
+            pos[n.id] = CGPoint(x: c.x + r * 0.22 * cos(a), y: c.y + r * 0.22 * sin(a))
+        }
+        return pos
+    }
+}
+
+struct KnowledgeMapSection: View {
+    @Environment(AppModel.self) private var model
+    @Environment(NewsStore.self) private var news
+    @Environment(PackStore.self) private var packs
+    @Query private var highlights: [Highlight]
+    @Query private var notes: [Note]
+
+    private var activity: KnowledgeMap.Activity {
+        var a = KnowledgeMap.Activity()
+        a.opened = Set(History.shared.entries.filter { $0.value.progress > 0.2 || $0.value.done }.keys)
+        for s in news.stories { for art in s.articles where a.opened.contains(History.key(art.link)) { a.titles.append(art.title) } }
+        a.titles += Set(highlights.map(\.itemTitle)).sorted()
+        a.titles += notes.map { [$0.itemTitle ?? "", $0.title, $0.body].joined(separator: " ") }
+        a.titles += Glossary.shared.terms.map(\.term)
+        a.titles += packs.packs.filter { packs.progress($0).done > 0 }.map { ([$0.title] + $0.steps.map(\.title)).joined(separator: " ") }
+        return a
+    }
+
+    var body: some View {
+        let map = KnowledgeMap.build(activity)
+        VStack(alignment: .leading, spacing: 12) {
+            SectionHeader(title: "Wissenskarte", detail: "aus deinem Verlauf, Markierungen, Notizen und Glossar")
+            if map.isEmpty {
+                Text("Noch leer. Sobald du Lernquellen öffnest, markierst oder Begriffe sammelst, wächst hier dein Netz.")
+                    .font(Theme.sans(13)).foregroundStyle(Theme.mute)
+            } else {
+                KnowledgeMapCanvas(map: map).frame(height: 520)
+                    .background(Theme.raise.opacity(0.5), in: RoundedRectangle(cornerRadius: 14))
+                HStack(spacing: 16) {
+                    legend(Theme.accent, "Kategorie")
+                    legend(Theme.amber, "Begriff")
+                    legend(Theme.good, "Land")
+                    legend(Theme.faint, "Lücke (noch nichts gelernt)")
+                }
+            }
+            if !map.gaps.isEmpty {
+                Text("Lücken").font(Theme.sans(12, weight: .semibold)).foregroundStyle(Theme.mute).padding(.top, 4)
+                ForEach(map.gaps.prefix(4)) { c in
+                    if let r = c.resources.first {
+                        HStack(spacing: 8) {
+                            Text(c.title).font(Theme.sans(13, weight: .semibold)).frame(width: 130, alignment: .leading)
+                            Button { model.read(r.target) } label: { Text("Einstieg: \(r.title) (\(r.source))").lineLimit(1) }
+                                .buttonStyle(.plain).font(Theme.sans(12.5)).foregroundStyle(Theme.accent)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func legend(_ color: Color, _ text: String) -> some View {
+        HStack(spacing: 5) {
+            Circle().fill(color).frame(width: 9, height: 9)
+            Text(text).font(Theme.sans(11.5)).foregroundStyle(Theme.mute)
+        }
+    }
+}
+
+struct KnowledgeMapCanvas: View {
+    let map: KnowledgeMap.Map
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        GeometryReader { geo in
+            let pos = KnowledgeMap.layout(map, size: geo.size)
+            let maxW = Double(max(map.nodes.map(\.weight).max() ?? 1, 1))
+            ZStack {
+                Canvas { ctx, _ in
+                    for e in map.edges {
+                        guard let a = pos[e.a], let b = pos[e.b] else { continue }
+                        var p = Path(); p.move(to: a); p.addLine(to: b)
+                        ctx.stroke(p, with: .color(Theme.line), lineWidth: 1)
+                    }
+                }
+                ForEach(map.nodes) { n in
+                    if let p = pos[n.id] {
+                        let d = n.weight == 0 ? 12 : 12 + 26 * sqrt(Double(n.weight) / maxW)
+                        VStack(spacing: 3) {
+                            Circle()
+                                .fill(fill(n))
+                                .overlay(Circle().strokeBorder(n.weight == 0 ? Theme.faint : .clear, style: StrokeStyle(lineWidth: 1, dash: [3, 3])))
+                                .frame(width: d, height: d)
+                            Text(n.label).font(Theme.sans(n.kind == .category ? 11.5 : 10.5, weight: n.kind == .category ? .semibold : .regular))
+                                .foregroundStyle(n.weight == 0 ? Theme.faint : Theme.fg).lineLimit(1).fixedSize()
+                        }
+                        .position(p)
+                        .onTapGesture { tap(n) }
+                        .help(n.weight == 0 ? "\(n.label): noch nichts gelernt" : "\(n.label): \(n.weight)")
+                    }
+                }
+            }
+        }
+    }
+
+    private func fill(_ n: KnowledgeMap.Node) -> Color {
+        guard n.weight > 0 else { return .clear }
+        switch n.kind {
+        case .category: return n.color.map(hexColor) ?? Theme.accent
+        case .concept: return Theme.amber.opacity(0.85)
+        case .country: return Theme.good.opacity(0.8)
+        }
+    }
+
+    private func tap(_ n: KnowledgeMap.Node) {
+        switch n.kind {
+        case .category: model.learnCategoryID = String(n.id.dropFirst(2))
+        case .country:
+            model.newsFilter = NewsFilter(country: String(n.id.dropFirst(2)))
+            model.tab = .news
+        case .concept: break
+        }
+    }
+}
