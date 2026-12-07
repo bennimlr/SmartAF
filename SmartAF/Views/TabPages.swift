@@ -23,6 +23,7 @@ struct TodayView: View {
                 }
                 ReadLaterSection()
                 TermOfDayCard(date: context.date).id("begriff")
+                AustriaFocusSection().id("oesterreich")
                 OnThisDaySection(date: context.date)
             }
         }

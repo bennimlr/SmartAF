@@ -57,6 +57,7 @@ WAIT=20 shot personen-aktuell -tab lernen -learnCategory persoenlichkeiten -peop
 WAIT=12 shot personen-geschichte -tab lernen -learnCategory persoenlichkeiten -peopleMode geschichte
 WAIT=14 shot heute -tab heute
 WAIT=14 shot begriff -tab heute -scrollTo begriff
+WAIT=14 shot oesterreich -tab heute -scrollTo oesterreich
 shot lernen-kategorie -tab lernen -learnCategory geschichte
 WAIT=10 shot podcast -openURL "https://www.geschichte.fm/feed/mp3/"
 shot lernen -tab lernen
