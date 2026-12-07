@@ -48,6 +48,7 @@ struct FeedLoader {
             guard now.timeIntervalSince(date) <= maxAge else { return nil }
             var image = e.image.flatMap { URL(string: $0.replacingOccurrences(of: "&amp;", with: "&")) }
             if image?.scheme == "http" { image = URL(string: "https" + image!.absoluteString.dropFirst(4)) }
+            image = image.map(ImageSize.larger)
             return Article(id: Plain.canonical(link.absoluteString), title: title, summary: summary,
                            link: link, published: date, imageURL: image, feedID: feed.id, outletID: feed.outlet,
                            topic: feed.topic, language: feed.language, scope: feed.scope)

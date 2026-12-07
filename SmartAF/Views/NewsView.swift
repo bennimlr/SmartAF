@@ -209,13 +209,20 @@ struct TopGrid: View {
 struct StoryImage: View {
     let url: URL?
     var height: CGFloat
+    /// Artikelseite, von der bei zu kleinem Feed-Bild ein größeres geholt wird (nur für große Bilder)
+    var page: URL? = nil
 
     var body: some View {
         Rectangle().fill(Theme.line.opacity(0.5))
             .frame(height: height)
             .overlay {
                 if let url {
-                    CachedImage(url: url)
+                    // Große Bilder: schärfer dekodieren und bei Bedarf das Bild der Artikelseite nehmen
+                    if height >= 250 {
+                        CachedImage(url: url, maxPixel: 2400, page: page, minWidth: 1000)
+                    } else {
+                        CachedImage(url: url)
+                    }
                 } else {
                     Image(systemName: "newspaper").font(.system(size: 28)).foregroundStyle(Theme.faint)
                 }
@@ -253,7 +260,8 @@ struct HeroCard: View {
     let story: Story
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            StoryImage(url: story.articles.lazy.compactMap(\.imageURL).first, height: 320)
+            StoryImage(url: story.articles.lazy.compactMap(\.imageURL).first, height: 320,
+                       page: story.articles.first { $0.imageURL != nil }?.link)
             Byline(story: story)
             Text(story.lead.title).font(Theme.serif(30, weight: .bold)).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
             if !story.lead.summary.isEmpty {
