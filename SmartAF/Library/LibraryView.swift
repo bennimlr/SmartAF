@@ -4,7 +4,7 @@ import SwiftData
 /// Bibliothek: gespeicherte Artikel, Markierungen und eigene Notizen.
 struct LibraryView: View {
     enum Section: String, CaseIterable, Identifiable {
-        case saved = "Gespeichert", highlights = "Markierungen", notes = "Notizen", glossary = "Glossar", timeline = "Zeitleiste", stats = "Statistik", sources = "Quellen"
+        case saved = "Gespeichert", highlights = "Markierungen", notes = "Notizen", notebook = "Notizbuch", glossary = "Glossar", timeline = "Zeitleiste", stats = "Statistik", sources = "Quellen"
         var id: String { rawValue }
     }
 
@@ -38,6 +38,7 @@ struct LibraryView: View {
             case .saved: SavedList(query: query)
             case .highlights: HighlightList(query: query)
             case .notes: NotesView(query: query)
+            case .notebook: NotebookView(query: query)
             case .glossary: GlossaryView(query: query)
             case .timeline: LibraryTimeline(query: query)
             case .stats: ReadingStatsView()
@@ -278,6 +279,9 @@ enum DemoLibrary {
         lib.toggleSaved(t)
         History.shared.setDone(t.url, kind: .article, true)
         lib.highlight(t, quote: "Charlemagne was king of the Franks (768–814) and emperor (800–814).", note: "Kaiserkrönung 800 in Rom: Beginn des Heiligen Römischen Reichs?")
+        lib.highlight(t, quote: "He united the majority of Western and Central Europe and was the first recognised emperor to rule from western Europe since the fall of the Western Roman Empire.")
+        let pod = ReaderTarget(url: URL(string: "https://example.org/geschichte/karl.mp3")!, title: "GAG: Karl der Große und Aachen", source: "Geschichten aus der Geschichte", kind: .audio)
+        lib.highlight(pod, quote: "Aachen lag günstig zwischen den Kerngebieten des Reiches, und die warmen Quellen spielten eine Rolle.", note: "Mit der Haftnotiz zu Aachen vergleichen", timestamp: 1284)
         lib.newNote(body: "Fragen zur Karolingerzeit\nWie hat Karl der Große Bildung gefördert?")
         lib.newNote(body: "Aachen: warum gerade dort die Pfalz?", page: t, posY: 0.004, color: .rosa)
         let p = lib.newNote(body: "Lernplan Dezember\n– Kalter Krieg fertig\n– Börse Schritt 2\n– Statistik-Kurs anfangen", color: .gruen)
