@@ -99,4 +99,27 @@ try:
 except Exception as e:
     print('FAIL Geschichte', str(e)[:120])
 PY
+echo
+echo "Kennzahlen (Weltbank, IWF):"
+python3 - <<'PY'
+import json, re, urllib.request
+src = open('SmartAF/Views/CountryFacts.swift').read()
+def get(u):
+    req = urllib.request.Request(u, headers={'User-Agent': 'SmartAF/1.0 (private Lern-App fuer macOS)', 'Accept': 'application/json'})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        return json.load(r)
+for ind in re.findall(r'\.init\(id: "([A-Z.]+\.[A-Z0-9.]+)"', src):
+    try:
+        rows = get(f'https://api.worldbank.org/v2/country/all/indicator/{ind}?format=json&mrnev=1&per_page=500')[1]
+        at = [r for r in rows if r['country']['id'] == 'AT']
+        print('OK  ', ind, len(rows), 'Zeilen; AT:', at[0]['value'] if at else None, at[0]['date'] if at else None)
+    except Exception as e:
+        print('FAIL', ind, str(e)[:100])
+for ind in re.findall(r'\.init\(id: "([A-Z_]+)"', src):
+    try:
+        v = get(f'https://www.imf.org/external/datamapper/api/v1/{ind}')['values'][ind]
+        print('OK  ', ind, len(v), 'Länder; AUT:', {k: v['AUT'][k] for k in sorted(v.get('AUT', {}))[-3:]} if 'AUT' in v else None)
+    except Exception as e:
+        print('FAIL', ind, str(e)[:100])
+PY
 exit 0

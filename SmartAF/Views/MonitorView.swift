@@ -485,6 +485,7 @@ struct MonitorView: View {
                 Text("\(s.stories.count) Meldungen · \(s.reports) Berichte").font(Theme.sans(12.5)).foregroundStyle(Theme.mute)
                 SourceBadge(sources: Monitor.sources(s.outlets, catalog: news.catalog.outlet))
             }
+            CountryFactsCard(iso2: s.id, name: s.name)
             let leaders = PeopleStore.shared.leaders(of: s.id)
             if !leaders.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
