@@ -1,0 +1,12 @@
+package at.bennimlr.smartaf.ui.pages
+
+import androidx.compose.runtime.Composable
+import at.bennimlr.smartaf.ui.Page
+
+/** Zeigt die oberste geöffnete Seite. */
+@Composable
+fun PageHost(page: Page) {
+    when (page) {
+        Page.Settings -> SettingsPage()
+    }
+}
