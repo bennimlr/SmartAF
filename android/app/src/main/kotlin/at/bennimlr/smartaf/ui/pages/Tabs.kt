@@ -68,12 +68,3 @@ fun MonitorTab() {
         item { EmptyNote("Die Weltkarte folgt.") }
     }
 }
-
-@Composable
-fun BibliothekTab() {
-    TabPage {
-        item { PageHeader("Nur auf diesem Handy", "Bibliothek") }
-        item { EmptyNote("Gespeichertes, Markierungen und Notizen erscheinen hier.") }
-    }
-}
-
