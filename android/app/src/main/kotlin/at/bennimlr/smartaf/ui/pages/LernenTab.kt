@@ -122,10 +122,16 @@ fun LernenTab() {
             return@TabPage
         }
         item { OnThisDaySection(app.learn) }
+        item { PeopleOnThisDay() }
         item { SectionTitle("Kategorien") }
-        items(catalog.categories.chunked(2), key = { "c-" + it.first().id }) { row ->
+        // Persönlichkeiten zuerst, dann die 12 Kategorien, je zwei nebeneinander
+        val tiles: List<LearnCategory?> = listOf(null) + catalog.categories
+        items(tiles.chunked(2), key = { "c-" + (it.first()?.id ?: "people") }) { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                for (c in row) CategoryCard(c, Modifier.weight(1f)) { state.open(Page.Category(c.id)) }
+                for (c in row) {
+                    if (c == null) PeopleCard(Modifier.weight(1f)) { state.open(Page.People) }
+                    else CategoryCard(c, Modifier.weight(1f)) { state.open(Page.Category(c.id)) }
+                }
                 if (row.size == 1) Box(Modifier.weight(1f))
             }
         }
