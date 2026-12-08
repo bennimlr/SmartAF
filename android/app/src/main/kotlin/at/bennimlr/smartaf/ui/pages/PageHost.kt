@@ -10,6 +10,7 @@ fun PageHost(page: Page) {
         Page.Settings -> SettingsPage()
         is Page.Story -> StoryPage(page)
         is Page.Category -> CategoryPage(page)
+        Page.People -> PeoplePage()
         is Page.Reader -> at.bennimlr.smartaf.reader.ReaderPage(page)
     }
 }

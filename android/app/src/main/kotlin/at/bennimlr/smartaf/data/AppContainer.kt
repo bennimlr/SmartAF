@@ -27,6 +27,10 @@ class AppContainer(val context: Context) {
     /** Lernkatalog: 12 Kategorien, Lernquellen, Kalenderblatt-Feeds */
     val learning: LearningCatalog by lazy { runCatching { LearningCatalog.load(readData("learning.json")) }.getOrDefault(LearningCatalog()) }
     val learn by lazy { LearnStore(learning, scope) }
+    /** Persönlichkeiten (Wikidata) */
+    val people by lazy {
+        PeopleStore(context, runCatching { at.bennimlr.smartaf.core.People.loadFile(readData("persoenlichkeiten.json")) }.getOrDefault(at.bennimlr.smartaf.core.People.File()), scope)
+    }
     val prefs = Prefs(context)
     val sources = SourceSettings(prefs)
     val webPrefs = WebPrefs(prefs)

@@ -163,6 +163,7 @@ fun StoryPage(page: Page.Story) {
         }
         item { BackgroundSection(story, countries, Modifier.padding(start = 20.dp, end = 20.dp, top = 22.dp)) }
         item { LookupRow(Lookup.term(story.lead.title, countries), Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp)) }
+        item { MentionedPeople(story.articles.take(8).map { it.title }, Modifier.padding(start = 20.dp, end = 20.dp, top = 22.dp)) }
         item { HistorySection(story, Modifier.padding(start = 20.dp, end = 20.dp, top = 22.dp)) }
         if (story.articles.size > 1) {
             item { SectionTitle("Alle Berichte · ${story.articles.size}", Modifier.padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 6.dp)) }
