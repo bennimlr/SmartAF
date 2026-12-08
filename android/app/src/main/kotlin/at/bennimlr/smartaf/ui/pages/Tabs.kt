@@ -54,14 +54,6 @@ fun newsStatus(news: NewsStore): String {
 }
 
 @Composable
-fun LernenTab() {
-    TabPage {
-        item { PageHeader("12 Kategorien", "Lernen") }
-        item { EmptyNote("Lernkategorien, Thema des Tages und Lernpakete folgen.") }
-    }
-}
-
-@Composable
 fun MonitorTab() {
     TabPage {
         item { PageHeader("Nachrichtenlage", "Monitor") }

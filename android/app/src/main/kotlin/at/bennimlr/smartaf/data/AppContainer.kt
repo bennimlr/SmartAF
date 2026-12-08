@@ -2,7 +2,7 @@ package at.bennimlr.smartaf.data
 
 import android.content.Context
 import at.bennimlr.smartaf.core.Catalog
-import at.bennimlr.smartaf.core.Lookup
+import at.bennimlr.smartaf.core.LearningCatalog
 import at.bennimlr.smartaf.core.LookupSite
 import at.bennimlr.smartaf.core.SharedData
 import kotlinx.coroutines.CoroutineScope
@@ -23,7 +23,10 @@ class AppContainer(val context: Context) {
 
     val catalog: Catalog by lazy { Catalog.load(::readData) }
     /** Britannica und bpb zum Nachschlagen */
-    val lookup: List<LookupSite> by lazy { runCatching { Lookup.load(readData("learning.json")) }.getOrDefault(emptyList()) }
+    val lookup: List<LookupSite> get() = learning.lookup
+    /** Lernkatalog: 12 Kategorien, Lernquellen, Kalenderblatt-Feeds */
+    val learning: LearningCatalog by lazy { runCatching { LearningCatalog.load(readData("learning.json")) }.getOrDefault(LearningCatalog()) }
+    val learn by lazy { LearnStore(learning, scope) }
     val prefs = Prefs(context)
     val sources = SourceSettings(prefs)
     val webPrefs = WebPrefs(prefs)
