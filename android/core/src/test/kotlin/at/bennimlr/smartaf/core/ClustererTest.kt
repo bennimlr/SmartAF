@@ -44,3 +44,20 @@ class ClustererTest {
         assertEquals(LeaningBucket.MITTE_LINKS, LeaningBucket.of(-0.33))
     }
 }
+
+class StoryArchiveTest {
+    private val day = 86_400_000L
+    private val now = 1_800_000_000_000L
+    private fun story(id: String, title: String, at: Long) =
+        Story(id, listOf(Article(id, title, "", id, at, null, "f", "orf")))
+
+    @Test fun findsEarlierReports() {
+        TestData.shared
+        val arch = StoryArchive()
+        // viele andere Meldungen, damit Stichwörter selten sind
+        val filler = (1..200).map { story("f$it", "Allerlei Meldung Nummer$it Wetter$it", now - 5 * day) }
+        arch.record(filler + story("old", "Pflegereform: Länder streiten über Finanzierung", now - 3 * day), now - 3 * day)
+        val h = arch.history(story("new", "Pflegereform beschlossen, Finanzierung bleibt offen", now), limit = 5)
+        assertEquals(listOf("old"), h.map { it.id })
+    }
+}

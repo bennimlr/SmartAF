@@ -8,5 +8,6 @@ import at.bennimlr.smartaf.ui.Page
 fun PageHost(page: Page) {
     when (page) {
         Page.Settings -> SettingsPage()
+        is Page.Story -> StoryPage(page)
     }
 }
