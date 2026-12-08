@@ -29,10 +29,12 @@ class AppContainer(val context: Context) {
     val webPrefs = WebPrefs(prefs)
     val archive = ArchiveStore(context, scope)
     val pageImages = PageImages(scope)
+    val library by lazy { LibraryStore(context, scope) }
     val news: NewsStore by lazy {
         NewsStore(catalog, ArticleCache(context), sources, scope).also { n ->
             sources.onChange = { n.sourcesChanged() }
             n.onStories = { archive.record(it) }
+            n.isHidden = { library.isHidden(it) }
         }
     }
 }

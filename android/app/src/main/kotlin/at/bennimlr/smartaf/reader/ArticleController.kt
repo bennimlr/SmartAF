@@ -32,7 +32,7 @@ class ArticleController(
 ) : Retained {
     enum class Mode { READER, WEB }
 
-    val webView: WebView = WebSetup.make(context)
+    val webView: SmartWebView = WebSetup.make(context)
     var mode by mutableStateOf(Mode.READER); private set
     var loading by mutableStateOf(true); private set
     var failed by mutableStateOf<String?>(null); private set
@@ -47,8 +47,13 @@ class ArticleController(
     var onPdf: (String) -> Unit = {}
     /** Wie weit gelesen (0 … 1) */
     var onProgress: (Double) -> Unit = {}
-    /** Nach dem Darstellen (Markierungen wieder anzeigen) */
-    var onRendered: () -> Unit = {}
+    /** Gespeicherte Markierungen dieser Seite (werden nach dem Darstellen wieder eingefärbt) */
+    var quotes: () -> List<String> = { emptyList() }
+    /** Haftnotizen dieser Seite */
+    var stickies: () -> List<PageScripts.Sticky> = { emptyList() }
+    var stickiesVisible = true
+    /** Zettel geändert: id, neuer Text, neue Position, gelöscht */
+    var onSticky: (id: String, text: String?, y: Double?, deleted: Boolean) -> Unit = { _, _, _, _ -> }
 
     private var extracted: Extracted? = null
     private var byline: String? = null
@@ -71,6 +76,14 @@ class ArticleController(
     private inner class Bridge {
         @JavascriptInterface fun hide(selector: String) {
             webView.post { web.hide(webView.url ?: url, selector); hiddenCount = web.hidden(webView.url ?: url).size }
+        }
+        @JavascriptInterface fun sticky(json: String) {
+            val o = runCatching { Json.parseToJsonElement(json) as? JsonObject }.getOrNull() ?: return
+            val id = o["id"]?.jsonPrimitive?.contentOrNull ?: return
+            val text = o["text"]?.jsonPrimitive?.contentOrNull
+            val y = o["y"]?.jsonPrimitive?.contentOrNull?.toDoubleOrNull()
+            val del = o["del"]?.jsonPrimitive?.contentOrNull == "true"
+            webView.post { onSticky(id, text, y, del) }
         }
         @JavascriptInterface fun progress(f: Double) {
             webView.post { if (mode == Mode.READER || onStartPage()) onProgress(f) }
@@ -107,12 +120,14 @@ class ArticleController(
                     webView.evaluateJavascript(Scripts.PROGRESS, null)
                     loading = false
                     title = view.title ?: title
+                    renderStickies()
                 }
                 rendering -> {
                     rendering = false
                     loading = false
                     webView.evaluateJavascript(Scripts.PROGRESS, null)
-                    onRendered()
+                    installMarks()
+                    renderStickies()
                 }
                 extracted == null && !extracting -> extract()
             }
@@ -155,6 +170,7 @@ class ArticleController(
         webView.evaluateJavascript(Scripts.PROGRESS, null)
         loading = false
         title = webView.title ?: title
+        renderStickies()
     }
 
     private fun render() {
@@ -184,6 +200,32 @@ class ArticleController(
     }
 
     fun canGoBackInPage(): Boolean = mode == Mode.WEB && webStart >= 0 && webView.copyBackForwardList().currentIndex > webStart
+
+    // Markieren und Haftnotizen
+
+    private fun installMarks() {
+        webView.evaluateJavascript(PageScripts.MARK, null)
+        for (q in quotes()) webView.evaluateJavascript("window.smartaf.mark(${Scripts.js(q)})", null)
+    }
+
+    /** Markiert die Auswahl (im Lesemodus farbig) und gibt den Text zurück */
+    fun markSelection(done: (String?) -> Unit) {
+        val js = if (mode == Mode.READER && extracted != null) "window.smartaf ? window.smartaf.markSelection() : window.getSelection().toString()"
+        else "window.getSelection().toString()"
+        webView.evaluateJavascript(js) { done(Scripts.result(it)?.trim()?.takeIf { s -> s.isNotEmpty() }) }
+    }
+
+    /** Zettel neu zeichnen; auf der Webseite nur auf der Ausgangsseite, nicht auf weitergeklickten Seiten */
+    fun renderStickies(focus: String? = null) {
+        val items = if (mode == Mode.READER || onStartPage()) stickies() else emptyList()
+        webView.evaluateJavascript(PageScripts.STICKIES, null)
+        webView.evaluateJavascript(PageScripts.render(items, stickiesVisible, focus), null)
+    }
+
+    /** Wo eine neue Haftnotiz hinkommt (Anteil der Seitenhöhe) */
+    fun stickyPosition(done: (Double) -> Unit) {
+        webView.evaluateJavascript(PageScripts.CENTER) { done(Scripts.result(it)?.toDoubleOrNull() ?: 0.1) }
+    }
 
     // Ablenkungen ausblenden
 
@@ -220,7 +262,8 @@ class ArticleController(
     }
 
     override fun close() {
-        onLink = {}; onPdf = {}; onProgress = {}; onRendered = {}
+        onLink = {}; onPdf = {}; onProgress = {}; quotes = { emptyList() }; stickies = { emptyList() }; onSticky = { _, _, _, _ -> }
+        webView.selectionActions = emptyList()
         webView.removeJavascriptInterface("SmartAFReader")
         WebSetup.destroyLater(webView)
     }

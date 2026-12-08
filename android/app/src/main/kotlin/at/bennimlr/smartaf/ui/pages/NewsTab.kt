@@ -65,7 +65,8 @@ fun NewsTab() {
         region = region?.let { r -> Region.entries.firstOrNull { it.name == r } },
         country = country, outlet = outlet,
     )
-    val list = remember(news.stories, filter) {
+    val hidden = app.library.hidden
+    val list = remember(news.stories, filter, hidden) {
         news.filtered(filter).sortedByDescending { at.bennimlr.smartaf.core.Desk.score(it, System.currentTimeMillis()) }.take(80)
     }
 

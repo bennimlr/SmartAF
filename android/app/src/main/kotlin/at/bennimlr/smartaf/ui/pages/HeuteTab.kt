@@ -49,8 +49,9 @@ fun HeuteTab() {
     val news = app.news
     var query by rememberSaveable { mutableStateOf("") }
     val open: (Story) -> Unit = { state.open(Page.Story(it.id, it.lead.id)) }
-    val top = remember(news.stories) { news.top(limit = 5) }
-    val breaking = remember(news.stories) { news.breaking().take(3) }
+    val hidden = app.library.hidden
+    val top = remember(news.stories, hidden) { news.top(limit = 5) }
+    val breaking = remember(news.stories, hidden) { news.breaking().take(3) }
 
     TabPage {
         item { PageHeader(todayKicker(), greeting()) { SettingsButton() } }
@@ -87,6 +88,20 @@ fun HeuteTab() {
             if (top.size > 1) {
                 item { SectionTitle("Top-Meldungen", action = "Alle News") { state.select(Tab.NEWS) } }
                 items(top.drop(1), key = { "t-" + it.id }) { s -> StoryRow(s, app.catalog) { open(s) } }
+            }
+        }
+        // Später lesen: bis zu drei gespeicherte, noch nicht fertige Stücke
+        val later = app.library.data.saved.filter { app.library.entry(it.url)?.done != true }.take(3)
+        if (later.isNotEmpty()) {
+            item { SectionTitle("Später lesen", action = "Bibliothek") { state.select(Tab.BIBLIOTHEK) } }
+            items(later, key = { "l-" + it.url }) { item ->
+                Column(
+                    Modifier.fillMaxWidth().clickable { state.open(Page.Reader(item.url, item.title, item.source, item.kind)) }.padding(vertical = 4.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Kicker(item.source ?: at.bennimlr.smartaf.core.ReaderKind.host(item.url))
+                    Text(item.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
             }
         }
     }

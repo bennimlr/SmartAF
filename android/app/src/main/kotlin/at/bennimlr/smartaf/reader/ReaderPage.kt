@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -84,6 +85,8 @@ import at.bennimlr.smartaf.ui.share
 /** Lesen, Ansehen, Anhören in der App: Artikel (Lesemodus/Webseite), PDF, YouTube, Podcast-Folge, Podcast-Feed. */
 @Composable
 fun ReaderPage(page: Page.Reader) {
+    val app = LocalApp.current
+    LaunchedEffect(page.url) { app.library.opened(page.url, page.kind, page.source) }
     when (page.kind) {
         ReaderKind.ARTICLE -> ArticleReader(page)
         ReaderKind.PDF -> PdfReader(page)
@@ -110,10 +113,21 @@ fun ReaderBar(
             IconButton(onClick = { state.back() }) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Zurück") }
             Kicker(page.source ?: ReaderKind.host(page.url), C.mute, Modifier.weight(1f))
             actions()
+            LibraryActions(page, title)
             Box {
                 IconButton(onClick = { open = true }) { Icon(Icons.Outlined.MoreVert, contentDescription = "Mehr") }
                 DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
                     menu { open = false }
+                    val app = LocalApp.current
+                    val fav = remember(page.url) {
+                        at.bennimlr.smartaf.core.FavoriteSources.source(page.url, page.source, app.catalog.outlets.values.firstOrNull { o -> o.name == page.source }, System.currentTimeMillis())
+                    }
+                    if (fav != null && page.kind != ReaderKind.AUDIO) {
+                        val on = app.library.isFavorite(fav.id)
+                        DropdownMenuItem(text = { Text(if (on) "Aus Lieblingsquellen entfernen" else "Zu Lieblingsquellen: ${fav.name}") }, onClick = {
+                            open = false; app.library.toggleFavorite(fav)
+                        })
+                    }
                     DropdownMenuItem(text = { Text("Teilen") }, onClick = {
                         open = false; share(context, title.ifEmpty { page.title }, page.url)
                     })
@@ -136,13 +150,35 @@ private fun ArticleReader(page: Page.Reader) {
     val context = LocalContext.current
     val dark = isSystemInDarkTheme()
     val c = state.keep(page) { ArticleController(context, page.url, app.webPrefs, dark) }
+    val lib = app.library
+    var sheet by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf<at.bennimlr.smartaf.core.Highlight?>(null) }
+    var stickiesOn by rememberSaveable { mutableStateOf(app.prefs.bool("showStickies", true)) }
+    val pageTitle = c.title.ifEmpty { page.title }
     c.onLink = { link -> state.open(Page.Reader(link)) }
     c.onPdf = { link -> state.replaceTop(Page.Reader(link, page.title, page.source, ReaderKind.PDF)) }
+    c.onProgress = { f -> lib.progress(page.url, ReaderKind.ARTICLE, f) }
+    c.quotes = { lib.highlights(page.url).map { it.quote } }
+    c.stickies = { lib.notes(page.url).filter { it.isSticky }.map { PageScripts.Sticky(it.id, it.body, it.posY ?: 0.0, it.color.hex) } }
+    c.stickiesVisible = stickiesOn
+    c.onSticky = { id, text, y, deleted ->
+        val n = lib.note(id)
+        if (n != null) {
+            if (deleted) lib.deleteNote(id)
+            else lib.updateNote(n.copy(body = text ?: n.body, posY = y ?: n.posY))
+        }
+    }
+    c.webView.selectionActions = listOf(
+        "Markieren" to { done -> c.markSelection { t -> if (t != null) lib.highlight(page.url, pageTitle, page.source, ReaderKind.ARTICLE, t); done() } },
+        "Markieren mit Notiz" to { done ->
+            c.markSelection { t -> if (t != null) editing = lib.highlight(page.url, pageTitle, page.source, ReaderKind.ARTICLE, t); done() }
+        },
+    )
     BackHandler(enabled = c.picking || c.canGoBackInPage()) {
         if (c.picking) c.stopPicking() else c.goBackInPage()
     }
     Column(Modifier.fillMaxSize().background(C.bg)) {
-        ReaderBar(page, c.title, actions = {
+        ReaderBar(page, pageTitle, actions = {
             if (c.mode == ArticleController.Mode.WEB) {
                 IconButton(onClick = { if (c.picking) c.stopPicking() else c.startPicking() }) {
                     Icon(Icons.Outlined.VisibilityOff, contentDescription = "Ablenkungen ausblenden", tint = if (c.picking) C.accent else C.mute)
@@ -170,6 +206,9 @@ private fun ArticleReader(page: Page.Reader) {
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             AndroidView(factory = { WebSetup.detach(c.webView) }, modifier = Modifier.fillMaxSize())
+            if (!c.loading && !c.picking) {
+                NoteFab(lib.highlights(page.url).size + lib.notes(page.url).size, { sheet = true }, Modifier.align(Alignment.BottomEnd).padding(18.dp))
+            }
             if (c.loading && c.mode == ArticleController.Mode.READER) {
                 Column(Modifier.fillMaxSize().background(C.bg), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                     CircularProgressIndicator(color = C.accent)
@@ -185,6 +224,21 @@ private fun ArticleReader(page: Page.Reader) {
             }
         }
     }
+    if (sheet) {
+        PageNotesSheet(
+            page, pageTitle, onDismiss = { sheet = false },
+            onAddSticky = {
+                c.stickyPosition { y ->
+                    val n = lib.newNote(url = page.url, itemTitle = pageTitle, posY = y)
+                    stickiesOn = true; c.stickiesVisible = true; app.prefs.putBool("showStickies", true)
+                    c.renderStickies(focus = n.id)
+                }
+            },
+            stickiesVisible = stickiesOn,
+            onToggleStickies = { on -> stickiesOn = on; c.stickiesVisible = on; app.prefs.putBool("showStickies", on); c.renderStickies() },
+        )
+    }
+    editing?.let { h -> HighlightEditor(h) { editing = null } }
 }
 
 // MARK: PDF
@@ -204,6 +258,10 @@ private fun PdfReader(page: Page.Reader) {
             else -> BoxWithConstraints(Modifier.fillMaxSize()) {
                 val px = with(LocalDensity.current) { maxWidth.toPx() }.toInt()
                 val list = rememberLazyListState()
+                val lib = LocalApp.current.library
+                LaunchedEffect(list.firstVisibleItemIndex, c.pageCount) {
+                    if (c.pageCount > 0 && list.firstVisibleItemIndex > 0) lib.progress(page.url, ReaderKind.PDF, (list.firstVisibleItemIndex + 1).toDouble() / c.pageCount)
+                }
                 LazyColumn(state = list, contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     item { Text(page.title.ifEmpty { "PDF" } + " · ${c.pageCount} Seiten", style = MaterialTheme.typography.labelMedium, color = C.mute) }
                     items(c.pageCount) { i ->
@@ -226,8 +284,14 @@ private fun VideoReader(page: Page.Reader) {
     val state = LocalState.current
     val context = LocalContext.current
     val id = Transcript.youtubeId(page.url) ?: ""
-    val start = Regex("[?&]t=(\\d+)").find(page.url)?.groupValues?.get(1)?.toIntOrNull()
+    val lib = LocalApp.current.library
+    val resume = lib.entry(page.url)?.takeIf { !it.done }?.position?.toInt()?.takeIf { it > 10 }
+    val start = Regex("[?&]t=(\\d+)").find(page.url)?.groupValues?.get(1)?.toIntOrNull() ?: resume
     val c = state.keep(page) { VideoController(context, id, start) }
+    var sheet by remember { mutableStateOf(false) }
+    LaunchedEffect(c.time.toInt() / 5) {
+        if (c.duration > 0 && c.time > 1) lib.progress(page.url, ReaderKind.VIDEO, c.time / c.duration, c.time)
+    }
     val full = c.fullscreen
     if (full != null) {
         BackHandler { c.exitFullscreen() }
@@ -251,6 +315,8 @@ private fun VideoReader(page: Page.Reader) {
         )
         TranscriptPanel(
             lines = c.transcript, time = c.time, onSeek = c::seek,
+            onMark = { l -> lib.highlight(page.url, c.title.ifEmpty { page.title }, page.source, ReaderKind.VIDEO, l.text, l.start) },
+            onNotes = { sheet = true }, noteCount = lib.highlights(page.url).size + lib.notes(page.url).size,
             note = when {
                 c.transcript.isNotEmpty() -> "Untertitelspur des Videos" + (if (c.tracks.orEmpty().firstOrNull { it.code == c.trackLang }?.auto == true) " (automatisch erstellt)" else "")
                 c.tracks?.isEmpty() == true -> "Dieses Video hat keine Untertitel, daher kein Transkript."
@@ -259,6 +325,7 @@ private fun VideoReader(page: Page.Reader) {
             modifier = Modifier.weight(1f),
         )
     }
+    if (sheet) PageNotesSheet(page, c.title, onDismiss = { sheet = false }, onSeek = c::seek)
 }
 
 // MARK: Audio
@@ -266,7 +333,14 @@ private fun VideoReader(page: Page.Reader) {
 @Composable
 private fun AudioReader(page: Page.Reader) {
     val state = LocalState.current
-    val c = state.keep(page) { AudioController(page.url, page.transcript) }
+    val lib = LocalApp.current.library
+    val c = state.keep(page) {
+        AudioController(page.url, page.transcript, lib.entry(page.url)?.takeIf { !it.done }?.position ?: 0.0)
+    }
+    var sheet by remember { mutableStateOf(false) }
+    LaunchedEffect(c.time.toInt() / 5) {
+        if (c.duration > 0 && c.time > 1) lib.progress(page.url, ReaderKind.AUDIO, c.time / c.duration, c.time)
+    }
     Column(Modifier.fillMaxSize().background(C.bg)) {
         ReaderBar(page)
         Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -303,6 +377,8 @@ private fun AudioReader(page: Page.Reader) {
         HorizontalDivider(color = C.line)
         TranscriptPanel(
             lines = c.transcript, time = c.time, onSeek = c::seek,
+            onMark = { l -> lib.highlight(page.url, page.title, page.source, ReaderKind.AUDIO, l.text, l.start) },
+            onNotes = { sheet = true }, noteCount = lib.highlights(page.url).size + lib.notes(page.url).size,
             note = when (c.transcriptState) {
                 true -> "Transkript vom Podcast mitgeliefert"
                 false -> "Zu dieser Folge liefert der Podcast kein Transkript."
@@ -311,11 +387,23 @@ private fun AudioReader(page: Page.Reader) {
             modifier = Modifier.weight(1f),
         )
     }
+    if (sheet) PageNotesSheet(page, page.title, onDismiss = { sheet = false }, onSeek = c::seek)
 }
 
 /** Mitlaufendes Transkript: aktuelle Zeile hervorgehoben, antippen springt hin, Suche filtert. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-fun TranscriptPanel(lines: List<TranscriptLine>, time: Double, onSeek: (Double) -> Unit, note: String, modifier: Modifier = Modifier) {
+fun TranscriptPanel(
+    lines: List<TranscriptLine>,
+    time: Double,
+    onSeek: (Double) -> Unit,
+    note: String,
+    modifier: Modifier = Modifier,
+    onMark: ((TranscriptLine) -> Unit)? = null,
+    onNotes: (() -> Unit)? = null,
+    noteCount: Int = 0,
+) {
+    val marked = remember { androidx.compose.runtime.mutableStateListOf<Double>() }
     var query by rememberSaveable { mutableStateOf("") }
     var follow by rememberSaveable { mutableStateOf(true) }
     val shown = remember(lines, query) { Transcript.search(lines, query) }
@@ -327,6 +415,13 @@ fun TranscriptPanel(lines: List<TranscriptLine>, time: Double, onSeek: (Double) 
     Column(modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Kicker("Transkript", C.mute, Modifier.weight(1f))
+            if (onNotes != null) {
+                Text(
+                    if (noteCount > 0) "Notizen ($noteCount)" else "Notizen", style = MaterialTheme.typography.labelMedium, color = C.accent,
+                    modifier = Modifier.clickable(onClick = onNotes).padding(4.dp),
+                )
+                Spacer(Modifier.width(8.dp))
+            }
             if (lines.isNotEmpty()) {
                 Text(
                     if (follow) "Mitlaufen an" else "Mitlaufen aus", style = MaterialTheme.typography.labelMedium,
@@ -339,9 +434,14 @@ fun TranscriptPanel(lines: List<TranscriptLine>, time: Double, onSeek: (Double) 
         LazyColumn(state = list, contentPadding = PaddingValues(start = 8.dp, end = 8.dp, bottom = 40.dp)) {
             itemsIndexed(shown) { i, l ->
                 val on = query.isBlank() && i == current
+                val isMarked = l.start in marked
                 Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(if (on) C.accentSoft else Color.Transparent)
-                        .clickable { onSeek(l.start) }.padding(horizontal = 8.dp, vertical = 6.dp),
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp))
+                        .background(if (isMarked) C.amberSoft else if (on) C.accentSoft else Color.Transparent)
+                        .combinedClickable(
+                            onClick = { onSeek(l.start) },
+                            onLongClick = onMark?.let { m -> { m(l); marked.add(l.start) } },
+                        ).padding(horizontal = 8.dp, vertical = 6.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Text(Transcript.clock(l.start), style = MaterialTheme.typography.labelSmall, color = C.accent, modifier = Modifier.width(52.dp))

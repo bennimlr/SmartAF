@@ -2,6 +2,14 @@ package at.bennimlr.smartaf.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -65,12 +73,24 @@ fun SourceCount(n: Int) {
     )
 }
 
-/** Eine Meldung in der Liste: Medium, Zeit, Titel, Anriss, Quellen-Zähler, Bild rechts. */
+/** Eine Meldung in der Liste: Medium, Zeit, Titel, Anriss, Quellen-Zähler, Bild rechts. Lange drücken: ausblenden. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun StoryRow(story: Story, catalog: Catalog, onClick: () -> Unit) {
     val lead = story.lead
     val outlet = catalog.outlet(lead.outletId)
-    Column(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+    val lib = LocalApp.current.library
+    var menu by remember { mutableStateOf(false) }
+    val read = story.articles.any { lib.entry(it.link)?.done == true }
+    Box {
+    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+        DropdownMenuItem(text = { Text("Meldung ausblenden") }, onClick = { menu = false; lib.hide(story) })
+        DropdownMenuItem(
+            text = { Text(if (lib.isSaved(lead.link)) "Nicht mehr merken" else "Für später speichern") },
+            onClick = { menu = false; lib.toggleSaved(lead.link, lead.title, outlet?.name, at.bennimlr.smartaf.core.ReaderKind.guess(lead.link)) },
+        )
+    }
+    Column(Modifier.fillMaxWidth().combinedClickable(onClick = onClick, onLongClick = { menu = true })) {
         Row(Modifier.padding(vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -84,6 +104,8 @@ fun StoryRow(story: Story, catalog: Catalog, onClick: () -> Unit) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     SourceCount(story.outletIds.size)
                     LeaningMini(outlet?.leaning?.let { LeaningBucket.of(it.value) })
+                    if (read) Text("✓ Gelesen", style = MaterialTheme.typography.labelSmall, color = C.good)
+                    if (lib.isSaved(lead.link)) Text("Gespeichert", style = MaterialTheme.typography.labelSmall, color = C.accent)
                 }
             }
             lead.imageUrl?.let { url ->
@@ -94,6 +116,7 @@ fun StoryRow(story: Story, catalog: Catalog, onClick: () -> Unit) {
             }
         }
         HorizontalDivider(color = C.line)
+    }
     }
 }
 

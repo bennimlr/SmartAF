@@ -142,7 +142,7 @@ fun StoryPage(page: Page.Story) {
                 if (current.summary.isNotEmpty()) Text(current.summary, style = MaterialTheme.typography.bodyLarge)
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     Button(
-                        onClick = { open(current.link, current.title) },
+                        onClick = { state.open(Page.Reader(current.link, current.title, outlet?.name)) },
                         colors = ButtonDefaults.buttonColors(containerColor = C.accent),
                     ) {
                         Icon(Icons.AutoMirrored.Outlined.MenuBook, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -233,6 +233,9 @@ private fun OutletSwitcher(story: Story, current: Article, catalog: Catalog, onP
                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal),
                     color = if (on) C.accent else C.fg,
                 )
+                if (LocalApp.current.library.entry(a.link)?.done == true) {
+                    Text("✓", style = MaterialTheme.typography.labelSmall, color = C.good)
+                }
             }
         }
     }
