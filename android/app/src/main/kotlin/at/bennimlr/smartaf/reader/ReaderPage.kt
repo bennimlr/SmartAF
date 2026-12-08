@@ -173,6 +173,16 @@ private fun ArticleReader(page: Page.Reader) {
         "Markieren mit Notiz" to { done ->
             c.markSelection { t -> if (t != null) editing = lib.highlight(page.url, pageTitle, page.source, ReaderKind.ARTICLE, t); done() }
         },
+        "Ins Glossar" to { done ->
+            c.selection { t ->
+                val term = t?.let { lib.addTerm(it, page.url, pageTitle) }
+                android.widget.Toast.makeText(
+                    context, if (term != null) "Im Glossar: ${term.term}" else "Für das Glossar höchstens sechs Wörter markieren",
+                    android.widget.Toast.LENGTH_SHORT,
+                ).show()
+                done()
+            }
+        },
     )
     BackHandler(enabled = c.picking || c.canGoBackInPage()) {
         if (c.picking) c.stopPicking() else c.goBackInPage()

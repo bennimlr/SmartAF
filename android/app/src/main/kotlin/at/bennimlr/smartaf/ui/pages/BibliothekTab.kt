@@ -61,9 +61,10 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
-/** Bereiche der Bibliothek (Glossar, Zeitleiste und Statistik kommen in Schritt 7 dazu) */
+/** Bereiche der Bibliothek (wie am Mac) */
 enum class LibrarySection(val title: String) {
-    GESPEICHERT("Gespeichert"), MARKIERUNGEN("Markierungen"), NOTIZEN("Pinnwand"), QUELLEN("Quellen"), AUSGEBLENDET("Ausgeblendet")
+    GESPEICHERT("Gespeichert"), MARKIERUNGEN("Markierungen"), NOTIZEN("Pinnwand"), GLOSSAR("Glossar"),
+    ZEITLEISTE("Zeitleiste"), STATISTIK("Statistik"), QUELLEN("Quellen"), AUSGEBLENDET("Ausgeblendet")
 }
 
 /** Suche ohne Groß-/Kleinschreibung und Akzente */
@@ -101,6 +102,9 @@ fun BibliothekTab() {
                 LibrarySection.GESPEICHERT -> SavedList(query)
                 LibrarySection.MARKIERUNGEN -> HighlightList(query)
                 LibrarySection.NOTIZEN -> NoteBoard(query)
+                LibrarySection.GLOSSAR -> GlossaryList(query)
+                LibrarySection.ZEITLEISTE -> TimelineList(query)
+                LibrarySection.STATISTIK -> StatsView()
                 LibrarySection.QUELLEN -> FavoriteList(query)
                 LibrarySection.AUSGEBLENDET -> HiddenList()
             }
