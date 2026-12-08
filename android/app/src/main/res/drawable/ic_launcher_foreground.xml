@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Zeitungsseite mit Textzeilen und einer markierten Zeile (wie das Mac-Logo, vereinfacht) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFFFFF" android:strokeColor="#1D1C1A" android:strokeWidth="2.5"
+        android:pathData="M34,28h40a4,4 0 0 1 4,4v44a4,4 0 0 1 -4,4h-40a4,4 0 0 1 -4,-4v-44a4,4 0 0 1 4,-4z" />
+    <path android:fillColor="#1D1C1A" android:pathData="M37,35h34v6h-34z" />
+    <path android:fillColor="#EBB24A" android:pathData="M37,48h28v5h-28z" />
+    <path android:fillColor="#77726A" android:pathData="M37,50h26v1.6h-26z" />
+    <path android:fillColor="#77726A" android:pathData="M37,58h34v1.6h-34z" />
+    <path android:fillColor="#77726A" android:pathData="M37,64h34v1.6h-34z" />
+    <path android:fillColor="#77726A" android:pathData="M37,70h22v1.6h-22z" />
+</vector>
