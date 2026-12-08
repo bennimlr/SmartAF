@@ -28,6 +28,9 @@ sealed interface Page {
     val showsTabs: Boolean get() = true
 
     data object Settings : Page
+
+    /** Eine Meldung; [article] = gewählter Bericht (Zeitung), sonst der führende */
+    data class Story(val id: String, val article: String? = null) : Page
 }
 
 /** Wo man in der App gerade ist. Der Tab bleibt nach einem Neustart erhalten. */
@@ -45,6 +48,11 @@ class AppState(private val container: AppContainer) {
     }
 
     fun open(p: Page) { pages.add(p) }
+
+    /** Ersetzt die oberste Seite (z. B. anderen Bericht derselben Meldung wählen) */
+    fun replaceTop(p: Page) {
+        if (pages.isEmpty()) pages.add(p) else pages[pages.lastIndex] = p
+    }
 
     /** Einen Schritt zurück. Gibt false zurück, wenn nichts mehr offen ist (dann schließt Android die App). */
     fun back(): Boolean {

@@ -43,28 +43,6 @@ fun SettingsButton() {
     IconButton(onClick = { state.open(Page.Settings) }) { Icon(Icons.Outlined.Settings, contentDescription = "Einstellungen") }
 }
 
-@Composable
-fun HeuteTab() {
-    var query by rememberSaveable { mutableStateOf("") }
-    TabPage {
-        item { PageHeader(todayKicker(), greeting()) { SettingsButton() } }
-        item { SearchField(query, { query = it }, "Suchen in News, Lernen, Notizen") }
-        item { EmptyNote("Hier erscheinen das Thema des Tages, „An diesem Tag“ und „Später lesen“.") }
-    }
-}
-
-@Composable
-fun NewsTab() {
-    val news = LocalApp.current.news
-    TabPage {
-        item { PageHeader(newsStatus(news), "News") { SettingsButton() } }
-        if (news.stories.isEmpty()) item { EmptyNote(if (news.phase == NewsStore.Phase.FAILED) "Keine Verbindung. Ziehe später nochmal." else "Meldungen werden geladen …") }
-        items(news.top(limit = 30), key = { it.id }) { s ->
-            Text(s.lead.title, style = MaterialTheme.typography.titleMedium)
-        }
-    }
-}
-
 /** „412 Meldungen aus 61 Feeds · 14:05“ */
 fun newsStatus(news: NewsStore): String {
     val time = news.updated?.let {

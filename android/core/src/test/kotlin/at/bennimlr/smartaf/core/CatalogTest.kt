@@ -35,3 +35,15 @@ class CatalogTest {
         assertEquals(list.sortedWith(compareBy({ it.country }, { it.name })), list)
     }
 }
+
+class LookupTest {
+    @Test
+    fun sitesAndTerm() {
+        TestData.shared
+        val sites = Lookup.load(TestData.read("learning.json"))
+        kotlin.test.assertTrue(sites.any { it.name == "Britannica" })
+        kotlin.test.assertTrue(sites.first().url("Kalter Krieg").contains("Kalter+Krieg"))
+        kotlin.test.assertEquals("Frankreich", Lookup.term("Wahl in Paris", listOf("FR")))
+        kotlin.test.assertEquals("Zentralbank", Lookup.term("Die Zentralbank senkt Zinsen", emptyList()))
+    }
+}
