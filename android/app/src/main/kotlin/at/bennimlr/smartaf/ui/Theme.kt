@@ -74,8 +74,8 @@ private fun typography(c: SmartColors) = Typography(
 )
 
 @Composable
-fun SmartAFTheme(content: @Composable () -> Unit) {
-    val dark = isSystemInDarkTheme()
+fun SmartAFTheme(forceDark: Boolean = false, content: @Composable () -> Unit) {
+    val dark = forceDark || isSystemInDarkTheme()
     val c = if (dark) DarkColors else LightColors
     val scheme = if (dark) {
         darkColorScheme(
