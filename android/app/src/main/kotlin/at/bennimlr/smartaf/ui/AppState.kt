@@ -33,6 +33,9 @@ sealed interface Page {
     /** Eine Meldung; [article] = gewählter Bericht (Zeitung), sonst der führende */
     data class Story(val id: String, val article: String? = null) : Page
 
+    /** Eine Lernkategorie mit ihren Quellen */
+    data class Category(val id: String) : Page
+
     /** Etwas zum Lesen, Ansehen oder Anhören in der App. [transcript] = mitgeliefertes Podcast-Transkript */
     data class Reader(
         val url: String,

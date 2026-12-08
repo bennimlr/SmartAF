@@ -161,7 +161,8 @@ fun StoryPage(page: Page.Story) {
                 }
             }
         }
-        item { LookupRow(Lookup.term(story.lead.title, countries), Modifier.padding(start = 20.dp, end = 20.dp, top = 22.dp)) }
+        item { BackgroundSection(story, countries, Modifier.padding(start = 20.dp, end = 20.dp, top = 22.dp)) }
+        item { LookupRow(Lookup.term(story.lead.title, countries), Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp)) }
         item { HistorySection(story, Modifier.padding(start = 20.dp, end = 20.dp, top = 22.dp)) }
         if (story.articles.size > 1) {
             item { SectionTitle("Alle Berichte · ${story.articles.size}", Modifier.padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 6.dp)) }
@@ -387,6 +388,25 @@ private fun HistorySection(story: Story, modifier: Modifier = Modifier) {
         }
         Text(
             "Zugeordnet über gemeinsame Stichwörter, gespeichert nur auf diesem Handy (30 Tage).",
+            style = MaterialTheme.typography.labelSmall, color = C.faint, modifier = Modifier.padding(top = 6.dp),
+        )
+    }
+}
+
+/** Hintergrund: passende Lernquellen aus dem kuratierten Katalog (Stichwörter, Länder, Rubrik). Kein erzeugter Text. */
+@Composable
+private fun BackgroundSection(story: Story, countries: List<String>, modifier: Modifier = Modifier) {
+    val app = LocalApp.current
+    val matches = remember(story.id) { at.bennimlr.smartaf.core.Background.matches(story, countries, app.learning) }
+    if (matches.isEmpty()) return
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        SectionTitle("Hintergrund · ${matches.size} Lernquellen", Modifier.padding(bottom = 4.dp))
+        for (m in matches) {
+            Text("passt zu: ${m.reason}", style = MaterialTheme.typography.labelSmall, color = C.amberText, modifier = Modifier.padding(top = 6.dp))
+            ResourceRow(m.resource, showCategory = true)
+        }
+        Text(
+            "Ausgewählt aus dem kuratierten Lernkatalog anhand von Stichwörtern, Ländern und Rubrik.",
             style = MaterialTheme.typography.labelSmall, color = C.faint, modifier = Modifier.padding(top = 6.dp),
         )
     }

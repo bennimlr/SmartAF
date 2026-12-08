@@ -48,6 +48,7 @@ fun HeuteTab() {
     val state = LocalState.current
     val news = app.news
     var query by rememberSaveable { mutableStateOf("") }
+    androidx.compose.runtime.LaunchedEffect(Unit) { app.learn.loadIfNeeded() }
     val open: (Story) -> Unit = { state.open(Page.Story(it.id, it.lead.id)) }
     val hidden = app.library.hidden
     val top = remember(news.stories, hidden) { news.top(limit = 5) }
@@ -90,6 +91,8 @@ fun HeuteTab() {
                 items(top.drop(1), key = { "t-" + it.id }) { s -> StoryRow(s, app.catalog) { open(s) } }
             }
         }
+        // Lernen: eine Folge „An diesem Tag“
+        item { OnThisDaySection(app.learn, limit = 1) }
         // Später lesen: bis zu drei gespeicherte, noch nicht fertige Stücke
         val later = app.library.data.saved.filter { app.library.entry(it.url)?.done != true }.take(3)
         if (later.isNotEmpty()) {
