@@ -8,7 +8,11 @@ adb logcat -c
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null
 sleep 30
 
-shot() { adb exec-out screencap -p > "$OUT/$1.png"; echo "Foto $1"; }
+# Fotos auch ins Log (base64), damit man sie ohne Artefakt-Download ansehen kann
+shot() {
+  adb exec-out screencap -p > "$OUT/$1.png"
+  echo "SHOT_BEGIN $1"; base64 -w 0 "$OUT/$1.png"; echo; echo "SHOT_END $1"
+}
 # Tippt auf das Element mit dieser Beschreibung oder diesem Text
 tap() {
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1

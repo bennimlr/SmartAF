@@ -6,6 +6,9 @@ on:
     paths: ['android/**', 'data/**', '.github/workflows/android.yml']
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   apk:
     runs-on: ubuntu-latest
@@ -31,6 +34,15 @@ jobs:
           name: SmartAF-apk
           path: android/SmartAF.apk
           retention-days: 30
+      - name: APK als Release (nur main, von Hand gestartet)
+        if: github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -la SmartAF.apk
+          gh release delete android-latest -y --cleanup-tag || true
+          gh release create android-latest SmartAF.apk --title "SmartAF für Android" --prerelease \
+            --notes "Aktuelle Android-Version von SmartAF. Auf dem Handy öffnen, SmartAF.apk laden und installieren (Installation aus dieser Quelle erlauben)."
 
   smoke:
     needs: apk
