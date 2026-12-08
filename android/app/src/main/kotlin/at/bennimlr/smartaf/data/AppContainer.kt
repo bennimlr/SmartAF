@@ -37,8 +37,14 @@ class AppContainer(val context: Context) {
     val archive = ArchiveStore(context, scope)
     val pageImages = PageImages(scope)
     val library by lazy { LibraryStore(context, scope) }
+    /** Eingefügte Lernpakete; ihre Feeds kommen in die News */
+    val packs by lazy { PackStore(context, prefs) }
+    /** Prompt-Vorlage für Claude (data/paket-prompt.txt) */
+    val packPrompt: String by lazy { runCatching { readData("paket-prompt.txt") }.getOrDefault("") }
     val news: NewsStore by lazy {
         NewsStore(catalog, ArticleCache(context), sources, scope).also { n ->
+            n.extraFeeds = { packs.newsFeeds }
+            packs.onChange = { n.sourcesChanged() }
             sources.onChange = { n.sourcesChanged() }
             n.onStories = { archive.record(it) }
             n.isHidden = { library.isHidden(it) }
