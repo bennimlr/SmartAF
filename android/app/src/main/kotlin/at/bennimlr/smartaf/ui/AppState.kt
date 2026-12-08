@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.ImageVector
+import at.bennimlr.smartaf.core.ReaderKind
 import at.bennimlr.smartaf.data.AppContainer
 
 /** Die fünf Bereiche in der Leiste unten (wie die Tabs der Mac-App). */
@@ -31,6 +32,22 @@ sealed interface Page {
 
     /** Eine Meldung; [article] = gewählter Bericht (Zeitung), sonst der führende */
     data class Story(val id: String, val article: String? = null) : Page
+
+    /** Etwas zum Lesen, Ansehen oder Anhören in der App. [transcript] = mitgeliefertes Podcast-Transkript */
+    data class Reader(
+        val url: String,
+        val title: String = "",
+        val source: String? = null,
+        val kind: ReaderKind = ReaderKind.guess(url),
+        val transcript: String? = null,
+    ) : Page {
+        override val showsTabs: Boolean get() = false
+    }
+}
+
+/** Etwas, das zu einer offenen Seite gehört und beim Schließen aufgeräumt wird (Webansicht, Player). */
+fun interface Retained {
+    fun close()
 }
 
 /** Wo man in der App gerade ist. Der Tab bleibt nach einem Neustart erhalten. */
@@ -41,9 +58,21 @@ class AppState(private val container: AppContainer) {
     /** Geöffnete Seiten über dem Tab, oberste zuletzt */
     val pages = mutableStateListOf<Page>()
 
+    /** Webansichten und Player der offenen Seiten: bleiben erhalten, solange die Seite im Stapel liegt */
+    val retained = HashMap<Page, Retained>()
+
+    @Suppress("UNCHECKED_CAST")
+    fun <T : Retained> keep(page: Page, make: () -> T): T = (retained[page] as? T) ?: make().also { retained[page] = it }
+
+    private fun release(p: Page) {
+        if (p !in pages) retained.remove(p)?.close()
+    }
+
     fun select(t: Tab) {
         tab = t
+        val old = pages.toList()
         pages.clear()
+        old.forEach(::release)
         container.prefs.putString("tab", t.name)
     }
 
@@ -51,13 +80,16 @@ class AppState(private val container: AppContainer) {
 
     /** Ersetzt die oberste Seite (z. B. anderen Bericht derselben Meldung wählen) */
     fun replaceTop(p: Page) {
-        if (pages.isEmpty()) pages.add(p) else pages[pages.lastIndex] = p
+        if (pages.isEmpty()) { pages.add(p); return }
+        val old = pages[pages.lastIndex]
+        pages[pages.lastIndex] = p
+        release(old)
     }
 
     /** Einen Schritt zurück. Gibt false zurück, wenn nichts mehr offen ist (dann schließt Android die App). */
     fun back(): Boolean {
         if (pages.isEmpty()) return false
-        pages.removeAt(pages.lastIndex)
+        release(pages.removeAt(pages.lastIndex))
         return true
     }
 }

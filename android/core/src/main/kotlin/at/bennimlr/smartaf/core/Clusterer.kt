@@ -58,6 +58,9 @@ object Clusterer {
 
     private val marks = Regex("\\p{Mn}+")
 
+    /** Kleinschreibung ohne Akzente (für Suche) */
+    fun fold(text: String): String = marks.replace(Normalizer.normalize(text.lowercase(), Normalizer.Form.NFD), "")
+
     /** Bedeutungstragende Wörter eines Titels, auf 6 Zeichen gekürzt (fängt Endungen ab: „Selenskyjs“ = „Selenskyj“). */
     fun keywords(title: String): Set<String> {
         val folded = marks.replace(Normalizer.normalize(title.lowercase(), Normalizer.Form.NFD), "")
