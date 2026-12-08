@@ -44,7 +44,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -124,7 +124,9 @@ fun MonitorTab() = SmartAFTheme(forceDark = true) {
 
     Column(Modifier.fillMaxSize().background(C.bg)) {
         Column(Modifier.padding(start = 20.dp, end = 12.dp, top = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            PageHeader("Nachrichtenlage", "Monitor") { SettingsButton() }
+            PageHeader("Nachrichtenlage", "Monitor") {
+                androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides C.fg) { SettingsButton() }
+            }
         }
         LazyRow(contentPadding = PaddingValues(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
             items(Monitor.Layer.entries) { l -> Chip(l.title, l == layer) { layerName = l.name } }
