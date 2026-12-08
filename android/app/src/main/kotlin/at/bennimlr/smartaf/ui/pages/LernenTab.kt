@@ -121,6 +121,7 @@ fun LernenTab() {
             items(hits, key = { "r-" + it.id }) { r -> ResourceRow(r, showCategory = true) }
             return@TabPage
         }
+        item { LearnPacksSection() }
         item { OnThisDaySection(app.learn) }
         item { PeopleOnThisDay() }
         item { SectionTitle("Kategorien") }

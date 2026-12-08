@@ -36,6 +36,12 @@ sealed interface Page {
     /** Persönlichkeiten: aktuell im Amt und Geschichte */
     data object People : Page
 
+    /** Ein eingefügtes Lernpaket */
+    data class PackPage(val id: String) : Page
+
+    /** Lernpaket einfügen (Prompt kopieren, Antwort einfügen, prüfen) */
+    data object PastePack : Page
+
     /** Eine Lernkategorie mit ihren Quellen */
     data class Category(val id: String) : Page
 

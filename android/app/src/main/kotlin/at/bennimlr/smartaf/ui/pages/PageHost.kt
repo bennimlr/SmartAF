@@ -11,6 +11,8 @@ fun PageHost(page: Page) {
         is Page.Story -> StoryPage(page)
         is Page.Category -> CategoryPage(page)
         Page.People -> PeoplePage()
+        is Page.PackPage -> PackPage(page)
+        Page.PastePack -> PastePackPage()
         is Page.Reader -> at.bennimlr.smartaf.reader.ReaderPage(page)
     }
 }
