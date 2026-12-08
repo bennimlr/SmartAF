@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import at.bennimlr.smartaf.core.FavoriteSources
+import at.bennimlr.smartaf.core.Glossary
 import at.bennimlr.smartaf.core.HiddenStories
 import at.bennimlr.smartaf.core.Highlight
 import at.bennimlr.smartaf.core.Library
@@ -33,17 +34,20 @@ class LibraryStore(context: Context, private val scope: CoroutineScope) {
     private val histFile = JsonFile(context, "gelesen.json", MapSerializer(String.serializer(), ReadHistory.Entry.serializer()))
     private val hiddenFile = JsonFile(context, "ausgeblendet.json", ListSerializer(HiddenStories.Entry.serializer()))
     private val favFile = JsonFile(context, "lieblingsquellen.json", ListSerializer(FavoriteSources.Source.serializer()))
+    private val glossFile = JsonFile(context, "glossar.json", ListSerializer(Glossary.Term.serializer()))
 
     private val library = Library(libFile.read() ?: LibraryData())
     private val readHistory = ReadHistory(histFile.read() ?: emptyMap())
     private val hiddenStories = HiddenStories(hiddenFile.read() ?: emptyList()).also { it.prune(System.currentTimeMillis()) }
     private val favoriteSources = FavoriteSources(favFile.read() ?: emptyList())
+    private val glossary = Glossary(glossFile.read() ?: emptyList())
 
     /** Für die Oberfläche: ändert sich bei jeder Änderung, damit neu gezeichnet wird */
     var data by mutableStateOf(library.data); private set
     var history by mutableStateOf(readHistory.entries); private set
     var hidden by mutableStateOf(hiddenStories.entries); private set
     var favorites by mutableStateOf(favoriteSources.sources); private set
+    var terms by mutableStateOf(glossary.terms); private set
 
     private fun now() = System.currentTimeMillis()
 
@@ -108,14 +112,24 @@ class LibraryStore(context: Context, private val scope: CoroutineScope) {
     fun toggleFavorite(s: FavoriteSources.Source) { favoriteSources.toggle(s); favChanged() }
     fun removeFavorite(id: String) { favoriteSources.remove(id); favChanged() }
 
+    // Glossar
+
+    fun addTerm(raw: String, url: String? = null, itemTitle: String? = null): Glossary.Term? =
+        glossary.add(raw, now(), url, itemTitle).also { glossChanged() }
+
+    fun grouped(query: String) = terms.let { glossary.grouped(query) }
+    fun setTermNote(id: String, note: String) { glossary.setNote(id, note); glossChanged() }
+    fun removeTerm(id: String) { glossary.remove(id); glossChanged() }
+    private fun glossChanged() { terms = glossary.terms; later("gloss", glossFile, glossary.terms) }
+
     // Speichern
 
     /** Sofort schreiben (z. B. bevor die Teilen-Seite sich schließt) */
     fun flush() {
         jobs.values.forEach { it.cancel() }
         jobs.clear()
-        val d = library.data; val h = readHistory.entries; val x = hiddenStories.entries; val f = favoriteSources.sources
-        scope.launch(Dispatchers.IO) { libFile.write(d); histFile.write(h); hiddenFile.write(x); favFile.write(f) }
+        val d = library.data; val h = readHistory.entries; val x = hiddenStories.entries; val f = favoriteSources.sources; val g = glossary.terms
+        scope.launch(Dispatchers.IO) { libFile.write(d); histFile.write(h); hiddenFile.write(x); favFile.write(f); glossFile.write(g) }
     }
 
     private val jobs = HashMap<String, Job>()
