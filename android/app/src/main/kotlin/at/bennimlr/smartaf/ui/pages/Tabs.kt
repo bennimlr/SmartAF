@@ -52,11 +52,3 @@ fun newsStatus(news: NewsStore): String {
     val loading = if (news.phase == NewsStore.Phase.LOADING) " · lädt …" else ""
     return "${news.articleCount} Meldungen aus ${news.activeFeeds.size} Feeds" + (time?.let { " · $it" } ?: "") + loading
 }
-
-@Composable
-fun MonitorTab() {
-    TabPage {
-        item { PageHeader("Nachrichtenlage", "Monitor") }
-        item { EmptyNote("Die Weltkarte folgt.") }
-    }
-}

@@ -342,7 +342,7 @@ private fun LeaningScale(outlets: List<Outlet>, highlight: String) {
 /** Nachschlagen bei Britannica und bpb (Links aus learning.json). Kein erzeugter Text. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun LookupRow(term: String, modifier: Modifier = Modifier) {
+internal fun LookupRow(term: String, modifier: Modifier = Modifier) {
     val sites = LocalApp.current.lookup
     val open = rememberOpenLink()
     if (sites.isEmpty()) return

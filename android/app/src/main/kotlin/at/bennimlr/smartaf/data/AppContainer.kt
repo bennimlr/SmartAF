@@ -41,6 +41,14 @@ class AppContainer(val context: Context) {
     val packs by lazy { PackStore(context, prefs) }
     /** Prompt-Vorlage für Claude (data/paket-prompt.txt) */
     val packPrompt: String by lazy { runCatching { readData("paket-prompt.txt") }.getOrDefault("") }
+    /** Konfliktlage (CFR Global Conflict Tracker, Stand in der Datei) */
+    val conflicts: at.bennimlr.smartaf.core.ConflictFile by lazy {
+        runCatching { at.bennimlr.smartaf.core.ConflictFile.load(readData("conflicts.json")) }.getOrDefault(at.bennimlr.smartaf.core.ConflictFile())
+    }
+    /** Marktkacheln im Monitor */
+    val markets by lazy {
+        MarketStore(runCatching { at.bennimlr.smartaf.core.Markets.load(readData("markets.json")) }.getOrDefault(at.bennimlr.smartaf.core.Markets.Config()), scope)
+    }
     val news: NewsStore by lazy {
         NewsStore(catalog, ArticleCache(context), sources, scope).also { n ->
             n.extraFeeds = { packs.newsFeeds }
