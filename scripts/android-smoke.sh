@@ -42,13 +42,14 @@ adb shell input tap 540 1500; sleep 8; shot 2b-meldung
 adb shell input keyevent KEYCODE_BACK; sleep 3
 tap Lernen && sleep 8 && shot 3-lernen
 adb shell input swipe 540 1800 540 600 400; sleep 2; shot 3b-lernen-unten
-tap Monitor && sleep 25 && shot 4-monitor
+tap Monitor && sleep 45 && shot 4-monitor
 adb shell input swipe 540 1900 540 900 400; sleep 3; shot 4b-monitor-unten
 tap Bibliothek && sleep 6 && shot 5-bibliothek
 tap Einstellungen && sleep 4 && shot 6-einstellungen
 adb shell input keyevent KEYCODE_BACK; sleep 2
 
 adb logcat -d > "$OUT/logcat.txt"
+echo "--- Karte (MapLibre) ---"; grep -iE "mbgl|maplibre" "$OUT/logcat.txt" | grep -v " D " | head -40
 if grep -q "FATAL EXCEPTION" "$OUT/logcat.txt"; then
   echo "ABSTURZ:"; grep -A40 "FATAL EXCEPTION" "$OUT/logcat.txt" | head -80
   exit 1
