@@ -10,5 +10,6 @@ class SmartAFApp : Application() {
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
+        at.bennimlr.smartaf.data.RefreshWorker.schedule(this)
     }
 }

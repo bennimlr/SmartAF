@@ -14,7 +14,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import at.bennimlr.smartaf.data.NewsStore
 import at.bennimlr.smartaf.ui.EmptyNote
+import at.bennimlr.smartaf.ui.LocalApp
 import at.bennimlr.smartaf.ui.LocalState
 import at.bennimlr.smartaf.ui.Page
 import at.bennimlr.smartaf.ui.PageHeader
@@ -50,10 +55,24 @@ fun HeuteTab() {
 
 @Composable
 fun NewsTab() {
+    val news = LocalApp.current.news
     TabPage {
-        item { PageHeader("Seriöse Quellen", "News") { SettingsButton() } }
-        item { EmptyNote("Die Meldungen aus den Feeds kommen im nächsten Schritt.") }
+        item { PageHeader(newsStatus(news), "News") { SettingsButton() } }
+        if (news.stories.isEmpty()) item { EmptyNote(if (news.phase == NewsStore.Phase.FAILED) "Keine Verbindung. Ziehe später nochmal." else "Meldungen werden geladen …") }
+        items(news.top(limit = 30), key = { it.id }) { s ->
+            Text(s.lead.title, style = MaterialTheme.typography.titleMedium)
+        }
     }
+}
+
+/** „412 Meldungen aus 61 Feeds · 14:05“ */
+fun newsStatus(news: NewsStore): String {
+    val time = news.updated?.let {
+        java.time.Instant.ofEpochMilli(it).atZone(java.time.ZoneId.systemDefault()).toLocalTime()
+            .format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))
+    }
+    val loading = if (news.phase == NewsStore.Phase.LOADING) " · lädt …" else ""
+    return "${news.articleCount} Meldungen aus ${news.activeFeeds.size} Feeds" + (time?.let { " · $it" } ?: "") + loading
 }
 
 @Composable
