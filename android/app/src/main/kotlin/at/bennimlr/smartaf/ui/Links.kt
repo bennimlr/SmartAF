@@ -3,13 +3,12 @@ package at.bennimlr.smartaf.ui
 import android.content.Context
 import android.content.Intent
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalUriHandler
 
-/** Öffnet einen Link. Bis zum Lesemodus (Schritt 5) im Browser des Handys. */
+/** Öffnet einen Link in der App (Lesemodus, PDF, Video, Podcast je nach Art). Nie ein externes Fenster. */
 @Composable
 fun rememberOpenLink(): (url: String, title: String) -> Unit {
-    val uri = LocalUriHandler.current
-    return { url, _ -> runCatching { uri.openUri(url) } }
+    val state = LocalState.current
+    return { url, title -> state.open(Page.Reader(url, title)) }
 }
 
 /** Android-Teilen-Menü mit Titel und Link */

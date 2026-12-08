@@ -1,5 +1,8 @@
 package at.bennimlr.smartaf.ui.pages
 
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -78,6 +81,7 @@ fun SettingsPage() {
                 }
                 items(outlets, key = { it.id }) { o -> OutletRow(o, sel) { on -> sources.update { it.set(o.id, on) } } }
             }
+            item(key = "web") { WebDataSection() }
         }
     }
 }
@@ -103,5 +107,21 @@ private fun OutletRow(o: Outlet, sel: SourceSelection, onToggle: (Boolean) -> Un
             checked = sel.isOn(o.id), onCheckedChange = onToggle,
             colors = SwitchDefaults.colors(checkedTrackColor = C.accent),
         )
+    }
+}
+
+/** Websites: Logins und Cookies bleiben gespeichert (wie im Browser); hier lassen sie sich löschen. */
+@Composable
+private fun WebDataSection() {
+    var cleared by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth().padding(top = 28.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Websites", style = MaterialTheme.typography.titleLarge)
+        Text(
+            "Anmeldungen, Cookies und Cookie-Einwilligungen bleiben in der App gespeichert, damit du dich bei Zeitungen nur einmal anmelden musst.",
+            style = MaterialTheme.typography.bodySmall,
+        )
+        TextButton(onClick = { at.bennimlr.smartaf.reader.WebSetup.clearAll(); cleared = true }, enabled = !cleared) {
+            Text(if (cleared) "Website-Daten gelöscht" else "Website-Daten löschen")
+        }
     }
 }

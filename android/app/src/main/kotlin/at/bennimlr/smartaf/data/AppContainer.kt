@@ -26,6 +26,7 @@ class AppContainer(val context: Context) {
     val lookup: List<LookupSite> by lazy { runCatching { Lookup.load(readData("learning.json")) }.getOrDefault(emptyList()) }
     val prefs = Prefs(context)
     val sources = SourceSettings(prefs)
+    val webPrefs = WebPrefs(prefs)
     val archive = ArchiveStore(context, scope)
     val pageImages = PageImages(scope)
     val news: NewsStore by lazy {

@@ -9,5 +9,6 @@ fun PageHost(page: Page) {
     when (page) {
         Page.Settings -> SettingsPage()
         is Page.Story -> StoryPage(page)
+        is Page.Reader -> at.bennimlr.smartaf.reader.ReaderPage(page)
     }
 }
